@@ -1,0 +1,219 @@
+import { Language } from '../types/nutrition';
+
+export type TranslationKeys = {
+  brandName: string;
+  navDishes: string;
+  navDatabase: string;
+  navCalculators: string;
+  navBuilderCompare: string;
+  navLibraryCms: string;
+  primaryCtaBuilder: string;
+  langEnglish: string;
+  langFrench: string;
+  langArabic: string;
+  utilityRibbonScope: string;
+  utilityCompareCount: string;
+  heroEyebrow: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroActionExplore: string;
+  heroActionCalculators: string;
+  clinicalNoticeTitle: string;
+  clinicalNoticeBody: string;
+  filterAllConditions: string;
+  conditionDiabetes: string;
+  conditionHypertension: string;
+  conditionCardiovascular: string;
+  conditionObesity: string;
+  conditionCkd: string;
+  focusAwareness: string;
+  focusModerate: string;
+  focusHigh: string;
+  per100g: string;
+  perServing: string;
+  rawState: string;
+  cookedState: string;
+  addToCompare: string;
+  addedToCompare: string;
+  removeFromCompare: string;
+  openInPortionCalc: string;
+  useInRecipe: string;
+  printReport: string;
+  exportJson: string;
+  exportCsv: string;
+  saveLocally: string;
+  localPersistenceNote: string;
+  scientificEvidenceLabel: string;
+  educationalContentLabel: string;
+  editorialPerspectiveLabel: string;
+  searchPlaceholder: string;
+  noResultsTitle: string;
+  noResultsBody: string;
+  clearFilters: string;
+};
+
+export const UI_TEXT: Record<Language, TranslationKeys> = {
+  en: {
+    brandName: 'Mizan Nutrition',
+    navDishes: 'Algerian Dishes',
+    navDatabase: 'Food Database',
+    navCalculators: 'Calculators',
+    navBuilderCompare: 'Recipe & Compare',
+    navLibraryCms: 'Library & Articles',
+    primaryCtaBuilder: 'Recipe Builder',
+    langEnglish: 'EN',
+    langFrench: 'FR',
+    langArabic: 'AR',
+    utilityRibbonScope: 'Empirical Reference · Raw vs. Cooked Distinction · EN / FR / AR',
+    utilityCompareCount: 'Compare Tray',
+    heroEyebrow: 'Algerian Food Composition & Clinical Nutrition Platform',
+    heroTitle: 'Evidence-grounded nutrition across traditional Algerian cuisine and raw-to-cooked staples.',
+    heroSubtitle:
+      'Analyze energy, macronutrients, sodium, potassium, phosphorus, and fiber across regional dishes and verified foods, paired with 12 clinical calculators and traceable scientific literature.',
+    heroActionExplore: 'Explore Algerian Dishes',
+    heroActionCalculators: 'Open 12 Calculators',
+    clinicalNoticeTitle: 'Clinical & Educational Context — Not a Universal Safety Label',
+    clinicalNoticeBody:
+      'No food or traditional dish is universally safe or unsafe for any medical condition. Nutritional suitability always depends on portion size, preparation method (broth concentration, soaking, added salt or fat), individual lab targets, and the complete daily dietary pattern.',
+    filterAllConditions: 'All Dishes',
+    conditionDiabetes: 'Diabetes',
+    conditionHypertension: 'Hypertension',
+    conditionCardiovascular: 'Cardiovascular Disease',
+    conditionObesity: 'Obesity & Weight',
+    conditionCkd: 'Chronic Kidney Disease',
+    focusAwareness: 'General Awareness',
+    focusModerate: 'Portion & Prep Attention',
+    focusHigh: 'Close Clinical Attention',
+    per100g: 'Per 100 g',
+    perServing: 'Per Serving',
+    rawState: 'Raw',
+    cookedState: 'Cooked',
+    addToCompare: 'Compare',
+    addedToCompare: 'In Compare',
+    removeFromCompare: 'Remove',
+    openInPortionCalc: 'Portion Calc',
+    useInRecipe: 'Add to Recipe',
+    printReport: 'Print Report',
+    exportJson: 'Export JSON',
+    exportCsv: 'Export CSV',
+    saveLocally: 'Save Recipe Locally',
+    localPersistenceNote: 'Saved locally in your browser storage (cloud sync disabled).',
+    scientificEvidenceLabel: 'Scientific Evidence',
+    educationalContentLabel: 'Educational Content',
+    editorialPerspectiveLabel: 'Editorial Perspective',
+    searchPlaceholder: 'Search food name, nutrient, or brand...',
+    noResultsTitle: 'No matching entries found',
+    noResultsBody: 'Adjust your search query, category filter, or nutritional threshold.',
+    clearFilters: 'Reset Filters',
+  },
+  fr: {
+    brandName: 'Mizan Nutrition',
+    navDishes: 'Plats Algériens',
+    navDatabase: 'Table Alimentaire',
+    navCalculators: 'Calculateurs',
+    navBuilderCompare: 'Recettes & Comparateur',
+    navLibraryCms: 'Bibliothèque & Articles',
+    primaryCtaBuilder: 'Créer une Recette',
+    langEnglish: 'EN',
+    langFrench: 'FR',
+    langArabic: 'AR',
+    utilityRibbonScope: 'Référence Empirique · Distinction Cru / Cuit · EN / FR / AR',
+    utilityCompareCount: 'Comparateur',
+    heroEyebrow: 'Plateforme Algérienne de Composition Alimentaire et Nutrition Clinique',
+    heroTitle: 'Nutrition fondée sur les preuves : cuisine algérienne et tables cru/cuit.',
+    heroSubtitle:
+      'Analysez énergie, macronutriments, sodium, potassium, phosphore et fibres des plats régionaux et aliments de référence, avec 12 calculateurs cliniques et des sources scientifiques traçables.',
+    heroActionExplore: 'Explorer les Plats',
+    heroActionCalculators: 'Ouvrir les 12 Calculateurs',
+    clinicalNoticeTitle: 'Contexte Clinique & Éducatif — Aucun Aliment Universellement Sûr ou Interdit',
+    clinicalNoticeBody:
+      'Aucun aliment ni plat traditionnel n’est universellement sûr ou dangereux pour une pathologie donnée. L’adéquation nutritionnelle dépend toujours de la taille de la portion, du mode de préparation (sel, corps gras, trempage, cuisson), des besoins individuels et du profil alimentaire global.',
+    filterAllConditions: 'Tous les Plats',
+    conditionDiabetes: 'Diabète',
+    conditionHypertension: 'Hypertension',
+    conditionCardiovascular: 'Maladies Cardiovasculaires',
+    conditionObesity: 'Obésité & Poids',
+    conditionCkd: 'Maladie Rénale Chronique',
+    focusAwareness: 'Sensibilisation Générale',
+    focusModerate: 'Attention Portion & Cuisson',
+    focusHigh: 'Attention Clinique Étroite',
+    per100g: 'Pour 100 g',
+    perServing: 'Par Portion',
+    rawState: 'Cru',
+    cookedState: 'Cuit',
+    addToCompare: 'Comparer',
+    addedToCompare: 'Sélectionné',
+    removeFromCompare: 'Retirer',
+    openInPortionCalc: 'Calculer Portion',
+    useInRecipe: 'Ajouter à la Recette',
+    printReport: 'Imprimer le Rapport',
+    exportJson: 'Exporter JSON',
+    exportCsv: 'Exporter CSV',
+    saveLocally: 'Enregistrer Localement',
+    localPersistenceNote: 'Enregistré localement dans votre navigateur (synchronisation cloud désactivée).',
+    scientificEvidenceLabel: 'Preuve Scientifique',
+    educationalContentLabel: 'Contenu Éducatif',
+    editorialPerspectiveLabel: 'Perspective Éditoriale',
+    searchPlaceholder: 'Rechercher un aliment, nutriment ou marque...',
+    noResultsTitle: 'Aucun résultat correspondant',
+    noResultsBody: 'Modifiez votre recherche, la catégorie ou le seuil nutritionnel.',
+    clearFilters: 'Réinitialiser',
+  },
+  ar: {
+    brandName: 'ميزان التغذية',
+    navDishes: 'الأطباق الجزائرية',
+    navDatabase: 'قاعدة الأغذية',
+    navCalculators: 'الحاسبات',
+    navBuilderCompare: 'الوصفات والمقارنة',
+    navLibraryCms: 'المكتبة والمقالات',
+    primaryCtaBuilder: 'مُنشئ الوصفات',
+    langEnglish: 'EN',
+    langFrench: 'FR',
+    langArabic: 'AR',
+    utilityRibbonScope: 'مرجع علمي · التمييز بين النيء والمطبوخ · عربي / فرنسي / إنجليزي',
+    utilityCompareCount: 'سلة المقارنة',
+    heroEyebrow: 'منصة علم التغذية السريرية وتركيب الأغذية الجزائرية',
+    heroTitle: 'تغذية قائمة على الأدلة عبر الأطباق الجزائرية التقليدية والأغذية النيئة والمطبوخة.',
+    heroSubtitle:
+      'حلّل الطاقة، المغذيات الكبرى، الصوديوم، البوتاسيوم، الفوسفور والألياف في الأطباق الجهوية والأغذية المرجعية، مع 12 حاسبة تغذوية ومكتبة علمية موثقة المصادر.',
+    heroActionExplore: 'استكشاف الأطباق الجزائرية',
+    heroActionCalculators: 'فتح الحاسبات الـ 12',
+    clinicalNoticeTitle: 'تنبيه سريري وتعليمي — لا يوجد غذاء آمن أو ممنوع بشكل مطلق',
+    clinicalNoticeBody:
+      'لا يُصنَّف أي غذاء أو طبق تقليدي كآمن أو غير آمن بشكل مطلق لأي حالة مرضية. يعتمد التقييم التغذوي دائماً على حجم الحصة، طريقة التحضير والطبخ، الاحتياجات الفردية والتحاليل، والنمط الغذائي اليومي الكامل.',
+    filterAllConditions: 'كل الأطباق',
+    conditionDiabetes: 'السكري',
+    conditionHypertension: 'ارتفاع ضغط الدم',
+    conditionCardiovascular: 'أمراض القلب والأوعية',
+    conditionObesity: 'السمنة وإدارة الوزن',
+    conditionCkd: 'أمراض الكلى المزمنة',
+    focusAwareness: 'توعية عامة',
+    focusModerate: 'الانتباه للحصة والتحضير',
+    focusHigh: 'انتباه سريري دقيق',
+    per100g: 'لكل 100 غ',
+    perServing: 'لكل حصة',
+    rawState: 'نيء',
+    cookedState: 'مطبوخ',
+    addToCompare: 'مقارنة',
+    addedToCompare: 'في المقارنة',
+    removeFromCompare: 'إزالة',
+    openInPortionCalc: 'حاسبة الحصة',
+    useInRecipe: 'إضافة للوصفة',
+    printReport: 'طباعة التقرير',
+    exportJson: 'تصدير JSON',
+    exportCsv: 'تصدير CSV',
+    saveLocally: 'حفظ محلياً',
+    localPersistenceNote: 'يتم الحفظ محلياً في متصفحك (المزامنة السحابية غير مفعلة).',
+    scientificEvidenceLabel: 'دليل علمي',
+    educationalContentLabel: 'محتوى تعليمي',
+    editorialPerspectiveLabel: 'رأي تحريري',
+    searchPlaceholder: 'ابحث باسم الغذاء، المغذي، أو العلامة التجارية...',
+    noResultsTitle: 'لم يتم العثور على نتائج مطابقة',
+    noResultsBody: 'جرّب تعديل كلمة البحث، التصنيف، أو القيمة الغذائية المطلوبة.',
+    clearFilters: 'إعادة ضبط الفلاتر',
+  },
+};
+
+export function pickText(text: { en: string; fr: string; ar: string }, lang: Language): string {
+  return text[lang] || text.en;
+}

@@ -1,0 +1,720 @@
+import { useMemo, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
+import { INITIAL_ARTICLES } from '../data/articlesCms';
+import { SCIENTIFIC_LIBRARY } from '../data/scientificLibrary';
+import { pickText, UI_TEXT } from '../i18n/translations';
+import {
+  ArticleCategory,
+  EducationalArticle,
+  EvidenceTier,
+  Language,
+  MedicalCondition,
+  ResearchType,
+} from '../types/nutrition';
+import { loadCustomArticles, saveCustomArticles } from '../utils/storage';
+
+interface LibraryAndCmsViewProps {
+  lang: Language;
+}
+
+export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
+  const t = UI_TEXT[lang];
+  const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+  const [subMode, setSubMode] = useState<'library' | 'cms'>('library');
+
+  // Scientific Library Filters
+  const [libQuery, setLibQuery] = useState('');
+  const [diseaseFilter, setDiseaseFilter] = useState<MedicalCondition | 'all'>('all');
+  const [nutrientFilter, setNutrientFilter] = useState<string>('all');
+  const [researchTypeFilter, setResearchTypeFilter] = useState<ResearchType | 'all'>('all');
+  const [yearSort, setYearSort] = useState<'newest' | 'oldest'>('newest');
+
+  const allNutrients = useMemo(() => {
+    const set = new Set<string>();
+    SCIENTIFIC_LIBRARY.forEach((r) => r.nutrients.forEach((n) => set.add(n)));
+    return Array.from(set).sort();
+  }, []);
+
+  const filteredRefs = useMemo(() => {
+    const q = libQuery.trim().toLowerCase();
+    return SCIENTIFIC_LIBRARY.filter((ref) => {
+      if (diseaseFilter !== 'all' && !ref.diseases.includes(diseaseFilter)) return false;
+      if (nutrientFilter !== 'all' && !ref.nutrients.includes(nutrientFilter)) return false;
+      if (researchTypeFilter !== 'all' && ref.researchType !== researchTypeFilter) return false;
+      if (q) {
+        const hay = [
+          ref.title,
+          ref.organization,
+          ref.authors,
+          ref.journalOrSeries,
+          pickText(ref.clinicalTopic, lang),
+          pickText(ref.summary, lang),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) =>
+      yearSort === 'newest' ? b.publicationYear - a.publicationYear : a.publicationYear - b.publicationYear
+    );
+  }, [libQuery, diseaseFilter, nutrientFilter, researchTypeFilter, yearSort, lang]);
+
+  // Educational Content & Articles CMS State
+  const [customArticles, setCustomArticles] = useState<EducationalArticle[]>(() => loadCustomArticles());
+  const allArticles = useMemo(() => [...customArticles, ...INITIAL_ARTICLES], [customArticles]);
+  const [categoryFilter, setCategoryFilter] = useState<ArticleCategory | 'all'>('all');
+  const [tierFilter, setTierFilter] = useState<EvidenceTier | 'all'>('all');
+  const [selectedArticleId, setSelectedArticleId] = useState<string>(INITIAL_ARTICLES[0].id);
+
+  // CMS Editor Form State
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formTitle, setFormTitle] = useState('');
+  const [formTopic, setFormTopic] = useState('');
+  const [formCategory, setFormCategory] = useState<ArticleCategory>('student_lesson');
+  const [formTier, setFormTier] = useState<EvidenceTier>('educational_content');
+  const [formAuthor, setFormAuthor] = useState('');
+  const [formStatus, setFormStatus] = useState<'published' | 'draft'>('published');
+  const [formSummary, setFormSummary] = useState('');
+  const [formBody, setFormBody] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const visibleArticles = useMemo(() => {
+    return allArticles.filter((a) => {
+      if (categoryFilter !== 'all' && a.category !== categoryFilter) return false;
+      if (tierFilter !== 'all' && a.evidenceTier !== tierFilter) return false;
+      return true;
+    });
+  }, [allArticles, categoryFilter, tierFilter]);
+
+  const activeArticle =
+    allArticles.find((a) => a.id === selectedArticleId) ?? visibleArticles[0] ?? null;
+
+  const tierLabel = (tier: EvidenceTier) => {
+    if (tier === 'scientific_evidence') return t.scientificEvidenceLabel;
+    if (tier === 'educational_content') return t.educationalContentLabel;
+    return t.editorialPerspectiveLabel;
+  };
+
+  const categoryLabel = (cat: ArticleCategory) => {
+    const map: Record<ArticleCategory, Record<Language, string>> = {
+      scientific_article: { en: 'Scientific Article', fr: 'Article Scientifique', ar: 'مقال علمي' },
+      beginner_guide: { en: 'Beginner Guide', fr: 'Guide Débutant', ar: 'دليل للمبتدئين' },
+      student_lesson: { en: 'Student Lesson', fr: 'Cours Étudiant', ar: 'درس للطلبة' },
+      clinical_note: { en: 'Clinical Note', fr: 'Note Clinique', ar: 'مذكرة سريرية' },
+    };
+    return map[cat][lang];
+  };
+
+  const openNewEditor = () => {
+    setEditingId(null);
+    setFormTitle('');
+    setFormTopic('');
+    setFormCategory('student_lesson');
+    setFormTier('educational_content');
+    setFormAuthor('');
+    setFormStatus('published');
+    setFormSummary('');
+    setFormBody('');
+    setFormError(null);
+    setEditorOpen(true);
+  };
+
+  const openEditArticle = (art: EducationalArticle) => {
+    setEditingId(art.id);
+    setFormTitle(pickText(art.title, lang));
+    setFormTopic(pickText(art.topic, lang));
+    setFormCategory(art.category);
+    setFormTier(art.evidenceTier);
+    setFormAuthor(art.author);
+    setFormStatus(art.status);
+    setFormSummary(pickText(art.summary, lang));
+    setFormBody(pickText(art.body, lang));
+    setFormError(null);
+    setEditorOpen(true);
+  };
+
+  const handleSaveArticle = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formTitle.trim() || !formSummary.trim() || !formBody.trim()) {
+      setFormError(
+        lang === 'ar'
+          ? 'يرجى تعبئة العنوان والملخص ونص المقال.'
+          : 'Title, summary, and article body are required.'
+      );
+      return;
+    }
+
+    const localizedTitle = { en: formTitle.trim(), fr: formTitle.trim(), ar: formTitle.trim() };
+    const localizedTopic = {
+      en: formTopic.trim() || 'Clinical Nutrition',
+      fr: formTopic.trim() || 'Nutrition Clinique',
+      ar: formTopic.trim() || 'التغذية السريرية',
+    };
+    const localizedSummary = { en: formSummary.trim(), fr: formSummary.trim(), ar: formSummary.trim() };
+    const localizedBody = { en: formBody.trim(), fr: formBody.trim(), ar: formBody.trim() };
+    const words = formBody.trim().split(/\s+/).length;
+    const readTimeMin = Math.max(1, Math.ceil(words / 180));
+
+    if (editingId && editingId.startsWith('custom-')) {
+      const next = customArticles.map((a) =>
+        a.id === editingId
+          ? {
+              ...a,
+              title: localizedTitle,
+              topic: localizedTopic,
+              category: formCategory,
+              evidenceTier: formTier,
+              author: formAuthor.trim() || 'Editorial Contributor',
+              status: formStatus,
+              summary: localizedSummary,
+              body: localizedBody,
+              readTimeMin,
+            }
+          : a
+      );
+      setCustomArticles(next);
+      saveCustomArticles(next);
+      setSelectedArticleId(editingId);
+    } else {
+      const newId = `custom-${Date.now()}`;
+      const created: EducationalArticle = {
+        id: newId,
+        title: localizedTitle,
+        topic: localizedTopic,
+        category: formCategory,
+        evidenceTier: formTier,
+        author: formAuthor.trim() || 'Editorial Contributor',
+        publishedDate: new Date().toISOString().slice(0, 10),
+        readTimeMin,
+        status: formStatus,
+        summary: localizedSummary,
+        body: localizedBody,
+        isCustom: true,
+      };
+      const next = [created, ...customArticles];
+      setCustomArticles(next);
+      saveCustomArticles(next);
+      setSelectedArticleId(newId);
+    }
+    setEditorOpen(false);
+  };
+
+  const handleDeleteCustomArticle = (id: string) => {
+    const next = customArticles.filter((a) => a.id !== id);
+    setCustomArticles(next);
+    saveCustomArticles(next);
+    if (selectedArticleId === id) {
+      setSelectedArticleId(INITIAL_ARTICLES[0].id);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Header + Sub-mode Switcher */}
+      <div className="flex flex-col gap-4 border-b border-[#E5E2DC] pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-[#1C1917]">
+            {subMode === 'library'
+              ? lang === 'ar'
+                ? 'المكتبة العلمية الموثقة'
+                : lang === 'fr'
+                ? 'Bibliothèque Scientifique & Références'
+                : 'Scientific Resource Center'
+              : lang === 'ar'
+              ? 'نظام إدارة المقالات والمحتوى التعليمي'
+              : lang === 'fr'
+              ? 'Gestion des Articles & Contenus Éducatifs'
+              : 'Articles & Educational Content CMS'}
+          </h1>
+          <p className="mt-1 text-sm text-[#57534E]">
+            {subMode === 'library'
+              ? lang === 'ar'
+                ? 'مصادر دولية موثوقة (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA) مع التفريق الصريح بين الدليل العلمي والمحتوى التعليمي والرأي التحريري.'
+                : 'Traceable institutional sources (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA FDC), explicitly distinguishing scientific evidence from educational synthesis and editorial perspectives.'
+              : lang === 'ar'
+              ? 'أنشئ وحرّر واقرأ المقالات العلمية وأدلة المبتدئين ودروس الطلبة والمذكرات السريرية.'
+              : 'Read, create, edit, and organize scientific articles, beginner guides, student lessons, and clinical nutrition notes.'}
+          </p>
+        </div>
+
+        <div className="inline-flex self-start rounded-md border border-[#E5E2DC] bg-white p-0.5" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subMode === 'library'}
+            onClick={() => setSubMode('library')}
+            className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+              subMode === 'library' ? 'bg-[#1B5E3F] text-white' : 'text-[#57534E] hover:text-[#1C1917]'
+            }`}
+          >
+            {lang === 'ar' ? 'المكتبة العلمية' : lang === 'fr' ? 'Bibliothèque' : 'Scientific Library'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subMode === 'cms'}
+            onClick={() => setSubMode('cms')}
+            className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+              subMode === 'cms' ? 'bg-[#1B5E3F] text-white' : 'text-[#57534E] hover:text-[#1C1917]'
+            }`}
+          >
+            {lang === 'ar' ? 'المقالات والدروس (CMS)' : lang === 'fr' ? 'Articles & CMS' : 'Articles & CMS'}
+          </button>
+        </div>
+      </div>
+
+      {/* Evidence Classification Legend */}
+      <section className="grid grid-cols-1 gap-4 rounded-xl border border-[#D6D2C9] bg-[#F4F2EC] p-5 md:grid-cols-3">
+        <div>
+          <h2 className="text-xs font-semibold text-[#1B5E3F]">{t.scientificEvidenceLabel}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[#44403C]">
+            {lang === 'ar'
+              ? 'إرشادات سريرية محكمة ومعايير مخبرية صادرة عن منظمات صحية وعلمية معتمدة.'
+              : 'Peer-reviewed consensus guidelines, reference intake panels, and analytical food composition standards.'}
+          </p>
+        </div>
+        <div>
+          <h2 className="text-xs font-semibold text-[#1D4ED8]">{t.educationalContentLabel}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[#44403C]">
+            {lang === 'ar'
+              ? 'دروس وتطبيقات تعليمية مبسطة للطلبة والممارسين لتفسير القيم الغذائية وطرق الطهي.'
+              : 'Structured student lessons and clinical training explanations translating equations into kitchen practice.'}
+          </p>
+        </div>
+        <div>
+          <h2 className="text-xs font-semibold text-[#78350F]">{t.editorialPerspectiveLabel}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[#44403C]">
+            {lang === 'ar'
+              ? 'تأملات تغذوية وثقافية حول تنسيق المائدة الجزائرية دون فرض قواعد مطلقة.'
+              : 'Culinary-cultural dietary commentary on structuring traditional meals; explicitly distinct from clinical trials.'}
+          </p>
+        </div>
+      </section>
+
+      {/* SUB-MODE 1: SCIENTIFIC LIBRARY */}
+      {subMode === 'library' && (
+        <div className="space-y-6">
+          <section className="grid grid-cols-1 gap-4 rounded-xl border border-[#E5E2DC] bg-white p-5 sm:grid-cols-2 lg:grid-cols-5">
+            <div>
+              <label htmlFor="lib-search" className="block text-xs font-semibold text-[#57534E]">
+                {tr('Search References', 'Rechercher', 'بحث في المراجع')}
+              </label>
+              <input
+                id="lib-search"
+                type="text"
+                value={libQuery}
+                onChange={(e) => setLibQuery(e.target.value)}
+                placeholder="WHO, KDIGO, Sodium..."
+                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="lib-disease" className="block text-xs font-semibold text-[#57534E]">
+                {tr('Disease / Condition', 'Pathologie', 'الحالة المرضية')}
+              </label>
+              <select
+                id="lib-disease"
+                value={diseaseFilter}
+                onChange={(e) => setDiseaseFilter(e.target.value as MedicalCondition | 'all')}
+                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+              >
+                <option value="all">{t.filterAllConditions}</option>
+                <option value="diabetes">{t.conditionDiabetes}</option>
+                <option value="hypertension">{t.conditionHypertension}</option>
+                <option value="cardiovascular">{t.conditionCardiovascular}</option>
+                <option value="obesity">{t.conditionObesity}</option>
+                <option value="ckd">{t.conditionCkd}</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="lib-nutrient" className="block text-xs font-semibold text-[#57534E]">
+                {tr('Nutrient', 'Nutriment', 'العنصر الغذائي')}
+              </label>
+              <select
+                id="lib-nutrient"
+                value={nutrientFilter}
+                onChange={(e) => setNutrientFilter(e.target.value)}
+                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+              >
+                <option value="all">{tr('All Nutrients', 'Tous les nutriments', 'كل العناصر')}</option>
+                {allNutrients.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="lib-type" className="block text-xs font-semibold text-[#57534E]">
+                {tr('Research Type', 'Type de source', 'نوع البحث')}
+              </label>
+              <select
+                id="lib-type"
+                value={researchTypeFilter}
+                onChange={(e) => setResearchTypeFilter(e.target.value as ResearchType | 'all')}
+                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+              >
+                <option value="all">{tr('All Types', 'Tous les types', 'كل الأنواع')}</option>
+                <option value="clinical_guideline">{tr('Clinical Guideline', 'Recommandation clinique', 'إرشاد سريري')}</option>
+                <option value="food_composition_standard">{tr('Food Composition Standard', 'Table de composition', 'معيار تركيب الأغذية')}</option>
+                <option value="reference_values">{tr('Dietary Reference Values', 'Valeurs de référence', 'قيم مرجعية غذائية')}</option>
+                <option value="consensus_report">{tr('Consensus Report', 'Rapport de consensus', 'تقرير إجماع علمي')}</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="lib-sort" className="block text-xs font-semibold text-[#57534E]">
+                {tr('Publication Date', 'Date de publication', 'تاريخ النشر')}
+              </label>
+              <select
+                id="lib-sort"
+                value={yearSort}
+                onChange={(e) => setYearSort(e.target.value as 'newest' | 'oldest')}
+                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+              >
+                <option value="newest">{tr('Newest First', 'Plus récentes', 'الأحدث أولاً')}</option>
+                <option value="oldest">{tr('Oldest First', 'Plus anciennes', 'الأقدم أولاً')}</option>
+              </select>
+            </div>
+          </section>
+
+          <div className="space-y-4">
+            {filteredRefs.map((ref) => (
+              <article key={ref.id} className="rounded-xl border border-[#E5E2DC] bg-white p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#78716C]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-[#1B5E3F]">{tierLabel(ref.evidenceTier)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{ref.organization}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">{ref.publicationYear}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{ref.journalOrSeries}</span>
+                  </div>
+                  <a
+                    href={ref.officialUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#1D4ED8] hover:underline"
+                  >
+                    <span>{tr('Official Source', 'Source officielle', 'المصدر الرسمي')}</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+
+                <h2 className="mt-2 font-display text-xl font-semibold text-[#1C1917]">{ref.title}</h2>
+                <p className="mt-1 text-xs text-[#57534E]">
+                  {ref.authors} · {pickText(ref.population, lang)} · {pickText(ref.clinicalTopic, lang)}
+                </p>
+
+                <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#E5E2DC] pt-4 text-sm leading-relaxed text-[#44403C] md:grid-cols-2">
+                  <div>
+                    <h3 className="text-xs font-semibold text-[#1C1917]">
+                      {tr('Summary', 'Résumé', 'الملخص')}
+                    </h3>
+                    <p className="mt-1">{pickText(ref.summary, lang)}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-semibold text-[#1C1917]">
+                      {tr('Scientific Relevance', 'Pertinence scientifique', 'الأهمية العلمية في المنصة')}
+                    </h3>
+                    <p className="mt-1">{pickText(ref.scientificRelevance, lang)}</p>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* SUB-MODE 2: ARTICLES & EDUCATIONAL CONTENT CMS */}
+      {subMode === 'cms' && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {(['all', 'scientific_article', 'beginner_guide', 'student_lesson', 'clinical_note'] as const).map(
+                (cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                      categoryFilter === cat
+                        ? 'bg-[#1C1917] text-white'
+                        : 'border border-[#E5E2DC] bg-white text-[#44403C] hover:bg-[#F4F2EC]'
+                    }`}
+                  >
+                      {cat === 'all' ? tr('All Content', 'Tous les contenus', 'كل الأنواع') : categoryLabel(cat)}
+                  </button>
+                )
+              )}
+
+              <select
+                aria-label="Filter by evidence tier"
+                value={tierFilter}
+                onChange={(e) => setTierFilter(e.target.value as EvidenceTier | 'all')}
+                className="rounded-md border border-[#D6D2C9] bg-white px-3 py-1.5 text-xs font-medium"
+              >
+                <option value="all">{tr('All Evidence Tiers', 'Tous les niveaux', 'كل مستويات الأدلة')}</option>
+                <option value="scientific_evidence">{t.scientificEvidenceLabel}</option>
+                <option value="educational_content">{t.educationalContentLabel}</option>
+                <option value="editorial_perspective">{t.editorialPerspectiveLabel}</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={openNewEditor}
+              className="rounded-md bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#154A31]"
+            >
+              {tr('+ New Article / Lesson', '+ Nouvel article / cours', '+ إنشاء مقال أو درس جديد')}
+            </button>
+          </div>
+
+          {editorOpen && (
+            <form
+              onSubmit={handleSaveArticle}
+              className="rounded-xl border border-[#1B5E3F]/30 bg-white p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-[#E5E2DC] pb-3">
+                <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+                  {editingId
+                    ? tr('Edit Content Entry', 'Modifier le contenu', 'تعديل المحتوى')
+                    : tr('Create Educational Content', 'Créer un contenu éducatif', 'إنشاء محتوى تعليمي')}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setEditorOpen(false)}
+                  className="text-xs font-semibold text-[#57534E] hover:underline"
+                >
+                  {tr('Cancel', 'Annuler', 'إلغاء')}
+                </button>
+              </div>
+
+              {formError && (
+                <div role="alert" className="rounded border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs font-medium text-[#991B1B]">
+                  {formError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="cms-title" className="block text-xs font-semibold text-[#57534E]">
+                    {tr('Title', 'Titre', 'العنوان')}
+                  </label>
+                  <input
+                    id="cms-title"
+                    type="text"
+                    value={formTitle}
+                    onChange={(e) => setFormTitle(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cms-topic" className="block text-xs font-semibold text-[#57534E]">
+                    {tr('Topic', 'Thème', 'الموضوع')}
+                  </label>
+                  <input
+                    id="cms-topic"
+                    type="text"
+                    value={formTopic}
+                    onChange={(e) => setFormTopic(e.target.value)}
+                    placeholder={tr('e.g., Hypertension Dietary Pattern', 'ex. Régime et hypertension', 'مثال: التغذية وضغط الدم')}
+                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cms-cat" className="block text-xs font-semibold text-[#57534E]">
+                    {tr('Content Type', 'Type de contenu', 'نوع المحتوى')}
+                  </label>
+                  <select
+                    id="cms-cat"
+                    value={formCategory}
+                    onChange={(e) => setFormCategory(e.target.value as ArticleCategory)}
+                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                  >
+                    <option value="scientific_article">{categoryLabel('scientific_article')}</option>
+                    <option value="beginner_guide">{categoryLabel('beginner_guide')}</option>
+                    <option value="student_lesson">{categoryLabel('student_lesson')}</option>
+                    <option value="clinical_note">{categoryLabel('clinical_note')}</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="cms-tier" className="block text-xs font-semibold text-[#57534E]">
+                    {tr('Classification', 'Classification', 'التصنيف العلمي')}
+                  </label>
+                  <select
+                    id="cms-tier"
+                    value={formTier}
+                    onChange={(e) => setFormTier(e.target.value as EvidenceTier)}
+                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                  >
+                    <option value="scientific_evidence">{t.scientificEvidenceLabel}</option>
+                    <option value="educational_content">{t.educationalContentLabel}</option>
+                    <option value="editorial_perspective">{t.editorialPerspectiveLabel}</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="cms-author" className="block text-xs font-semibold text-[#57534E]">
+                    {tr('Author', 'Auteur', 'المؤلف')}
+                  </label>
+                  <input
+                    id="cms-author"
+                    type="text"
+                    value={formAuthor}
+                    onChange={(e) => setFormAuthor(e.target.value)}
+                    placeholder={tr('Dr. / Nutrition Student / Author', 'Dr / Étudiant / Auteur', 'أخصائي تغذية / طالب / باحث')}
+                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cms-status" className="block text-xs font-semibold text-[#57534E]">
+                    {tr('Status', 'Statut', 'الحالة')}
+                  </label>
+                  <select
+                    id="cms-status"
+                    value={formStatus}
+                    onChange={(e) => setFormStatus(e.target.value as 'published' | 'draft')}
+                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                  >
+                    <option value="published">{tr('Published', 'Publié', 'منشور')}</option>
+                    <option value="draft">{tr('Draft', 'Brouillon', 'مسودة')}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="cms-summary" className="block text-xs font-semibold text-[#57534E]">
+                  {tr('Executive Summary', 'Résumé', 'الملخص التنفيذي')}
+                </label>
+                <input
+                  id="cms-summary"
+                  type="text"
+                  value={formSummary}
+                  onChange={(e) => setFormSummary(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="cms-body" className="block text-xs font-semibold text-[#57534E]">
+                  {tr('Full Text', 'Texte complet', 'النص الكامل')}
+                </label>
+                <textarea
+                  id="cms-body"
+                  rows={5}
+                  value={formBody}
+                  onChange={(e) => setFormBody(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm leading-relaxed"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="submit"
+                  className="rounded-md bg-[#1B5E3F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#154A31]"
+                >
+                  {tr('Save Content Entry', 'Enregistrer', 'حفظ المحتوى')}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Split Master-Detail Editorial CMS Layout */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-5">
+              {visibleArticles.map((art) => {
+                const active = activeArticle?.id === art.id;
+                return (
+                  <button
+                    key={art.id}
+                    type="button"
+                    onClick={() => setSelectedArticleId(art.id)}
+                    className={`w-full rounded-xl border p-4 text-left transition-colors ${
+                      active
+                        ? 'border-[#1B5E3F] bg-[#F0FDF4]/60'
+                        : 'border-[#E5E2DC] bg-white hover:border-[#C9C3B8]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#78716C]">
+                      <span className="font-semibold text-[#1B5E3F]">{categoryLabel(art.category)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{tierLabel(art.evidenceTier)}</span>
+                      {art.status === 'draft' && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-[#9A3412]">{tr('Draft', 'Brouillon', 'مسودة')}</span>
+                        </>
+                      )}
+                    </div>
+                    <h3 className="mt-1.5 font-display text-lg font-semibold text-[#1C1917]">
+                      {pickText(art.title, lang)}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#57534E]">
+                      {pickText(art.summary, lang)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <article className="rounded-xl border border-[#E5E2DC] bg-white p-6 lg:col-span-7 lg:p-8">
+              {activeArticle ? (
+                <div className="mx-auto max-w-[68ch] space-y-5">
+                  <div className="border-b border-[#E5E2DC] pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#78716C]">
+                      <span>
+                        {categoryLabel(activeArticle.category)} · {tierLabel(activeArticle.evidenceTier)} ·{' '}
+                        {activeArticle.publishedDate} · {activeArticle.readTimeMin} {tr('min read', 'min de lecture', 'دقائق للقراءة')}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {activeArticle.isCustom && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditArticle(activeArticle)}
+                              className="font-semibold text-[#1D4ED8] hover:underline"
+                            >
+                              {tr('Edit', 'Modifier', 'تعديل')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomArticle(activeArticle.id)}
+                              className="font-semibold text-[#991B1B] hover:underline"
+                            >
+                              {tr('Delete', 'Supprimer', 'حذف')}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <h2 className="mt-2 font-display text-2xl font-semibold leading-snug text-[#1C1917] sm:text-3xl">
+                      {pickText(activeArticle.title, lang)}
+                    </h2>
+                    <p className="mt-1.5 text-xs text-[#57534E]">
+                      {activeArticle.author} · {pickText(activeArticle.topic, lang)}
+                    </p>
+                  </div>
+
+                  <p className="text-base font-medium leading-relaxed text-[#44403C]">
+                    {pickText(activeArticle.summary, lang)}
+                  </p>
+                  <div className="whitespace-pre-line text-[15px] leading-[1.8] text-[#1C1917]">
+                    {pickText(activeArticle.body, lang)}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-[#57534E]">
+                  {tr('Select an article to read.', 'Sélectionnez un article à lire.', 'اختر مقالاً لقراءته.')}
+                </p>
+              )}
+            </article>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

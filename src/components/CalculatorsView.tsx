@@ -1,0 +1,949 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ALGERIAN_DISHES } from '../data/algerianDishes';
+import { FOOD_COMPOSITION_DB } from '../data/foodComposition';
+import { pickText } from '../i18n/translations';
+import { Language, LocalizedText } from '../types/nutrition';
+import {
+  ActivityLevel,
+  calculateBMI,
+  calculateBMR,
+  calculateCalorieTarget,
+  calculateCarbRequirement,
+  calculateFatRequirement,
+  calculateFoodPortion,
+  calculateMacroDistribution,
+  calculateProteinRequirement,
+  calculateTDEE,
+  calculateWaterRequirement,
+  calculateWeightLossPercentage,
+  CalorieGoal,
+  getActivityLabel,
+  SexOption,
+} from '../utils/calculators';
+
+export type CalculatorId =
+  | 'bmi'
+  | 'bmr'
+  | 'tdee'
+  | 'calories'
+  | 'protein'
+  | 'carbs'
+  | 'fat'
+  | 'macros'
+  | 'water'
+  | 'weight_loss'
+  | 'recipe_comp'
+  | 'portion';
+
+interface CalculatorsViewProps {
+  lang: Language;
+  initialCalculator?: CalculatorId;
+  initialPortionTargetId?: string;
+  onOpenFullRecipeBuilder: () => void;
+}
+
+type CalcMeta = {
+  id: CalculatorId;
+  num: string;
+  title: LocalizedText;
+  formula: string;
+  assumptions: LocalizedText;
+  limitations: LocalizedText;
+};
+
+const CALCULATOR_CATALOG: CalcMeta[] = [
+  {
+    id: 'bmi',
+    num: '01',
+    title: { en: 'BMI Calculator', fr: 'Calculateur IMC', ar: 'حاسبة مؤشر كتلة الجسم (BMI)' },
+    formula: 'BMI = weight (kg) / [height (m)]²',
+    assumptions: {
+      en: 'Uses WHO adult anthropometric cutoffs (<18.5, 18.5–24.9, 25–29.9, ≥30 kg/m²).',
+      fr: 'Utilise les seuils anthropométriques OMS pour l’adulte.',
+      ar: 'تعتمد تصنيفات منظمة الصحة العالمية للبالغين.',
+    },
+    limitations: {
+      en: 'Does not distinguish lean muscle mass from adipose tissue or central fat distribution; not a standalone medical diagnosis.',
+      fr: 'Ne distingue pas la masse musculaire de la masse grasse ni la répartition abdominale ; ne constitue pas un diagnostic médical.',
+      ar: 'لا يميّز بين الكتلة العضلية والدهون أو توزيعها في البطن؛ وليس تشخيصاً طبياً بحد ذاته.',
+    },
+  },
+  {
+    id: 'bmr',
+    num: '02',
+    title: { en: 'Basal Metabolic Rate (BMR)', fr: 'Métabolisme de Base (MB)', ar: 'حاسبة معدل الأيض الأساسي (BMR)' },
+    formula: 'Mifflin-St Jeor: (10 × kg) + (6.25 × cm) − (5 × age) + 5 (M) or − 161 (F)',
+    assumptions: {
+      en: 'Estimates resting fasting energy expenditure under thermoneutral conditions.',
+      fr: 'Estime la dépense énergétique au repos à jeun et neutralité thermique.',
+      ar: 'يقدّر الطاقة الأساسية أثناء الراحة التامة والصيام.',
+    },
+    limitations: {
+      en: 'Predictive equations vary ±10–15% from indirect calorimetry; altered in thyroid disorders, acute illness, or extreme body composition.',
+      fr: 'Écart de ±10–15 % par rapport à la calorimétrie indirecte ; influencé par la masse maigre ou l’état clinique.',
+      ar: 'تختلف المعادلات التقديرية بنسبة ±10–15% عن القياس المخبري؛ وتتأثر بالحالات المرضية وتكوين الجسم.',
+    },
+  },
+  {
+    id: 'tdee',
+    num: '03',
+    title: { en: 'Total Daily Energy Expenditure (TDEE)', fr: 'Dépense Énergétique Totale (TDEE)', ar: 'حاسبة إجمالي الطاقة اليومية (TDEE)' },
+    formula: 'TDEE = BMR (Mifflin-St Jeor) × Physical Activity Factor (1.20–1.90)',
+    assumptions: {
+      en: 'Applies standard physical activity multipliers over resting energy expenditure.',
+      fr: 'Applique un facteur d’activité physique standard sur le métabolisme de base.',
+      ar: 'يضرب معدل الأيض الأساسي في معامل النشاط البدني اليومي.',
+    },
+    limitations: {
+      en: 'Self-reported activity levels are frequently overestimated; verify against real weight trend over 2–4 weeks.',
+      fr: 'L’activité déclarée est souvent surestimée ; ajuster selon l’évolution réelle sur 2–4 semaines.',
+      ar: 'غالباً ما يُبالَغ في تقدير النشاط البدني؛ يُستحسن المعايرة حسب تغيّر الوزن الفعلي خلال 2–4 أسابيع.',
+    },
+  },
+  {
+    id: 'calories',
+    num: '04',
+    title: { en: 'Calorie Requirements', fr: 'Besoins Caloriques Quotidiens', ar: 'حاسبة الاحتياج اليومي من السعرات' },
+    formula: 'Target Energy = TDEE + Goal Delta (−500 / −300 / 0 / +300 kcal/day)',
+    assumptions: {
+      en: 'Uses a gradual ±300 to 500 kcal/day adjustment around estimated TDEE, floored at 1100 kcal/day for safety.',
+      fr: 'Applique un ajustement progressif de ±300 à 500 kcal/jour avec plancher de sécurité.',
+      ar: 'يطبّق تعديلاً تدريجياً (±300 إلى 500 سعرة/يوم) حول التقدير اليومي.',
+    },
+    limitations: {
+      en: 'Metabolic adaptation occurs during prolonged energy deficits; clinical supervision is advised for chronic conditions.',
+      fr: 'Une adaptation métabolique survient lors de déficits prolongés ; suivi médical conseillé en cas de pathologie.',
+      ar: 'يحدث تكيّف استقلابي مع الاستمرار في العجز السعري؛ ويُوصى بالمتابعة الطبية في الأمراض المزمنة.',
+    },
+  },
+  {
+    id: 'protein',
+    num: '05',
+    title: { en: 'Protein Requirements', fr: 'Besoins en Protéines', ar: 'حاسبة احتياج البروتين' },
+    formula: 'Protein (g/day) = Body Weight (kg) × Target Factor (0.8–2.0 g/kg)',
+    assumptions: {
+      en: 'EFSA/WHO adult baseline is 0.8–0.83 g/kg/day; active/older adults often target 1.0–1.4 g/kg/day.',
+      fr: 'Base adulte EFSA/OMS : 0,8–0,83 g/kg/j ; sujets actifs ou âgés souvent 1,0–1,4 g/kg/j.',
+      ar: 'الحد المرجعي للبالغين 0.8–0.83 غ/كغ/يوم؛ وقد يرتفع للرياضيين أو كبار السن إلى 1.0–1.4 غ/كغ.',
+    },
+    limitations: {
+      en: 'In non-dialysis CKD (G3–G5) or hepatic encephalopathy, protein targets require nephrology/clinical adjustment; obese individuals often use adjusted body weight.',
+      fr: 'En maladie rénale chronique non dialysée ou obésité importante, la cible doit être ajustée par le clinicien.',
+      ar: 'في أمراض الكلى المزمنة قبل الغسيل أو السمنة المفرطة، يجب تعديل الوزن المرجعي والمعامل طبياً.',
+    },
+  },
+  {
+    id: 'carbs',
+    num: '06',
+    title: { en: 'Carbohydrate Requirements', fr: 'Besoins en Glucides', ar: 'حاسبة احتياج الكربوهيدرات' },
+    formula: 'Carbs (g/day) = [Target Energy (kcal) × (% / 100)] / 4 kcal/g',
+    assumptions: {
+      en: 'EFSA reference intake spans 45–60% of total energy, prioritizing high-fiber whole grains and legumes.',
+      fr: 'Plage de référence EFSA : 45–60 % de l’énergie, en privilégiant fibres et céréales complètes.',
+      ar: 'المرجع الأوروبي يتراوح بين 45–60% من الطاقة، مع تفضيل الحبوب الكاملة والبقوليات.',
+    },
+    limitations: {
+      en: 'People with diabetes may individualize distribution (e.g., 35–50%) based on glycemic monitoring and medication.',
+      fr: 'Les personnes diabétiques individualisent souvent la répartition selon leur glycémie et traitement.',
+      ar: 'قد يخصص مرضى السكري النسبة (مثلاً 35–50%) حسب قراءات السكر والأدوية.',
+    },
+  },
+  {
+    id: 'fat',
+    num: '07',
+    title: { en: 'Fat Requirements', fr: 'Besoins en Lipides', ar: 'حاسبة احتياج الدهون' },
+    formula: 'Fat (g/day) = [Target Energy (kcal) × (% / 100)] / 9 kcal/g · Sat Fat < 10% E',
+    assumptions: {
+      en: 'EFSA reference span is 20–35% of energy; WHO advises keeping saturated fat under 10% of total energy.',
+      fr: 'Plage EFSA : 20–35 % de l’énergie ; l’OMS recommande < 10 % d’acides gras saturés.',
+      ar: 'المجال المرجعي 20–35% من الطاقة، مع توصية منظمة الصحة العالمية بأقل من 10% دهون مشبعة.',
+    },
+    limitations: {
+      en: 'Fat quality (extra virgin olive oil, nuts, fish vs. butter/smen) matters as much as total grams.',
+      fr: 'La qualité des lipides (huile d’olive, poissons vs beurre/smen) compte autant que la quantité.',
+      ar: 'نوعية الدهون (زيت الزيتون والأسماك مقابل السمن والزبدة) لا تقل أهمية عن الكمية.',
+    },
+  },
+  {
+    id: 'macros',
+    num: '08',
+    title: { en: 'Macronutrient Distribution', fr: 'Répartition des Macronutriments', ar: 'حاسبة توزيع المغذيات الكبرى' },
+    formula: 'Protein (4 kcal/g) + Carbs (4 kcal/g) + Fat (9 kcal/g) = 100% Energy',
+    assumptions: {
+      en: 'Requires the three macronutrient percentages to sum to 100%.',
+      fr: 'Exige que la somme des trois pourcentages égale 100 %.',
+      ar: 'يشترط أن يساوي مجموع نسب البروتين والكربوهيدرات والدهون 100%.',
+    },
+    limitations: {
+      en: 'Does not capture micronutrients, sodium, potassium, or dietary fiber quality.',
+      fr: 'Ne reflète ni les micronutriments ni la qualité des fibres ou minéraux.',
+      ar: 'لا يعكس جودة الألياف أو الفيتامينات والمعادن مثل الصوديوم والبوتاسيوم.',
+    },
+  },
+  {
+    id: 'water',
+    num: '09',
+    title: { en: 'Estimated Water Requirements', fr: 'Besoins Hydriques Estimés', ar: 'حاسبة الاحتياج التقديري للماء' },
+    formula: 'Water (mL/day) = (Weight kg × 32.5 mL) + (Exercise min / 30 × 350 mL)',
+    assumptions: {
+      en: 'Estimates total fluid need in temperate climate (~30–35 mL/kg baseline plus sweat replacement).',
+      fr: 'Estime les besoins hydriques en climat tempéré (~30–35 mL/kg + activité).',
+      ar: 'يقدّر الاحتياج اليومي في المناخ المعتدل (~30–35 مل/كغ مضافاً إليه تعويض النشاط).',
+    },
+    limitations: {
+      en: 'NOT valid for patients under fluid restriction (advanced CKD, heart failure, ascites) or extreme Saharan heat; follow clinician fluid limits.',
+      fr: 'NON valide en cas de restriction hydrique (MRC avancée, insuffisance cardiaque) ou chaleur extrême ; suivre l’avis médical.',
+      ar: 'غير صالح لمن لديهم تقييد للسوائل (قصور الكلى المتقدم أو القلب) أو في الحرارة الشديدة؛ التزم بتوجيه الطبيب.',
+    },
+  },
+  {
+    id: 'weight_loss',
+    num: '10',
+    title: { en: 'Percentage Weight Loss', fr: 'Pourcentage de Perte de Poids', ar: 'حاسبة نسبة فقدان الوزن' },
+    formula: 'Change (%) = [(Initial Weight − Current Weight) / Initial Weight] × 100',
+    assumptions: {
+      en: 'Compares documented baseline weight against current calibrated weight.',
+      fr: 'Compare le poids initial documenté au poids actuel mesuré.',
+      ar: 'تقارن الوزن الأولي الموثق بالوزن الحالي المقاس.',
+    },
+    limitations: {
+      en: 'Rapid unintentional weight loss (>5% in 1 month or >10% in 6 months) is a malnutrition screening flag requiring medical evaluation.',
+      fr: 'Une perte involontaire rapide (>5 % en 1 mois ou >10 % en 6 mois) nécessite une évaluation clinique.',
+      ar: 'الفقدان السريع غير المقصود (>5% في شهر أو >10% في 6 أشهر) يستدعي تقييماً طبياً.',
+    },
+  },
+  {
+    id: 'recipe_comp',
+    num: '11',
+    title: { en: 'Recipe Nutritional Composition', fr: 'Composition Nutritionnelle de Recette', ar: 'حاسبة تركيب الوصفات الغذائية' },
+    formula: 'Total = Σ (Ingredient g / 100 × Nutrient_100g) · Serving = Total / N',
+    assumptions: {
+      en: 'Sums raw or cooked ingredient composition and adjusts final weight by cooking method yield.',
+      fr: 'Additionne la composition des ingrédients crus/cuits avec facteur de rendement.',
+      ar: 'تجمع قيم المكونات النيئة أو المطبوخة مع احتساب معامل تغير الوزن بالطبخ.',
+    },
+    limitations: {
+      en: 'Estimated values do not substitute for chemical bomb calorimetry or laboratory analysis.',
+      fr: 'Les valeurs estimées ne remplacent pas une analyse chimique de laboratoire.',
+      ar: 'القيم المقدّرة تعليمية ولا تغني عن التحليل المخبري الفعلي.',
+    },
+  },
+  {
+    id: 'portion',
+    num: '12',
+    title: { en: 'Food Portion Calculator', fr: 'Calculateur de Portion Alimentaire', ar: 'حاسبة الحصص الغذائية' },
+    formula: 'Portion Nutrient = (Per_100g_Value × Portion_Grams) / 100',
+    assumptions: {
+      en: 'Scales any reference dish or raw/cooked food proportionally from its 100 g baseline.',
+      fr: 'Adapte proportionnellement tout aliment ou plat à partir de sa référence pour 100 g.',
+      ar: 'يحسب المغذيات بدقة لأي وزن مطلوب انطلاقاً من مرجع 100 غ.',
+    },
+    limitations: {
+      en: 'Ensure you select the matching raw or cooked form of the food actually weighed on the scale.',
+      fr: 'Veillez à sélectionner l’état cru ou cuit correspondant réellement à l’aliment pesé.',
+      ar: 'تأكد من اختيار الحالة الصحيحة (نيء أم مطبوخ) المطابقة لما تَزِنه على الميزان.',
+    },
+  },
+];
+
+export function CalculatorsView({
+  lang,
+  initialCalculator,
+  initialPortionTargetId,
+  onOpenFullRecipeBuilder,
+}: CalculatorsViewProps) {
+  const [activeId, setActiveId] = useState<CalculatorId>(initialCalculator ?? 'bmi');
+
+  useEffect(() => {
+    if (initialCalculator) setActiveId(initialCalculator);
+  }, [initialCalculator]);
+
+  // Shared numeric states (controlled strings so empty/invalid inputs validate explicitly!)
+  const [weightStr, setWeightStr] = useState('72');
+  const [heightStr, setHeightStr] = useState('174');
+  const [ageStr, setAgeStr] = useState('32');
+  const [sex, setSex] = useState<SexOption>('male');
+  const [activity, setActivity] = useState<ActivityLevel>('moderate');
+  const [goal, setGoal] = useState<CalorieGoal>('maintain');
+  const [tdeeOverrideStr, setTdeeOverrideStr] = useState('2500');
+  const [proteinFactorStr, setProteinFactorStr] = useState('1.1');
+  const [targetKcalStr, setTargetKcalStr] = useState('2100');
+  const [carbPctStr, setCarbPctStr] = useState('50');
+  const [fatPctStr, setFatPctStr] = useState('30');
+  const [macroProtPctStr, setMacroProtPctStr] = useState('20');
+  const [macroCarbPctStr, setMacroCarbPctStr] = useState('50');
+  const [macroFatPctStr, setMacroFatPctStr] = useState('30');
+  const [exerciseMinStr, setExerciseMinStr] = useState('30');
+  const [initWeightStr, setInitWeightStr] = useState('88');
+  const [currWeightStr, setCurrWeightStr] = useState('82');
+
+  // Portion calculator states
+  const portionItems = useMemo(() => {
+    const dishes = ALGERIAN_DISHES.map((d) => ({
+      key: `dish:${d.id}`,
+      label: `[${lang === 'ar' ? 'طبق' : lang === 'fr' ? 'Plat' : 'Dish'}] ${pickText(d.name, lang)}`,
+      defaultG: d.servingSizeG,
+      per100g: d.per100g,
+      note: pickText(d.servingLabel, lang),
+    }));
+    const foods = FOOD_COMPOSITION_DB.map((f) => ({
+      key: `food:${f.id}`,
+      label: `[${f.state === 'raw' ? (lang === 'ar' ? 'نيء' : lang === 'fr' ? 'Cru' : 'Raw') : (lang === 'ar' ? 'مطبوخ' : lang === 'fr' ? 'Cuit' : 'Cooked')}] ${pickText(f.name, lang)}`,
+      defaultG: f.defaultServingG,
+      per100g: f.per100g,
+      note: pickText(f.moistureYieldNote, lang),
+    }));
+    return [...dishes, ...foods];
+  }, [lang]);
+
+  const [selectedPortionKey, setSelectedPortionKey] = useState(
+    initialPortionTargetId ?? 'dish:couscous-algerois'
+  );
+  const [portionGramsStr, setPortionGramsStr] = useState('250');
+
+  useEffect(() => {
+    if (initialPortionTargetId) {
+      setSelectedPortionKey(initialPortionTargetId);
+      const found = portionItems.find((p) => p.key === initialPortionTargetId);
+      if (found) setPortionGramsStr(String(found.defaultG));
+    }
+  }, [initialPortionTargetId, portionItems]);
+
+  const parseInput = (raw: string): number => (raw.trim() === '' ? Number.NaN : Number(raw));
+
+  const meta = CALCULATOR_CATALOG.find((c) => c.id === activeId)!;
+
+  // Evaluate active calculator
+  const bmiRes = calculateBMI(parseInput(weightStr), parseInput(heightStr));
+  const bmrRes = calculateBMR(parseInput(weightStr), parseInput(heightStr), parseInput(ageStr), sex);
+  const tdeeRes = calculateTDEE(parseInput(weightStr), parseInput(heightStr), parseInput(ageStr), sex, activity);
+  const calRes = calculateCalorieTarget(parseInput(tdeeOverrideStr), goal);
+  const protRes = calculateProteinRequirement(parseInput(weightStr), parseInput(proteinFactorStr));
+  const carbRes = calculateCarbRequirement(parseInput(targetKcalStr), parseInput(carbPctStr));
+  const fatRes = calculateFatRequirement(parseInput(targetKcalStr), parseInput(fatPctStr));
+  const macroRes = calculateMacroDistribution(
+    parseInput(targetKcalStr),
+    parseInput(macroProtPctStr),
+    parseInput(macroCarbPctStr),
+    parseInput(macroFatPctStr)
+  );
+  const waterRes = calculateWaterRequirement(parseInput(weightStr), parseInput(exerciseMinStr));
+  const wlRes = calculateWeightLossPercentage(parseInput(initWeightStr), parseInput(currWeightStr));
+  const activePortionItem = portionItems.find((p) => p.key === selectedPortionKey) ?? portionItems[0];
+  const portionRes = calculateFoodPortion(activePortionItem.per100g, parseInput(portionGramsStr));
+
+  const renderError = (err: LocalizedText) => (
+    <div
+      role="alert"
+      className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-3.5 text-sm font-medium text-[#991B1B]"
+    >
+      {pickText(err, lang)}
+    </div>
+  );
+
+  const tr = (en: string, fr: string, ar: string) =>
+    lang === 'ar' ? ar : lang === 'fr' ? fr : en;
+
+  return (
+    <div className="space-y-8">
+      <div className="border-b border-[#E5E2DC] pb-5">
+        <h1 className="font-display text-3xl font-semibold text-[#1C1917]">
+          {lang === 'ar'
+            ? 'الحاسبات التغذوية السريرية (12 حاسبة)'
+            : lang === 'fr'
+            ? '12 Calculateurs Nutritionnels Validés'
+            : '12 Clinical Nutrition Calculators'}
+        </h1>
+        <p className="mt-1.5 max-w-3xl text-sm text-[#57534E]">
+          {lang === 'ar'
+            ? 'حاسبات مبنية على معادلات مرجعية موثقة مع شرح المعادلة، الوحدات، الافتراضات والقيود. هذه التقديرات تعليمية وليست قياساً مخبرياً أو تشخيصاً طبياً.'
+            : lang === 'fr'
+            ? 'Équations documentées avec unités explicites, hypothèses et limites cliniques. Ces estimations ne remplacent ni une mesure de laboratoire ni un diagnostic médical.'
+            : 'Documented clinical equations with explicit units, assumptions, and limitations. Estimated outputs are educational and never laboratory measurements or medical diagnoses.'}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Navigation List of all 12 Calculators */}
+        <aside className="lg:col-span-4">
+          <div className="rounded-xl border border-[#E5E2DC] bg-white p-3">
+            <div className="space-y-1" role="tablist" aria-label="Nutrition calculators">
+              {CALCULATOR_CATALOG.map((c) => {
+                const active = activeId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveId(c.id)}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
+                      active
+                        ? 'bg-[#1B5E3F] font-semibold text-white'
+                        : 'text-[#44403C] hover:bg-[#F4F2EC]'
+                    }`}
+                  >
+                    <span
+                      className={`font-mono text-xs tabular-nums ${
+                        active ? 'text-white/80' : 'text-[#78716C]'
+                      }`}
+                    >
+                      {c.num}.
+                    </span>
+                    <span className="truncate">{pickText(c.title, lang)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Interactive Calculator Stage */}
+        <section className="space-y-6 lg:col-span-8">
+          <div className="rounded-xl border border-[#E5E2DC] bg-white p-6">
+            <div className="border-b border-[#E5E2DC] pb-4">
+              <p className="font-mono text-xs text-[#78716C]">
+                {meta.num} · {meta.formula}
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-semibold text-[#1C1917]">
+                {pickText(meta.title, lang)}
+              </h2>
+            </div>
+
+            <div className="mt-6 space-y-6">
+              {/* 1. BMI */}
+              {activeId === 'bmi' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="calc-weight" className="block text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'الوزن (كغ)' : lang === 'fr' ? 'Poids (kg)' : 'Weight (kg)'}
+                      </label>
+                      <input
+                        id="calc-weight"
+                        type="number"
+                        step="0.1"
+                        value={weightStr}
+                        onChange={(e) => setWeightStr(e.target.value)}
+                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="calc-height" className="block text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'الطول (سم)' : lang === 'fr' ? 'Taille (cm)' : 'Height (cm)'}
+                      </label>
+                      <input
+                        id="calc-height"
+                        type="number"
+                        step="0.5"
+                        value={heightStr}
+                        onChange={(e) => setHeightStr(e.target.value)}
+                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                      />
+                    </div>
+                  </div>
+                  {!bmiRes.ok ? (
+                    renderError(bmiRes.error)
+                  ) : (
+                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                      <p className="text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'النتيجة المقدرة' : lang === 'fr' ? 'Résultat estimé' : 'Estimated BMI'}
+                      </p>
+                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                        {bmiRes.data.bmi} <span className="text-sm font-normal text-[#57534E]">kg/m²</span>
+                      </p>
+                      <p className="mt-2 text-sm font-medium text-[#1C1917]">
+                        {pickText(bmiRes.data.category, lang)}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 2. BMR */}
+              {activeId === 'bmr' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <label htmlFor="bmr-weight" className="block text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'الوزن (كغ)' : 'Weight (kg)'}
+                      </label>
+                      <input
+                        id="bmr-weight"
+                        type="number"
+                        value={weightStr}
+                        onChange={(e) => setWeightStr(e.target.value)}
+                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="bmr-height" className="block text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'الطول (سم)' : 'Height (cm)'}
+                      </label>
+                      <input
+                        id="bmr-height"
+                        type="number"
+                        value={heightStr}
+                        onChange={(e) => setHeightStr(e.target.value)}
+                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="bmr-age" className="block text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'العمر (سنة)' : lang === 'fr' ? 'Âge (ans)' : 'Age (years)'}
+                      </label>
+                      <input
+                        id="bmr-age"
+                        type="number"
+                        value={ageStr}
+                        onChange={(e) => setAgeStr(e.target.value)}
+                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="bmr-sex" className="block text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'الجنس' : lang === 'fr' ? 'Sexe' : 'Sex'}
+                      </label>
+                      <select
+                        id="bmr-sex"
+                        value={sex}
+                        onChange={(e) => setSex(e.target.value as SexOption)}
+                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                      >
+                        <option value="male">{lang === 'ar' ? 'ذكر' : lang === 'fr' ? 'Homme' : 'Male'}</option>
+                        <option value="female">{lang === 'ar' ? 'أنثى' : lang === 'fr' ? 'Femme' : 'Female'}</option>
+                      </select>
+                    </div>
+                  </div>
+                  {!bmrRes.ok ? (
+                    renderError(bmrRes.error)
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                        <p className="text-xs font-semibold text-[#57534E]">Mifflin-St Jeor (Primary)</p>
+                        <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                          {bmrRes.data.mifflinKcal} <span className="text-sm font-normal text-[#57534E]">kcal/day</span>
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                        <p className="text-xs font-semibold text-[#57534E]">Revised Harris-Benedict</p>
+                        <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1C1917]">
+                          {bmrRes.data.harrisBenedictKcal} <span className="text-sm font-normal text-[#57534E]">kcal/day</span>
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 3. TDEE */}
+              {activeId === 'tdee' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <label htmlFor="tdee-weight" className="block text-xs font-semibold text-[#57534E]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
+                      <input id="tdee-weight" type="number" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="tdee-height" className="block text-xs font-semibold text-[#57534E]">{tr('Height (cm)', 'Taille (cm)', 'الطول (سم)')}</label>
+                      <input id="tdee-height" type="number" value={heightStr} onChange={(e) => setHeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="tdee-age" className="block text-xs font-semibold text-[#57534E]">{tr('Age (years)', 'Âge (ans)', 'العمر (سنة)')}</label>
+                      <input id="tdee-age" type="number" value={ageStr} onChange={(e) => setAgeStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="tdee-sex" className="block text-xs font-semibold text-[#57534E]">{tr('Sex', 'Sexe', 'الجنس')}</label>
+                      <select id="tdee-sex" value={sex} onChange={(e) => setSex(e.target.value as SexOption)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm">
+                        <option value="male">{tr('Male', 'Homme', 'ذكر')}</option>
+                        <option value="female">{tr('Female', 'Femme', 'أنثى')}</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label htmlFor="tdee-activity" className="block text-xs font-semibold text-[#57534E]">
+                        {tr('Physical Activity Level', 'Niveau d’activité', 'مستوى النشاط البدني')}
+                      </label>
+                      <select id="tdee-activity" value={activity} onChange={(e) => setActivity(e.target.value as ActivityLevel)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm">
+                        {(['sedentary', 'light', 'moderate', 'active', 'very_active'] as ActivityLevel[]).map((lvl) => (
+                          <option key={lvl} value={lvl}>{getActivityLabel(lvl, lang)}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  {!tdeeRes.ok ? (
+                    renderError(tdeeRes.error)
+                  ) : (
+                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                      <p className="text-xs font-semibold text-[#57534E]">
+                        BMR ({tdeeRes.data.bmrKcal} kcal) × {tdeeRes.data.multiplier}
+                      </p>
+                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                        {tdeeRes.data.tdeeKcal} <span className="text-sm font-normal text-[#57534E]">kcal/day</span>
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 4. Calorie Requirements */}
+              {activeId === 'calories' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="cal-tdee" className="block text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'إجمالي الطاقة اليومية TDEE (سعرة)' : 'Estimated TDEE (kcal/day)'}
+                      </label>
+                      <input id="cal-tdee" type="number" value={tdeeOverrideStr} onChange={(e) => setTdeeOverrideStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="cal-goal" className="block text-xs font-semibold text-[#57534E]">
+                        {lang === 'ar' ? 'الهدف الغذائي' : lang === 'fr' ? 'Objectif' : 'Energy Goal'}
+                      </label>
+                      <select id="cal-goal" value={goal} onChange={(e) => setGoal(e.target.value as CalorieGoal)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm">
+                        <option value="loss_mild">{lang === 'ar' ? 'عجز خفيف (-300 سعرة/يوم)' : 'Gradual Deficit (−300 kcal/day)'}</option>
+                        <option value="loss_moderate">{lang === 'ar' ? 'عجز متوسط (-500 سعرة/يوم)' : 'Moderate Deficit (−500 kcal/day)'}</option>
+                        <option value="maintain">{lang === 'ar' ? 'تثبيت الوزن (0)' : 'Weight Maintenance (0)'}</option>
+                        <option value="gain_lean">{lang === 'ar' ? 'زيادة تدريجية (+300 سعرة/يوم)' : 'Gradual Surplus (+300 kcal/day)'}</option>
+                      </select>
+                    </div>
+                  </div>
+                  {!calRes.ok ? (
+                    renderError(calRes.error)
+                  ) : (
+                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                      <p className="text-xs font-semibold text-[#57534E]">
+                        Delta: {calRes.data.deltaKcal >= 0 ? `+${calRes.data.deltaKcal}` : calRes.data.deltaKcal} kcal/day
+                      </p>
+                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                        {calRes.data.targetKcal} <span className="text-sm font-normal text-[#57534E]">kcal/day</span>
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 5. Protein */}
+              {activeId === 'protein' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="prot-weight" className="block text-xs font-semibold text-[#57534E]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
+                      <input id="prot-weight" type="number" step="0.1" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="prot-factor" className="block text-xs font-semibold text-[#57534E]">
+                        {tr('Target Factor (g/kg body weight)', 'Facteur cible (g/kg)', 'معامل البروتين (غ/كغ)')}
+                      </label>
+                      <input id="prot-factor" type="number" step="0.1" value={proteinFactorStr} onChange={(e) => setProteinFactorStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                  </div>
+                  {!protRes.ok ? (
+                    renderError(protRes.error)
+                  ) : (
+                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                        {protRes.data.gramsPerDay} <span className="text-sm font-normal text-[#57534E]">g/day ({protRes.data.kcalFromProtein} kcal)</span>
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 6. Carbs */}
+              {activeId === 'carbs' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="carb-kcal" className="block text-xs font-semibold text-[#57534E]">{tr('Daily Energy Target (kcal)', 'Objectif énergétique (kcal)', 'هدف السعرات اليومي (سعرة)')}</label>
+                      <input id="carb-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="carb-pct" className="block text-xs font-semibold text-[#57534E]">{tr('Carbohydrate Share (% of energy)', 'Part glucidique (% énergie)', 'نسبة الكربوهيدرات (%)')}</label>
+                      <input id="carb-pct" type="number" step="1" value={carbPctStr} onChange={(e) => setCarbPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                  </div>
+                  {!carbRes.ok ? (
+                    renderError(carbRes.error)
+                  ) : (
+                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                        {carbRes.data.gramsPerDay} <span className="text-sm font-normal text-[#57534E]">g/day ({carbRes.data.kcalFromCarbs} kcal)</span>
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 7. Fat */}
+              {activeId === 'fat' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="fat-kcal" className="block text-xs font-semibold text-[#57534E]">{tr('Daily Energy Target (kcal)', 'Objectif énergétique (kcal)', 'هدف السعرات اليومي (سعرة)')}</label>
+                      <input id="fat-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="fat-pct" className="block text-xs font-semibold text-[#57534E]">{tr('Fat Share (% of energy)', 'Part lipidique (% énergie)', 'نسبة الدهون (%)')}</label>
+                      <input id="fat-pct" type="number" step="1" value={fatPctStr} onChange={(e) => setFatPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                  </div>
+                  {!fatRes.ok ? (
+                    renderError(fatRes.error)
+                  ) : (
+                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                        {fatRes.data.gramsPerDay} <span className="text-sm font-normal text-[#57534E]">g/day ({fatRes.data.kcalFromFat} kcal)</span>
+                      </p>
+                      <p className="mt-2 font-mono text-xs text-[#57534E]">
+                        {tr('WHO Saturated Fat Upper Cap (<10% E):', 'Plafond OMS graisses saturées (<10 % E) :', 'سقف الدهون المشبعة (OMS < 10%):')} &lt; {fatRes.data.maxSatFatGrams} g/day
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 8. Macro Distribution */}
+              {activeId === 'macros' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                    <div>
+                      <label htmlFor="macro-kcal" className="block text-xs font-semibold text-[#57534E]">{tr('Calories (kcal)', 'Calories (kcal)', 'السعرات (سعرة)')}</label>
+                      <input id="macro-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="macro-prot" className="block text-xs font-semibold text-[#57534E]">{tr('Protein (%)', 'Protéines (%)', 'البروتين (%)')}</label>
+                      <input id="macro-prot" type="number" value={macroProtPctStr} onChange={(e) => setMacroProtPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="macro-carb" className="block text-xs font-semibold text-[#57534E]">{tr('Carbs (%)', 'Glucides (%)', 'الكربوهيدرات (%)')}</label>
+                      <input id="macro-carb" type="number" value={macroCarbPctStr} onChange={(e) => setMacroCarbPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="macro-fat" className="block text-xs font-semibold text-[#57534E]">{tr('Fat (%)', 'Lipides (%)', 'الدهون (%)')}</label>
+                      <input id="macro-fat" type="number" value={macroFatPctStr} onChange={(e) => setMacroFatPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMacroProtPctStr('20');
+                        setMacroCarbPctStr('50');
+                        setMacroFatPctStr('30');
+                      }}
+                      className="rounded border border-[#D6D2C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#44403C] hover:bg-[#F4F2EC]"
+                    >
+                      {tr('Balanced (20 / 50 / 30)', 'Équilibré (20 / 50 / 30)', 'متوازن (20 / 50 / 30)')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMacroProtPctStr('25');
+                        setMacroCarbPctStr('40');
+                        setMacroFatPctStr('35');
+                      }}
+                      className="rounded border border-[#D6D2C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#44403C] hover:bg-[#F4F2EC]"
+                    >
+                      {tr('Mediterranean-Olive (25 / 40 / 35)', 'Méditerranéen-Olive (25 / 40 / 35)', 'متوسطي بزيت الزيتون (25 / 40 / 35)')}
+                    </button>
+                  </div>
+                  {!macroRes.ok ? (
+                    renderError(macroRes.error)
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-4">
+                        <p className="text-xs font-semibold text-[#57534E]">{tr('Protein', 'Protéines', 'البروتين')}</p>
+                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#1B5E3F]">{macroRes.data.proteinG} g</p>
+                        <p className="font-mono text-xs text-[#78716C]">{macroRes.data.proteinKcal} kcal</p>
+                      </div>
+                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-4">
+                        <p className="text-xs font-semibold text-[#57534E]">{tr('Carbohydrates', 'Glucides', 'الكربوهيدرات')}</p>
+                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#1D4ED8]">{macroRes.data.carbG} g</p>
+                        <p className="font-mono text-xs text-[#78716C]">{macroRes.data.carbKcal} kcal</p>
+                      </div>
+                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-4">
+                        <p className="text-xs font-semibold text-[#57534E]">{tr('Fat', 'Lipides', 'الدهون')}</p>
+                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#9A3412]">{macroRes.data.fatG} g</p>
+                        <p className="font-mono text-xs text-[#78716C]">{macroRes.data.fatKcal} kcal</p>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 9. Water */}
+              {activeId === 'water' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="water-weight" className="block text-xs font-semibold text-[#57534E]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
+                      <input id="water-weight" type="number" step="0.1" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="water-ex" className="block text-xs font-semibold text-[#57534E]">{tr('Daily Exercise (minutes)', 'Exercice quotidien (min)', 'النشاط اليومي (دقائق)')}</label>
+                      <input id="water-ex" type="number" step="5" value={exerciseMinStr} onChange={(e) => setExerciseMinStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                  </div>
+                  {!waterRes.ok ? (
+                    renderError(waterRes.error)
+                  ) : (
+                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                        {waterRes.data.totalLiters} <span className="text-sm font-normal text-[#57534E]">L/day ({waterRes.data.totalMl} mL)</span>
+                      </p>
+                      <p className="mt-1 font-mono text-xs text-[#57534E]">
+                        {tr('Baseline:', 'Base :', 'الأساس:')} {waterRes.data.baseMl} mL + {tr('Activity:', 'Activité :', 'النشاط:')} {waterRes.data.activityMl} mL
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 10. Percentage Weight Loss */}
+              {activeId === 'weight_loss' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="wl-init" className="block text-xs font-semibold text-[#57534E]">{tr('Initial Weight (kg)', 'Poids initial (kg)', 'الوزن الأولي (كغ)')}</label>
+                      <input id="wl-init" type="number" step="0.1" value={initWeightStr} onChange={(e) => setInitWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="wl-curr" className="block text-xs font-semibold text-[#57534E]">{tr('Current Weight (kg)', 'Poids actuel (kg)', 'الوزن الحالي (كغ)')}</label>
+                      <input id="wl-curr" type="number" step="0.1" value={currWeightStr} onChange={(e) => setCurrWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                  </div>
+                  {!wlRes.ok ? (
+                    renderError(wlRes.error)
+                  ) : (
+                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                        {wlRes.data.percentChange}%{' '}
+                        <span className="text-sm font-normal text-[#57534E]">({wlRes.data.changeKg} kg)</span>
+                      </p>
+                      <p className="mt-2 text-sm text-[#1C1917]">{pickText(wlRes.data.clinicalContext, lang)}</p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 11. Recipe Nutritional Composition */}
+              {activeId === 'recipe_comp' && (
+                <div className="space-y-4 rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
+                  <p className="text-sm leading-relaxed text-[#44403C]">
+                    {lang === 'ar'
+                      ? 'لحساب القيمة الغذائية الكاملة لأي وصفة مع اختيار المكونات النيئة أو المطبوخة وطريقة الطهي وعدد الحصص وتصدير التقارير، استخدم مُنشئ الوصفات التفاعلي.'
+                      : lang === 'fr'
+                      ? 'Pour calculer la composition complète d’une recette avec ingrédients crus/cuits, méthode de cuisson, portions et export PDF/CSV, ouvrez le Créateur de Recettes.'
+                      : 'Build custom multi-ingredient recipes with raw/cooked states, cooking methods, serving adjustments, per-100g & per-serving breakdowns, and CSV/Print reports inside the Interactive Recipe Builder.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onOpenFullRecipeBuilder}
+                    className="rounded-md bg-[#1B5E3F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#154A31]"
+                  >
+                    {lang === 'ar' ? 'فتح مُنشئ الوصفات التفاعلي' : lang === 'fr' ? 'Ouvrir le Créateur de Recettes' : 'Launch Interactive Recipe Builder'}
+                  </button>
+                </div>
+              )}
+
+              {/* 12. Food Portion Calculator */}
+              {activeId === 'portion' && (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="portion-item" className="block text-xs font-semibold text-[#57534E]">
+                        {tr('Select Dish or Food Item', 'Sélectionner un plat ou aliment', 'اختر الطبق أو الغذاء (نيء / مطبوخ)')}
+                      </label>
+                      <select
+                        id="portion-item"
+                        value={selectedPortionKey}
+                        onChange={(e) => {
+                          setSelectedPortionKey(e.target.value);
+                          const found = portionItems.find((p) => p.key === e.target.value);
+                          if (found) setPortionGramsStr(String(found.defaultG));
+                        }}
+                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                      >
+                        {portionItems.map((item) => (
+                          <option key={item.key} value={item.key}>{item.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="portion-grams" className="block text-xs font-semibold text-[#57534E]">
+                        {tr('Portion Weight (g)', 'Poids de la portion (g)', 'وزن الحصة (غ)')}
+                      </label>
+                      <input
+                        id="portion-grams"
+                        type="number"
+                        step="1"
+                        value={portionGramsStr}
+                        onChange={(e) => setPortionGramsStr(e.target.value)}
+                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#57534E]">{activePortionItem.note}</p>
+                  {!portionRes.ok ? (
+                    renderError(portionRes.error)
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-4 font-mono tabular-nums sm:grid-cols-4">
+                      <div>
+                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Energy', 'Énergie', 'الطاقة')}</span>
+                        <span className="text-lg font-bold text-[#1B5E3F]">{portionRes.data.energyKcal} kcal</span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Protein', 'Protéines', 'البروتين')}</span>
+                        <span className="text-lg font-bold">{portionRes.data.proteinG} g</span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Carbs / Fiber', 'Glucides / Fibres', 'الكربوهيدرات / الألياف')}</span>
+                        <span className="text-lg font-bold">{portionRes.data.carbsG} / {portionRes.data.fiberG} g</span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Fat / Sat', 'Lipides / Saturés', 'الدهون / المشبعة')}</span>
+                        <span className="text-lg font-bold">{portionRes.data.totalFatG} / {portionRes.data.saturatedFatG} g</span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Sodium', 'Sodium', 'الصوديوم')}</span>
+                        <span className="text-sm font-semibold">{portionRes.data.sodiumMg} mg</span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Potassium', 'Potassium', 'البوتاسيوم')}</span>
+                        <span className="text-sm font-semibold">{portionRes.data.potassiumMg} mg</span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Phosphorus', 'Phosphore', 'الفوسفور')}</span>
+                        <span className="text-sm font-semibold">{portionRes.data.phosphorusMg} mg</span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Sugar', 'Sucres', 'السكريات')}</span>
+                        <span className="text-sm font-semibold">{portionRes.data.sugarG} g</span>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* Explicit Assumptions & Limitations Footer on EVERY calculator */}
+              <div className="grid grid-cols-1 gap-4 border-t border-[#E5E2DC] pt-4 text-xs leading-relaxed text-[#57534E] sm:grid-cols-2">
+                <div>
+                  <h3 className="font-semibold text-[#1C1917]">
+                    {lang === 'ar' ? 'الافتراضات العلمية' : lang === 'fr' ? 'Hypothèses' : 'Methodological Assumptions'}
+                  </h3>
+                  <p className="mt-1">{pickText(meta.assumptions, lang)}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-[#1C1917]">
+                    {lang === 'ar' ? 'الحدود والقيود' : lang === 'fr' ? 'Limites cliniques' : 'Clinical Limitations'}
+                  </h3>
+                  <p className="mt-1">{pickText(meta.limitations, lang)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
