@@ -2,6 +2,8 @@ import {
   CookingMethod,
   FoodItem,
   LocalizedText,
+  NullableNutrientProfile,
+  NutrientKey,
   NutrientProfile,
   RecipeIngredientEntry,
 } from '../types/nutrition';
@@ -20,6 +22,22 @@ export const EMPTY_NUTRIENT_PROFILE: NutrientProfile = {
   calciumMg: 0,
   ironMg: 0,
   vitaminCMg: 0,
+};
+
+export const NULL_NUTRIENT_PROFILE: NullableNutrientProfile = {
+  energyKcal: null,
+  proteinG: null,
+  carbsG: null,
+  fiberG: null,
+  sugarG: null,
+  totalFatG: null,
+  saturatedFatG: null,
+  sodiumMg: null,
+  potassiumMg: null,
+  phosphorusMg: null,
+  calciumMg: null,
+  ironMg: null,
+  vitaminCMg: null,
 };
 
 export const COOKING_METHOD_INFO: Record<
@@ -97,10 +115,27 @@ export type RecipeCalculationOutput = {
   valid: boolean;
   totalRawWeightG: number;
   estimatedCookedWeightG: number;
-  totals: NutrientProfile;
-  perServing: NutrientProfile;
-  per100gCooked: NutrientProfile;
+  totals: NullableNutrientProfile;
+  perServing: NullableNutrientProfile;
+  per100gCooked: NullableNutrientProfile;
+  incompleteNutrients: NutrientKey[];
 };
+
+const ALL_NUTRIENT_KEYS: NutrientKey[] = [
+  'energyKcal',
+  'proteinG',
+  'carbsG',
+  'fiberG',
+  'sugarG',
+  'totalFatG',
+  'saturatedFatG',
+  'sodiumMg',
+  'potassiumMg',
+  'phosphorusMg',
+  'calciumMg',
+  'ironMg',
+  'vitaminCMg',
+];
 
 export function calculateRecipeNutrition(
   ingredients: RecipeIngredientEntry[],
@@ -113,65 +148,93 @@ export function calculateRecipeNutrition(
       valid: false,
       totalRawWeightG: 0,
       estimatedCookedWeightG: 0,
-      totals: { ...EMPTY_NUTRIENT_PROFILE },
-      perServing: { ...EMPTY_NUTRIENT_PROFILE },
-      per100gCooked: { ...EMPTY_NUTRIENT_PROFILE },
+      totals: { ...NULL_NUTRIENT_PROFILE },
+      perServing: { ...NULL_NUTRIENT_PROFILE },
+      per100gCooked: { ...NULL_NUTRIENT_PROFILE },
+      incompleteNutrients: [],
     };
   }
 
   const methodMeta = COOKING_METHOD_INFO[cookingMethod];
   const totals: NutrientProfile = { ...EMPTY_NUTRIENT_PROFILE };
+  const availableCount: Record<NutrientKey, number> = {
+    energyKcal: 0,
+    proteinG: 0,
+    carbsG: 0,
+    fiberG: 0,
+    sugarG: 0,
+    totalFatG: 0,
+    saturatedFatG: 0,
+    sodiumMg: 0,
+    potassiumMg: 0,
+    phosphorusMg: 0,
+    calciumMg: 0,
+    ironMg: 0,
+    vitaminCMg: 0,
+  };
+  const missingSet = new Set<NutrientKey>();
+
   let totalRawWeightG = 0;
+  let validEntries = 0;
 
   for (const entry of ingredients) {
     const food = foodLookup[entry.foodId];
     if (!food || !Number.isFinite(entry.grams) || entry.grams <= 0) continue;
 
+    validEntries += 1;
     totalRawWeightG += entry.grams;
     const factor = entry.grams / 100;
-    totals.energyKcal += food.per100g.energyKcal * factor;
-    totals.proteinG += food.per100g.proteinG * factor;
-    totals.carbsG += food.per100g.carbsG * factor;
-    totals.fiberG += food.per100g.fiberG * factor;
-    totals.sugarG += food.per100g.sugarG * factor;
-    totals.totalFatG += food.per100g.totalFatG * factor;
-    totals.saturatedFatG += food.per100g.saturatedFatG * factor;
-    totals.sodiumMg += food.per100g.sodiumMg * factor;
-    totals.potassiumMg += food.per100g.potassiumMg * factor;
-    totals.phosphorusMg += food.per100g.phosphorusMg * factor;
-    totals.calciumMg += food.per100g.calciumMg * factor;
-    totals.ironMg += food.per100g.ironMg * factor;
-    totals.vitaminCMg += food.per100g.vitaminCMg * factor * methodMeta.vitaminCRetention;
+
+    for (const key of ALL_NUTRIENT_KEYS) {
+      const rawVal = food.per100g[key];
+      if (rawVal === null || rawVal === undefined || !Number.isFinite(rawVal)) {
+        missingSet.add(key);
+        continue;
+      }
+      availableCount[key] += 1;
+      const retention = key === 'vitaminCMg' ? methodMeta.vitaminCRetention : 1;
+      totals[key] += rawVal * factor * retention;
+    }
   }
 
-  if (totalRawWeightG <= 0) {
+  if (totalRawWeightG <= 0 || validEntries === 0) {
     return {
       valid: false,
       totalRawWeightG: 0,
       estimatedCookedWeightG: 0,
-      totals: { ...EMPTY_NUTRIENT_PROFILE },
-      perServing: { ...EMPTY_NUTRIENT_PROFILE },
-      per100gCooked: { ...EMPTY_NUTRIENT_PROFILE },
+      totals: { ...NULL_NUTRIENT_PROFILE },
+      perServing: { ...NULL_NUTRIENT_PROFILE },
+      per100gCooked: { ...NULL_NUTRIENT_PROFILE },
+      incompleteNutrients: [],
     };
   }
 
   const estimatedCookedWeightG = Math.max(1, Number((totalRawWeightG * methodMeta.yieldMultiplier).toFixed(1)));
 
-  const roundProfile = (profile: NutrientProfile, divisor: number, multiplier = 1): NutrientProfile => ({
-    energyKcal: Math.round((profile.energyKcal / divisor) * multiplier),
-    proteinG: Number(((profile.proteinG / divisor) * multiplier).toFixed(1)),
-    carbsG: Number(((profile.carbsG / divisor) * multiplier).toFixed(1)),
-    fiberG: Number(((profile.fiberG / divisor) * multiplier).toFixed(1)),
-    sugarG: Number(((profile.sugarG / divisor) * multiplier).toFixed(1)),
-    totalFatG: Number(((profile.totalFatG / divisor) * multiplier).toFixed(1)),
-    saturatedFatG: Number(((profile.saturatedFatG / divisor) * multiplier).toFixed(1)),
-    sodiumMg: Math.round((profile.sodiumMg / divisor) * multiplier),
-    potassiumMg: Math.round((profile.potassiumMg / divisor) * multiplier),
-    phosphorusMg: Math.round((profile.phosphorusMg / divisor) * multiplier),
-    calciumMg: Math.round((profile.calciumMg / divisor) * multiplier),
-    ironMg: Number(((profile.ironMg / divisor) * multiplier).toFixed(2)),
-    vitaminCMg: Number(((profile.vitaminCMg / divisor) * multiplier).toFixed(1)),
-  });
+  const roundProfile = (profile: NutrientProfile, divisor: number, multiplier = 1): NullableNutrientProfile => {
+    const valOrNull = (key: NutrientKey, dec: number): number | null => {
+      // If NO ingredients have documented data for this nutrient, keep null (unavailable, never 0)
+      if (availableCount[key] === 0) return null;
+      const v = (profile[key] / divisor) * multiplier;
+      return dec === 0 ? Math.round(v) : Number(v.toFixed(dec));
+    };
+
+    return {
+      energyKcal: valOrNull('energyKcal', 0),
+      proteinG: valOrNull('proteinG', 1),
+      carbsG: valOrNull('carbsG', 1),
+      fiberG: valOrNull('fiberG', 1),
+      sugarG: valOrNull('sugarG', 1),
+      totalFatG: valOrNull('totalFatG', 1),
+      saturatedFatG: valOrNull('saturatedFatG', 1),
+      sodiumMg: valOrNull('sodiumMg', 0),
+      potassiumMg: valOrNull('potassiumMg', 0),
+      phosphorusMg: valOrNull('phosphorusMg', 0),
+      calciumMg: valOrNull('calciumMg', 0),
+      ironMg: valOrNull('ironMg', 2),
+      vitaminCMg: valOrNull('vitaminCMg', 1),
+    };
+  };
 
   return {
     valid: true,
@@ -180,6 +243,7 @@ export function calculateRecipeNutrition(
     totals: roundProfile(totals, 1, 1),
     perServing: roundProfile(totals, servings, 1),
     per100gCooked: roundProfile(totals, estimatedCookedWeightG, 100),
+    incompleteNutrients: Array.from(missingSet),
   };
 }
 
@@ -189,27 +253,34 @@ export function buildRecipeCsvReport(
   cookingMethod: CookingMethod,
   calc: RecipeCalculationOutput
 ): string {
+  const fmt = (v: number | null) => (v === null ? 'Unavailable' : String(v));
   const rows = [
     ['Recipe Title', title],
     ['Servings', String(servings)],
     ['Cooking Method', cookingMethod],
     ['Input Weight (g)', String(calc.totalRawWeightG)],
     ['Estimated Final Weight (g)', String(calc.estimatedCookedWeightG)],
+    [
+      'Partial / Incomplete Nutrients Note',
+      calc.incompleteNutrients.length > 0
+        ? `Partial data for: ${calc.incompleteNutrients.join('; ')}`
+        : 'All listed nutrients computed from available entries',
+    ],
     [],
     ['Nutrient', 'Total Recipe', 'Per Serving', 'Per 100 g Final'],
-    ['Energy (kcal)', String(calc.totals.energyKcal), String(calc.perServing.energyKcal), String(calc.per100gCooked.energyKcal)],
-    ['Protein (g)', String(calc.totals.proteinG), String(calc.perServing.proteinG), String(calc.per100gCooked.proteinG)],
-    ['Carbohydrates (g)', String(calc.totals.carbsG), String(calc.perServing.carbsG), String(calc.per100gCooked.carbsG)],
-    ['Fiber (g)', String(calc.totals.fiberG), String(calc.perServing.fiberG), String(calc.per100gCooked.fiberG)],
-    ['Sugar (g)', String(calc.totals.sugarG), String(calc.perServing.sugarG), String(calc.per100gCooked.sugarG)],
-    ['Total Fat (g)', String(calc.totals.totalFatG), String(calc.perServing.totalFatG), String(calc.per100gCooked.totalFatG)],
-    ['Saturated Fat (g)', String(calc.totals.saturatedFatG), String(calc.perServing.saturatedFatG), String(calc.per100gCooked.saturatedFatG)],
-    ['Sodium (mg)', String(calc.totals.sodiumMg), String(calc.perServing.sodiumMg), String(calc.per100gCooked.sodiumMg)],
-    ['Potassium (mg)', String(calc.totals.potassiumMg), String(calc.perServing.potassiumMg), String(calc.per100gCooked.potassiumMg)],
-    ['Phosphorus (mg)', String(calc.totals.phosphorusMg), String(calc.perServing.phosphorusMg), String(calc.per100gCooked.phosphorusMg)],
-    ['Calcium (mg)', String(calc.totals.calciumMg), String(calc.perServing.calciumMg), String(calc.per100gCooked.calciumMg)],
-    ['Iron (mg)', String(calc.totals.ironMg), String(calc.perServing.ironMg), String(calc.per100gCooked.ironMg)],
-    ['Vitamin C (mg)', String(calc.totals.vitaminCMg), String(calc.perServing.vitaminCMg), String(calc.per100gCooked.vitaminCMg)],
+    ['Energy (kcal)', fmt(calc.totals.energyKcal), fmt(calc.perServing.energyKcal), fmt(calc.per100gCooked.energyKcal)],
+    ['Protein (g)', fmt(calc.totals.proteinG), fmt(calc.perServing.proteinG), fmt(calc.per100gCooked.proteinG)],
+    ['Carbohydrates (g)', fmt(calc.totals.carbsG), fmt(calc.perServing.carbsG), fmt(calc.per100gCooked.carbsG)],
+    ['Fiber (g)', fmt(calc.totals.fiberG), fmt(calc.perServing.fiberG), fmt(calc.per100gCooked.fiberG)],
+    ['Sugar (g)', fmt(calc.totals.sugarG), fmt(calc.perServing.sugarG), fmt(calc.per100gCooked.sugarG)],
+    ['Total Fat (g)', fmt(calc.totals.totalFatG), fmt(calc.perServing.totalFatG), fmt(calc.per100gCooked.totalFatG)],
+    ['Saturated Fat (g)', fmt(calc.totals.saturatedFatG), fmt(calc.perServing.saturatedFatG), fmt(calc.per100gCooked.saturatedFatG)],
+    ['Sodium (mg)', fmt(calc.totals.sodiumMg), fmt(calc.perServing.sodiumMg), fmt(calc.per100gCooked.sodiumMg)],
+    ['Potassium (mg)', fmt(calc.totals.potassiumMg), fmt(calc.perServing.potassiumMg), fmt(calc.per100gCooked.potassiumMg)],
+    ['Phosphorus (mg)', fmt(calc.totals.phosphorusMg), fmt(calc.perServing.phosphorusMg), fmt(calc.per100gCooked.phosphorusMg)],
+    ['Calcium (mg)', fmt(calc.totals.calciumMg), fmt(calc.perServing.calciumMg), fmt(calc.per100gCooked.calciumMg)],
+    ['Iron (mg)', fmt(calc.totals.ironMg), fmt(calc.perServing.ironMg), fmt(calc.per100gCooked.ironMg)],
+    ['Vitamin C (mg)', fmt(calc.totals.vitaminCMg), fmt(calc.perServing.vitaminCMg), fmt(calc.per100gCooked.vitaminCMg)],
   ];
   return rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n');
 }

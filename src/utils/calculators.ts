@@ -1,4 +1,4 @@
-import { Language, LocalizedText, NutrientProfile } from '../types/nutrition';
+import { Language, LocalizedText, NullableNutrientProfile } from '../types/nutrition';
 
 export type SexOption = 'male' | 'female';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
@@ -438,11 +438,11 @@ export function calculateWeightLossPercentage(
   return { ok: true, data: { changeKg, percentChange, clinicalContext } };
 }
 
-// 12. Food Portion Calculator (scales any 100g NutrientProfile to target grams)
+// 12. Food Portion Calculator (scales any 100g NullableNutrientProfile to target grams)
 export function calculateFoodPortion(
-  per100g: NutrientProfile,
+  per100g: NullableNutrientProfile,
   portionGrams: number
-): ValidationResult<NutrientProfile> {
+): ValidationResult<NullableNutrientProfile> {
   if (!isFinitePositive(portionGrams, 1, 5000)) {
     return {
       ok: false,
@@ -454,21 +454,25 @@ export function calculateFoodPortion(
     };
   }
   const factor = portionGrams / 100;
-  const scale = (n: number, decimals = 1) => Number((n * factor).toFixed(decimals));
+  const scale = (n: number | null, decimals = 1): number | null =>
+    n === null || !Number.isFinite(n) ? null : Number((n * factor).toFixed(decimals));
+  const scaleInt = (n: number | null): number | null =>
+    n === null || !Number.isFinite(n) ? null : Math.round(n * factor);
+
   return {
     ok: true,
     data: {
-      energyKcal: Math.round(per100g.energyKcal * factor),
+      energyKcal: scaleInt(per100g.energyKcal),
       proteinG: scale(per100g.proteinG),
       carbsG: scale(per100g.carbsG),
       fiberG: scale(per100g.fiberG),
       sugarG: scale(per100g.sugarG),
       totalFatG: scale(per100g.totalFatG),
       saturatedFatG: scale(per100g.saturatedFatG),
-      sodiumMg: Math.round(per100g.sodiumMg * factor),
-      potassiumMg: Math.round(per100g.potassiumMg * factor),
-      phosphorusMg: Math.round(per100g.phosphorusMg * factor),
-      calciumMg: Math.round(per100g.calciumMg * factor),
+      sodiumMg: scaleInt(per100g.sodiumMg),
+      potassiumMg: scaleInt(per100g.potassiumMg),
+      phosphorusMg: scaleInt(per100g.phosphorusMg),
+      calciumMg: scaleInt(per100g.calciumMg),
       ironMg: scale(per100g.ironMg, 2),
       vitaminCMg: scale(per100g.vitaminCMg),
     },

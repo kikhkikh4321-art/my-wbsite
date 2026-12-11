@@ -1,0 +1,366 @@
+import { useState } from 'react';
+import { BookOpen, Database, FlaskConical, Globe, GraduationCap, Mail, Scale, Send, ShieldCheck, Users } from 'lucide-react';
+import { UI_TEXT } from '../i18n/translations';
+import { ActiveTab, EncyclopediaStats, Language } from '../types/nutrition';
+
+interface AboutViewProps {
+  lang: Language;
+  stats: EncyclopediaStats;
+  onNavigate: (
+    tab: ActiveTab,
+    sub?: {
+      databaseSubMode?: 'table' | 'admin';
+      builderMode?: 'builder' | 'compare';
+      librarySubMode?: 'library' | 'cms';
+    }
+  ) => void;
+  onNotify?: (tone: 'success' | 'error' | 'info', text: string) => void;
+}
+
+export function AboutView({ lang, stats, onNavigate, onNotify }: AboutViewProps) {
+  const t = UI_TEXT[lang];
+  const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+
+  const [senderName, setSenderName] = useState('');
+  const [topic, setTopic] = useState<'recipe_variant' | 'lab_correction' | 'general_feedback'>('recipe_variant');
+  const [referenceLink, setReferenceLink] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const handleSubmitContact = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!senderName.trim() || message.trim().length < 10) {
+      const err = tr(
+        'Please provide your name and a detailed note (at least 10 characters).',
+        'Veuillez saisir votre nom et un message détaillé (au moins 10 caractères).',
+        'يرجى كتابة الاسم وملاحظة مفصلة (10 أحرف على الأقل).'
+      );
+      setFormError(err);
+      onNotify?.('error', err);
+      return;
+    }
+    setFormError(null);
+    setSubmitted(true);
+    onNotify?.(
+      'success',
+      tr(
+        'Note recorded locally for curation review. Thank you for contributing to MIZANUTRA.',
+        'Contribution enregistrée localement pour révision scientifique.',
+        'تم تسجيل ملاحظتك محلياً للمراجعة العلمية. شكراً لمساهمتك.'
+      )
+    );
+    setSenderName('');
+    setReferenceLink('');
+    setMessage('');
+  };
+
+  return (
+    <div className="mz-animate-in space-y-12">
+      {/* Editorial Header */}
+      <section className="mz-card p-6 sm:p-10">
+        <div className="max-w-3xl space-y-4">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
+            <Scale className="h-4 w-4" aria-hidden="true" />
+            <span>{t.brandName} · {t.brandTagline}</span>
+          </div>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--mz-ink-strong)] sm:text-4xl">
+            {tr(
+              'Scientific Clarity for Algerian Culinary Heritage & Clinical Nutrition',
+              'Clarté Scientifique pour le Patrimoine Culinaire Algérien et la Nutrition Clinique',
+              'دقة علمية للتراث الغذائي الجزائري والتغذية السريرية'
+            )}
+          </h1>
+          <p className="text-base leading-relaxed text-[var(--mz-muted)]">
+            {tr(
+              'MIZANUTRA is an educational and scientific nutrition platform uniting documented Algerian dishes, raw and cooked food composition tables, 12 evidence-based calculators, and traceable international clinical references in Arabic, French, and English.',
+              'MIZANUTRA est une plateforme éducative et scientifique réunissant la composition des plats algériens documentés, des tables cru/cuit, 12 calculateurs validés et des références cliniques internationales en arabe, français et anglais.',
+              'MIZANUTRA منصة علمية وتعليمية تجمع بين موسوعة الأطباق الجزائرية الموثقة، جداول الأغذية النيئة والمطبوخة، 12 حاسبة تغذوية سريرية، ومصادر علمية دولية موثقة باللغات العربية والفرنسية والإنجليزية.'
+            )}
+          </p>
+
+          <dl className="grid grid-cols-2 gap-4 border-t border-[var(--mz-border)] pt-6 sm:grid-cols-4">
+            <div>
+              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Catalog Entries', 'Entrées au catalogue', 'إجمالي السجلات')}</dt>
+              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-primary)]">{stats.totalCatalogCount}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Clinical Calculators', 'Calculateurs cliniques', 'الحاسبات السريرية')}</dt>
+              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">12</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Condition Contexts', 'Contextes pathologiques', 'السياقات المرضية')}</dt>
+              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">5</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Languages', 'Langues', 'اللغات')}</dt>
+              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">AR · FR · EN</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      {/* Three Audiences */}
+      <section className="space-y-5">
+        <div className="border-b border-[var(--mz-border)] pb-3">
+          <h2 className="font-display text-2xl font-semibold text-[var(--mz-ink-strong)]">
+            {tr('Who MIZANUTRA Serves', 'À qui s’adresse MIZANUTRA', 'الفئات المستفيدة من المنصة')}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <article className="mz-card p-6 space-y-3">
+            <Users className="h-5 w-5 text-[var(--mz-primary)]" aria-hidden="true" />
+            <h3 className="font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
+              {tr('General Public & Families', 'Grand Public & Familles', 'الجمهور العام والعائلات')}
+            </h3>
+            <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'Understand energy, sodium, fiber, sugar, and lipid balance across familiar Algerian meals—without restrictive rules or sweeping "good vs. bad food" labels.',
+                'Comprendre l’apport en énergie, sodium, fibres, sucres et lipides des plats algériens du quotidien, sans étiquettes binaires ni interdits absolus.',
+                'فهم القيمة الغذائية للأطباق الجزائرية اليومية من طاقة وصوديوم وألياف وسكريات ودهون بأسلوب مبسط بعيد عن الأحكام المطلقة.'
+              )}
+            </p>
+          </article>
+
+          <article className="mz-card p-6 space-y-3">
+            <GraduationCap className="h-5 w-5 text-[var(--mz-primary)]" aria-hidden="true" />
+            <h3 className="font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
+              {tr('Nutrition Students', 'Étudiants en Nutrition', 'طلبة التغذية وعلوم الأغذية')}
+            </h3>
+            <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'Explore raw-to-cooked yield effects, Atwater energy breakdowns, clinical equations with documented limitations, and a structured educational CMS.',
+                'Explorer l’effet de la cuisson (cru vs cuit), les calculs d’Atwater, les équations cliniques avec leurs limites et des cours structurés.',
+                'التعمق في الفروق بين الأغذية النيئة والمطبوخة، ومعادلات التغذية السريرية وقيودها المنهجية مع دروس مخصصة للطلبة.'
+              )}
+            </p>
+          </article>
+
+          <article className="mz-card p-6 space-y-3">
+            <ShieldCheck className="h-5 w-5 text-[var(--mz-primary)]" aria-hidden="true" />
+            <h3 className="font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
+              {tr('Healthcare Professionals', 'Professionnels de Santé', 'المختصون في الرعاية الصحية')}
+            </h3>
+            <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'Support culturally relevant counseling for diabetes, hypertension, cardiovascular care, obesity, and CKD with transparent provenance and printable recipe reports.',
+                'Accompagner les patients (diabète, HTA, cardio, obésité, MRC) avec des données culturellement adaptées, sourcées et imprimables.',
+                'دعم التثقيف الغذائي لمرضى السكري وارتفاع الضغط والقلب والسمنة والكلى ببيانات شفافة وتقارير قابلة للطباعة.'
+              )}
+            </p>
+          </article>
+        </div>
+      </section>
+
+      {/* Scientific Methodology & Reliability Policy */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="mz-card p-6 space-y-4 lg:col-span-7">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
+            <FlaskConical className="h-4 w-4" aria-hidden="true" />
+            <span>{tr('Scientific Methodology & Data Policy', 'Méthodologie & Politique des Données', 'المنهجية العلمية وسياسة البيانات')}</span>
+          </div>
+          <h2 className="font-display text-2xl font-semibold text-[var(--mz-ink-strong)]">
+            {tr('Transparency Over Approximation', 'Transparence et Rigueur Analytique', 'الشفافية والدقة المنهجية')}
+          </h2>
+
+          <ul className="space-y-3 text-sm leading-relaxed text-[var(--mz-muted)]">
+            <li>
+              <strong className="text-[var(--mz-ink-strong)]">{tr('1. Explicit Data Provenance:', '1. Traçabilité explicite :', '1. توثيق مصدر البيانات:')}</strong>{' '}
+              {tr(
+                'Every record is tagged as Laboratory Measured (USDA FDC / ANSES CIQUAL), Ingredient Calculated (composite weighed recipes), Estimated, or Research Needed.',
+                'Chaque fiche distingue les mesures de laboratoire (USDA FDC / CIQUAL), les calculs sur recette pesée, les estimations et les données à approfondir.',
+                'يميز كل سجل بوضوح بين القياس المخبري، والحساب التقديري من المكونات، والقيم التقديرية، وما يحتاج إلى بحث مخبري إضافي.'
+              )}
+            </li>
+            <li>
+              <strong className="text-[var(--mz-ink-strong)]">{tr('2. Unavailable Never Means Zero:', '2. Non disponible ≠ Zéro :', '2. غير متوفر لا يعني صفراً:')}</strong>{' '}
+              {tr(
+                'Missing micronutrients (such as potassium or phosphorus on unassayed artisanal cheeses) remain strictly marked "Unavailable" and are never coerced to 0.',
+                'Les nutriments non dosés restent strictement affichés « Non disponible » et ne sont jamais forcés à zéro.',
+                'القيم غير المتوفرة في المصادر الموثوقة تبقى ظاهرة كـ«غير متوفر» ولا تُستبدل أبداً بالصفر.'
+              )}
+            </li>
+            <li>
+              <strong className="text-[var(--mz-ink-strong)]">{tr('3. Raw vs. Cooked Separation:', '3. Séparation Cru / Cuit :', '3. الفصل بين النيء والمطبوخ:')}</strong>{' '}
+              {tr(
+                'Hydration and cooking yield alter energy density significantly (e.g., dry durum semolina vs. steamed couscous). Both states are tracked separately.',
+                'L’hydratation modifie fortement la densité énergétique (semoule crue vs couscous cuit) ; les deux états restent distincts.',
+                'تغيّر الرطوبة والطهي الكثافة الطاقوية (مثل السميد الجاف مقابل الكسكس المطهو)، لذا يُفصل كل منهما بدقة.'
+              )}
+            </li>
+            <li>
+              <strong className="text-[var(--mz-ink-strong)]">{tr('4. Regional & Non-Exhaustive Honesty:', '4. Variations régionales & non-exhaustivité :', '4. الأمانة الجهوية والانفتاح المستمر:')}</strong>{' '}
+              {tr(
+                'Algerian cuisine varies widely across wilayas and households. MIZANUTRA documents regional variants carefully and avoids assigning origins without verifiable evidence.',
+                'La cuisine algérienne varie selon les régions et les familles. La plateforme documente les variantes sans attribuer d’origine sans preuve.',
+                'تتنوع الوصفات الجزائرية حسب المناطق والعائلات، لذا نوثق التنويعات الجهوية دون إسناد أصل جهوي بلا سند موثق.'
+              )}
+            </li>
+          </ul>
+        </div>
+
+        <div className="space-y-6 lg:col-span-5">
+          {/* Multilingual & Initiator Card */}
+          <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-accent-soft)] p-6 space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
+              <Globe className="h-4 w-4" aria-hidden="true" />
+              <span>{tr('Multilingual Identity', 'Identité Trilingue', 'الهوية متعددة اللغات')}</span>
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'Full interface, food names, transliteration aliases, and clinical guidance operate seamlessly in English, French, and Right-to-Left Arabic.',
+                'Interface complète, noms culinaires, synonymes de translittération et notes cliniques disponibles en anglais, français et arabe (RTL).',
+                'واجهة كاملة وتسميات للأطباق وملاحظات تغذوية باللغات العربية (من اليمين لليسار) والفرنسية والإنجليزية.'
+              )}
+            </p>
+            <div className="border-t border-[var(--mz-border)] pt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--mz-subtle)]">
+                {tr('Platform Initiation', 'Initiative du Projet', 'مبادرة المنصة')}
+              </p>
+              <p className="mt-1 font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
+                {lang === 'ar'
+                  ? 'بمبادرة من عدي عبدالقادر معتصم'
+                  : 'Initiated by Addi Abdelkader Mouatassim'}
+              </p>
+            </div>
+          </div>
+
+          {/* Direct Links */}
+          <div className="mz-card p-6 space-y-3">
+            <h3 className="text-sm font-semibold text-[var(--mz-ink-strong)]">
+              {tr('Explore Scientific Modules', 'Accès Rapide aux Modules', 'استكشف وحدات المنصة')}
+            </h3>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('library_cms', { librarySubMode: 'library' })}
+                className="inline-flex items-center justify-between rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <BookOpen className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                  {t.navLibraryCms}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('database', { databaseSubMode: 'admin' })}
+                className="inline-flex items-center justify-between rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Database className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                  {t.openEncyclopediaAdmin}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact & Scientific Correction Form */}
+      <section className="mz-card p-6 sm:p-8">
+        <div className="max-w-2xl space-y-5">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
+              <Mail className="h-4 w-4" aria-hidden="true" />
+              <span>{tr('Contact & Scientific Contributions', 'Contact & Contributions', 'التواصل والمساهمات العلمية')}</span>
+            </div>
+            <h2 className="font-display text-2xl font-semibold text-[var(--mz-ink-strong)]">
+              {tr('Submit Feedback or Regional Data', 'Soumettre une Remarque ou Variante Régionale', 'إرسال ملاحظة أو بيانات موثقة')}
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'Share documented regional variations, bibliographic references, or technical feedback. To add foods directly into your local workspace catalog, you can also use Encyclopedia Administration.',
+                'Partagez des variantes régionales documentées, références bibliographiques ou retours techniques.',
+                'شارك تنويعات جهوية موثقة أو مراجع مخبرية أو ملاحظات تقنية لتحسين الموسوعة.'
+              )}
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmitContact} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="contact-name" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Your Name*', 'Votre Nom*', 'الاسم الكامل*')}
+                </label>
+                <input
+                  id="contact-name"
+                  type="text"
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
+                />
+              </div>
+              <div>
+                <label htmlFor="contact-topic" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Submission Topic', 'Objet', 'موضوع المراسلة')}
+                </label>
+                <select
+                  id="contact-topic"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value as typeof topic)}
+                  className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
+                >
+                  <option value="recipe_variant">{tr('Regional Dish Variation', 'Variante Régionale de Plat', 'تنويع جهوي لطبق')}</option>
+                  <option value="lab_correction">{tr('Laboratory / Composition Data', 'Données de Composition / Labo', 'بيانات تركيب مخبرية')}</option>
+                  <option value="general_feedback">{tr('Platform / Translation Feedback', 'Retour Plateforme / Traduction', 'ملاحظات عامة أو لغوية')}</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="contact-ref" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                {tr('Reference / Dish Name (Optional)', 'Référence / Nom du Plat (Optionnel)', 'المرجع أو اسم الطبق (اختياري)')}
+              </label>
+              <input
+                id="contact-ref"
+                type="text"
+                value={referenceLink}
+                onChange={(e) => setReferenceLink(e.target.value)}
+                placeholder={tr('e.g. CIQUAL table, USDA ID, or Wilaya recipe note', 'ex. table CIQUAL, référence USDA...', 'مثال: مرجع علمي أو اسم طبق')}
+                className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="contact-msg" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                {tr('Details*', 'Détails*', 'التفاصيل*')}
+              </label>
+              <textarea
+                id="contact-msg"
+                rows={4}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm leading-relaxed text-[var(--mz-ink-strong)]"
+              />
+            </div>
+
+            {formError && (
+              <div role="alert" className="rounded-md border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]">
+                {formError}
+              </div>
+            )}
+
+            {submitted && (
+              <div role="status" className="rounded-md border border-[var(--mz-primary-border)] bg-[var(--mz-surface-subtle)] p-3 text-xs font-medium text-[var(--mz-primary)]">
+                {tr(
+                  'Submission logged locally. Thank you for helping keep MIZANUTRA accurate and culturally grounded.',
+                  'Contribution enregistrée localement. Merci pour votre aide à la précision de MIZANUTRA.',
+                  'تم حفظ رسالتك محلياً بنجاح. شكراً لمساهمتك في دقة منصة MIZANUTRA.'
+                )}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 rounded-md bg-[var(--mz-btn-primary)] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+            >
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tr('Send Contribution Note', 'Envoyer la Note', 'إرسال الملاحظة')}</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+  );
+}

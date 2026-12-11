@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="#FFFFFF" />
+  <!-- Balanced geometric M pillars and V-fulcrum (pixel-grid aligned for 16px/32px crispness) -->
+  <path
+    d="M12 44V20L32 36L52 20V44"
+    stroke="#315D43"
+    stroke-width="8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Horizontal balance beam grounding both pillars (exact 1px solid at 16x16) -->
+  <path
+    d="M10 54H54"
+    stroke="#315D43"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+  <!-- Symmetrical botanical leaf aligned with the central balance axis -->
+  <path
+    d="M32 25C25.5 20 25.5 11.5 32 6.5C38.5 11.5 38.5 20 32 25Z"
+    fill="#315D43"
+  />
+</svg>

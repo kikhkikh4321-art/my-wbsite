@@ -6,6 +6,10 @@ export type LocalizedText = {
   ar: string;
 };
 
+export type UserExperienceId = 'public' | 'student' | 'professional' | 'guest';
+
+export type ThemeMode = 'light' | 'dark';
+
 export type MedicalCondition =
   | 'diabetes'
   | 'hypertension'
@@ -31,6 +35,30 @@ export type NutrientProfile = {
 
 export type NutrientKey = keyof NutrientProfile;
 
+export type NullableNutrientProfile = {
+  [K in NutrientKey]: number | null;
+};
+
+export type NutritionDataOrigin =
+  | 'laboratory_measured'
+  | 'ingredient_calculated'
+  | 'estimated'
+  | 'research_needed';
+
+export type ApprovalStatus = 'approved' | 'pending_review' | 'rejected';
+
+export type RegionalVariation = {
+  region: LocalizedText;
+  variationName: LocalizedText;
+  differences: LocalizedText;
+};
+
+export type AdditionalMicronutrient = {
+  label: LocalizedText;
+  value: number | null;
+  unit: string;
+};
+
 export type ConditionConsideration = {
   condition: MedicalCondition;
   focusLevel: 'awareness' | 'moderate_attention' | 'high_attention';
@@ -38,22 +66,41 @@ export type ConditionConsideration = {
   preparationTip: LocalizedText;
 };
 
+export type DishCategory =
+  | 'couscous'
+  | 'soup'
+  | 'tajine_stew'
+  | 'flatbread_pastry'
+  | 'legume_dish'
+  | 'regional_dish'
+  | 'bread_dough'
+  | 'dessert'
+  | 'traditional_drink';
+
 export type AlgerianDish = {
   id: string;
   name: LocalizedText;
+  alternativeNames?: string[];
   region: LocalizedText;
-  category: 'couscous' | 'soup' | 'tajine_stew' | 'flatbread_pastry' | 'legume_dish';
-  preparationState: 'cooked';
+  originNote?: LocalizedText;
+  regionalVariations?: RegionalVariation[];
+  category: DishCategory;
+  preparationState: 'cooked' | 'raw';
   servingSizeG: number;
   servingLabel: LocalizedText;
   imagePath?: string;
   description: LocalizedText;
   keyIngredients: LocalizedText;
   cookingMethod: LocalizedText;
-  per100g: NutrientProfile;
+  per100g: NullableNutrientProfile;
+  additionalMicronutrients?: AdditionalMicronutrient[];
   glycemicContext: LocalizedText;
   conditionNotes: ConditionConsideration[];
   dataSource: string;
+  dataOrigin?: NutritionDataOrigin;
+  approvalStatus?: ApprovalStatus;
+  requiresResearch?: boolean;
+  isBaseline?: boolean;
 };
 
 export type FoodCategory =
@@ -68,13 +115,22 @@ export type FoodCategory =
   | 'oils'
   | 'nuts'
   | 'seeds'
-  | 'packaged';
+  | 'packaged'
+  | 'spices'
+  | 'preserved'
+  | 'beverages'
+  | 'breads_pastries'
+  | 'desserts';
 
 export type FoodState = 'raw' | 'cooked';
 
 export type FoodItem = {
   id: string;
   name: LocalizedText;
+  alternativeNames?: string[];
+  region?: LocalizedText;
+  originNote?: LocalizedText;
+  regionalVariations?: RegionalVariation[];
   category: FoodCategory;
   state: FoodState;
   stateDetail: LocalizedText;
@@ -82,9 +138,15 @@ export type FoodItem = {
   defaultServingG: number;
   servingLabel: LocalizedText;
   sourceRef: string;
-  per100g: NutrientProfile;
+  dataOrigin?: NutritionDataOrigin;
+  approvalStatus?: ApprovalStatus;
+  requiresResearch?: boolean;
+  isBaseline?: boolean;
+  per100g: NullableNutrientProfile;
+  additionalMicronutrients?: AdditionalMicronutrient[];
   rawCookedPairId?: string;
   moistureYieldNote: LocalizedText;
+  linkedDishId?: string;
 };
 
 export type CookingMethod =
@@ -165,4 +227,18 @@ export type ActiveTab =
   | 'database'
   | 'calculators'
   | 'builder_compare'
-  | 'library_cms';
+  | 'library_cms'
+  | 'about'
+  | 'not_found';
+
+export type EncyclopediaStats = {
+  existingPreservedCount: number;
+  existingDishesPreserved: number;
+  existingFoodsPreserved: number;
+  newRecordsAdded: number;
+  totalCatalogCount: number;
+  verifiedLabCount: number;
+  calculatedOrEstimatedCount: number;
+  researchNeededCount: number;
+  pendingReviewCount: number;
+};

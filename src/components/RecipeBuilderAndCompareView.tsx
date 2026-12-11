@@ -1,30 +1,39 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ALGERIAN_DISHES } from '../data/algerianDishes';
-import { FOOD_COMPOSITION_DB } from '../data/foodComposition';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import {
+  AlgerianDish,
   CookingMethod,
   FoodItem,
   Language,
+  NullableNutrientProfile,
   NutrientKey,
-  NutrientProfile,
   RecipeIngredientEntry,
   SavedRecipe,
 } from '../types/nutrition';
+import {
+  formatNutrientValue,
+  getDataOriginLabel,
+  scaleNullableNutrient,
+} from '../utils/formatters';
 import {
   buildRecipeCsvReport,
   calculateRecipeNutrition,
   COOKING_METHOD_INFO,
 } from '../utils/recipeMath';
 import { loadSavedRecipes, saveSavedRecipes } from '../utils/storage';
+import { MacroDistributionChart, ScientificTooltip } from './ScientificComponents';
 
 interface RecipeBuilderAndCompareViewProps {
   lang: Language;
+  dishes: AlgerianDish[];
+  foods: FoodItem[];
+  recipeFoods: FoodItem[];
   initialMode?: 'builder' | 'compare';
   compareIds: string[];
   onSetCompareIds: (ids: string[]) => void;
   incomingRecipeFood?: FoodItem | null;
   onClearIncomingFood: () => void;
+  onNotify?: (tone: 'success' | 'error' | 'info', text: string) => void;
 }
 
 const COMPARE_METRICS: {
@@ -33,22 +42,26 @@ const COMPARE_METRICS: {
   unit: string;
   color: string;
 }[] = [
-  { key: 'energyKcal', label: { en: 'Energy', fr: 'Énergie', ar: 'الطاقة' }, unit: 'kcal', color: '#1B5E3F' },
-  { key: 'proteinG', label: { en: 'Protein', fr: 'Protéines', ar: 'البروتين' }, unit: 'g', color: '#1D4ED8' },
-  { key: 'carbsG', label: { en: 'Carbs', fr: 'Glucides', ar: 'الكربوهيدرات' }, unit: 'g', color: '#B45309' },
-  { key: 'fiberG', label: { en: 'Fiber', fr: 'Fibres', ar: 'الألياف' }, unit: 'g', color: '#047857' },
-  { key: 'totalFatG', label: { en: 'Total Fat', fr: 'Lipides', ar: 'الدهون' }, unit: 'g', color: '#9A3412' },
-  { key: 'sodiumMg', label: { en: 'Sodium', fr: 'Sodium', ar: 'الصوديوم' }, unit: 'mg', color: '#6D28D9' },
-  { key: 'potassiumMg', label: { en: 'Potassium', fr: 'Potassium', ar: 'البوتاسيوم' }, unit: 'mg', color: '#0369A1' },
+  { key: 'energyKcal', label: { en: 'Energy', fr: 'Énergie', ar: 'الطاقة' }, unit: 'kcal', color: 'var(--mz-primary)' },
+  { key: 'proteinG', label: { en: 'Protein', fr: 'Protéines', ar: 'البروتين' }, unit: 'g', color: 'var(--mz-info-text)' },
+  { key: 'carbsG', label: { en: 'Carbs', fr: 'Glucides', ar: 'الكربوهيدرات' }, unit: 'g', color: 'var(--mz-accent)' },
+  { key: 'fiberG', label: { en: 'Fiber', fr: 'Fibres', ar: 'الألياف' }, unit: 'g', color: 'var(--mz-primary)' },
+  { key: 'totalFatG', label: { en: 'Total Fat', fr: 'Lipides', ar: 'الدهون' }, unit: 'g', color: 'var(--mz-mod-text)' },
+  { key: 'sodiumMg', label: { en: 'Sodium', fr: 'Sodium', ar: 'الصوديوم' }, unit: 'mg', color: 'var(--mz-purple-text)' },
+  { key: 'potassiumMg', label: { en: 'Potassium', fr: 'Potassium', ar: 'البوتاسيوم' }, unit: 'mg', color: 'var(--mz-info-text)' },
 ];
 
 export function RecipeBuilderAndCompareView({
   lang,
+  dishes,
+  foods,
+  recipeFoods,
   initialMode = 'builder',
   compareIds,
   onSetCompareIds,
   incomingRecipeFood,
   onClearIncomingFood,
+  onNotify,
 }: RecipeBuilderAndCompareViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -60,8 +73,8 @@ export function RecipeBuilderAndCompareView({
 
   // Recipe Builder State
   const foodLookup = useMemo(
-    () => Object.fromEntries(FOOD_COMPOSITION_DB.map((f) => [f.id, f])),
-    []
+    () => Object.fromEntries(recipeFoods.map((f) => [f.id, f])),
+    [recipeFoods]
   );
 
   const [recipeTitle, setRecipeTitle] = useState('Home Couscous Bowl (Custom)');
@@ -77,7 +90,7 @@ export function RecipeBuilderAndCompareView({
     { uid: 'seed-4', foodId: 'chicken-breast-cooked', grams: 180, selectedState: 'cooked' },
     { uid: 'seed-5', foodId: 'olive-oil-evoo', grams: 14, selectedState: 'raw' },
   ]);
-  const [selectedAddFoodId, setSelectedAddFoodId] = useState(FOOD_COMPOSITION_DB[0].id);
+  const [selectedAddFoodId, setSelectedAddFoodId] = useState(recipeFoods[0]?.id ?? 'semolina-durum-raw');
   const [addGramsStr, setAddGramsStr] = useState('100');
   const [builderError, setBuilderError] = useState<string | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
@@ -129,6 +142,7 @@ export function RecipeBuilderAndCompareView({
         selectedState: food.state,
       },
     ]);
+    onNotify?.('success', `${pickText(food.name, lang)} (${grams} g)`);
   };
 
   const handleToggleIngredientState = (uid: string) => {
@@ -150,11 +164,12 @@ export function RecipeBuilderAndCompareView({
 
   const handleSaveRecipe = () => {
     if (!recipeTitle.trim() || !recipeCalc.valid) {
-      setBuilderError(
+      const msg =
         lang === 'ar'
           ? 'تأكد من وجود اسم للوصفة ومكوّن واحد صالح على الأقل وعدد حصص صحيح.'
-          : 'Provide a recipe title, at least one valid ingredient, and valid servings.'
-      );
+          : 'Provide a recipe title, at least one valid ingredient, and valid servings.';
+      setBuilderError(msg);
+      onNotify?.('error', msg);
       return;
     }
     setBuilderError(null);
@@ -171,6 +186,7 @@ export function RecipeBuilderAndCompareView({
     setSavedRecipes(next);
     saveSavedRecipes(next);
     setSaveFeedback(t.localPersistenceNote);
+    onNotify?.('success', `${recipeTitle.trim()} — ${t.localPersistenceNote}`);
     setTimeout(() => setSaveFeedback(null), 3500);
   };
 
@@ -180,6 +196,7 @@ export function RecipeBuilderAndCompareView({
     setCookingMethod(rec.cookingMethod);
     setRecipeNotes(rec.notes);
     setIngredients(rec.ingredients);
+    onNotify?.('info', rec.title);
   };
 
   const handleDeleteRecipe = (id: string) => {
@@ -196,6 +213,7 @@ export function RecipeBuilderAndCompareView({
     a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+    onNotify?.('success', filename);
   };
 
   // Comparison Lab State
@@ -204,22 +222,22 @@ export function RecipeBuilderAndCompareView({
   const [addCompareCandidate, setAddCompareCandidate] = useState('dish:couscous-kabyle');
 
   const allComparableCatalog = useMemo(() => {
-    const dishEntries = ALGERIAN_DISHES.map((d) => ({
+    const dishEntries = dishes.map((d) => ({
       compareKey: `dish:${d.id}`,
       name: pickText(d.name, lang),
-      sub: `${pickText(d.region, lang)} · ${t.cookedState}`,
+      sub: `${pickText(d.region, lang)} · ${d.preparationState === 'raw' ? t.rawState : t.cookedState} · ${getDataOriginLabel(d.dataOrigin, lang)}`,
       servingG: d.servingSizeG,
       per100g: d.per100g,
     }));
-    const foodEntries = FOOD_COMPOSITION_DB.map((f) => ({
+    const foodEntries = foods.map((f) => ({
       compareKey: `food:${f.id}`,
       name: pickText(f.name, lang),
-      sub: `${f.state === 'raw' ? t.rawState : t.cookedState} · ${f.defaultServingG} g`,
+      sub: `${f.state === 'raw' ? t.rawState : t.cookedState} · ${f.defaultServingG} g · ${getDataOriginLabel(f.dataOrigin, lang)}`,
       servingG: f.defaultServingG,
       per100g: f.per100g,
     }));
     return [...dishEntries, ...foodEntries];
-  }, [lang, t.cookedState, t.rawState]);
+  }, [dishes, foods, lang, t.cookedState, t.rawState]);
 
   const activeComparedItems = useMemo(
     () =>
@@ -229,22 +247,28 @@ export function RecipeBuilderAndCompareView({
     [compareIds, allComparableCatalog]
   );
 
-  const getCompareValue = (profile: NutrientProfile, servingG: number, key: NutrientKey) => {
-    const v = profile[key];
-    return compareBasis === 'per100g' ? v : (v * servingG) / 100;
+  const getCompareValue = (
+    profile: NullableNutrientProfile,
+    servingG: number,
+    key: NutrientKey,
+    decimals = 1
+  ): number | null => {
+    return scaleNullableNutrient(profile[key], servingG, compareBasis, decimals);
   };
 
   const maxChartVal = useMemo(() => {
-    const vals = activeComparedItems.map((it) => getCompareValue(it.per100g, it.servingG, chartMetric));
+    const vals = activeComparedItems
+      .map((it) => getCompareValue(it.per100g, it.servingG, chartMetric, 1))
+      .filter((v): v is number => v !== null);
     return Math.max(1, ...vals);
   }, [activeComparedItems, chartMetric, compareBasis]);
 
   return (
     <div className="space-y-8">
       {/* Header + Sub-mode Switcher */}
-      <div className="no-print flex flex-col gap-4 border-b border-[#E5E2DC] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="no-print flex flex-col gap-4 border-b border-[var(--mz-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold text-[#1C1917]">
+          <h1 className="font-display text-3xl font-semibold text-[var(--mz-ink-strong)]">
             {mode === 'builder'
               ? lang === 'ar'
                 ? 'مُنشئ الوصفات التفاعلي'
@@ -257,7 +281,7 @@ export function RecipeBuilderAndCompareView({
               ? 'Comparateur de Plats, Variantes & Cru/Cuit'
               : 'Food & Dish Comparison Lab'}
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
+          <p className="mt-1 text-sm text-[var(--mz-muted)]">
             {mode === 'builder'
               ? lang === 'ar'
                 ? 'ركّب وصفتك باختيار المكونات وحالة النيء/المطبوخ وطريقة الطهي واحصل على القيم لكل حصة ولكل 100 غ.'
@@ -268,14 +292,14 @@ export function RecipeBuilderAndCompareView({
           </p>
         </div>
 
-        <div className="inline-flex self-start rounded-md border border-[#E5E2DC] bg-white p-0.5" role="tablist">
+        <div className="inline-flex self-start rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface)] p-0.5" role="tablist">
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'builder'}
             onClick={() => setMode('builder')}
-            className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
-              mode === 'builder' ? 'bg-[#1B5E3F] text-white' : 'text-[#57534E] hover:text-[#1C1917]'
+            className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              mode === 'builder' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
             }`}
           >
             {lang === 'ar' ? 'مُنشئ الوصفات' : lang === 'fr' ? 'Créateur de Recettes' : 'Recipe Builder'}
@@ -285,8 +309,8 @@ export function RecipeBuilderAndCompareView({
             role="tab"
             aria-selected={mode === 'compare'}
             onClick={() => setMode('compare')}
-            className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
-              mode === 'compare' ? 'bg-[#1B5E3F] text-white' : 'text-[#57534E] hover:text-[#1C1917]'
+            className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              mode === 'compare' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
             }`}
           >
             {lang === 'ar' ? `المقارنة (${activeComparedItems.length})` : lang === 'fr' ? `Comparer (${activeComparedItems.length})` : `Compare (${activeComparedItems.length})`}
@@ -299,10 +323,10 @@ export function RecipeBuilderAndCompareView({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Form & Ingredients */}
           <div className="no-print space-y-6 lg:col-span-7">
-            <section className="rounded-xl border border-[#E5E2DC] bg-white p-5 space-y-4">
+            <section className="mz-card p-5 space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label htmlFor="recipe-title" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="recipe-title" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {lang === 'ar' ? 'اسم الوصفة' : lang === 'fr' ? 'Nom de la recette' : 'Recipe Title'}
                   </label>
                   <input
@@ -310,11 +334,11 @@ export function RecipeBuilderAndCompareView({
                     type="text"
                     value={recipeTitle}
                     onChange={(e) => setRecipeTitle(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm text-[#1C1917]"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
                   />
                 </div>
                 <div>
-                  <label htmlFor="recipe-servings" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="recipe-servings" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {lang === 'ar' ? 'عدد الحصص' : lang === 'fr' ? 'Portions' : 'Servings'}
                   </label>
                   <input
@@ -324,21 +348,21 @@ export function RecipeBuilderAndCompareView({
                     max="50"
                     value={servingsStr}
                     onChange={(e) => setServingsStr(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="recipe-method" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="recipe-method" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {lang === 'ar' ? 'طريقة الطهي' : lang === 'fr' ? 'Méthode de cuisson' : 'Cooking Method'}
                   </label>
                   <select
                     id="recipe-method"
                     value={cookingMethod}
                     onChange={(e) => setCookingMethod(e.target.value as CookingMethod)}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                   >
                     {(Object.keys(COOKING_METHOD_INFO) as CookingMethod[]).map((m) => (
                       <option key={m} value={m}>
@@ -348,14 +372,14 @@ export function RecipeBuilderAndCompareView({
                   </select>
                 </div>
                 <div className="flex items-end">
-                  <p className="text-xs leading-relaxed text-[#57534E]">
+                  <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
                     {pickText(COOKING_METHOD_INFO[cookingMethod].fatNote, lang)}
                   </p>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="recipe-notes" className="block text-xs font-semibold text-[#57534E]">
+                <label htmlFor="recipe-notes" className="block text-xs font-semibold text-[var(--mz-muted)]">
                   {tr('Preparation Notes', 'Notes de préparation', 'ملاحظات التحضير')}
                 </label>
                 <input
@@ -363,14 +387,14 @@ export function RecipeBuilderAndCompareView({
                   type="text"
                   value={recipeNotes}
                   onChange={(e) => setRecipeNotes(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                 />
               </div>
             </section>
 
             {/* Add Ingredient Row */}
-            <section className="rounded-xl border border-[#E5E2DC] bg-white p-5 space-y-4">
-              <h2 className="text-sm font-semibold text-[#1C1917]">
+            <section className="mz-card p-5 space-y-4">
+              <h2 className="text-sm font-semibold text-[var(--mz-ink-strong)]">
                 {lang === 'ar' ? 'إضافة مكوّن من قاعدة الأغذية' : lang === 'fr' ? 'Ajouter un ingrédient' : 'Add Ingredient from Database'}
               </h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
@@ -380,11 +404,11 @@ export function RecipeBuilderAndCompareView({
                     id="add-food-select"
                     value={selectedAddFoodId}
                     onChange={(e) => setSelectedAddFoodId(e.target.value)}
-                    className="w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                    className="w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                   >
-                    {FOOD_COMPOSITION_DB.map((f) => (
+                    {recipeFoods.map((f) => (
                       <option key={f.id} value={f.id}>
-                        [{f.state === 'raw' ? t.rawState : t.cookedState}] {pickText(f.name, lang)}
+                        [{f.linkedDishId ? tr('Encyclopedia', 'Encyclopédie', 'موسوعة') : f.state === 'raw' ? t.rawState : t.cookedState}] {pickText(f.name, lang)}
                       </option>
                     ))}
                   </select>
@@ -398,14 +422,14 @@ export function RecipeBuilderAndCompareView({
                     value={addGramsStr}
                     onChange={(e) => setAddGramsStr(e.target.value)}
                     placeholder="100 g"
-                    className="w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                    className="w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <button
                     type="button"
                     onClick={handleAddIngredient}
-                    className="w-full rounded-md bg-[#1B5E3F] px-3 py-2 text-sm font-semibold text-white hover:bg-[#154A31]"
+                    className="w-full rounded-md bg-[var(--mz-btn-primary)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] active:scale-[0.99]"
                   >
                     {lang === 'ar' ? 'إضافة' : lang === 'fr' ? 'Ajouter' : 'Add'}
                   </button>
@@ -413,13 +437,13 @@ export function RecipeBuilderAndCompareView({
               </div>
 
               {builderError && (
-                <div role="alert" className="rounded-md border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs font-medium text-[#991B1B]">
+                <div role="alert" className="rounded-md border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]">
                   {builderError}
                 </div>
               )}
 
               {/* Current Ingredient List */}
-              <div className="divide-y divide-[#E5E2DC] border-t border-[#E5E2DC]">
+              <div className="divide-y divide-[var(--mz-border)] border-t border-[var(--mz-border)]">
                 {ingredients.map((entry) => {
                   const food = foodLookup[entry.foodId];
                   if (!food) return null;
@@ -427,10 +451,12 @@ export function RecipeBuilderAndCompareView({
                   return (
                     <div key={entry.uid} className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-[180px] flex-1">
-                        <p className="text-sm font-semibold text-[#1C1917]">{pickText(food.name, lang)}</p>
-                        <p className="text-xs text-[#78716C]">
+                        <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">{pickText(food.name, lang)}</p>
+                        <p className="text-xs text-[var(--mz-subtle)]">
                           {food.state === 'raw' ? t.rawState : t.cookedState} ·{' '}
-                          <span className="font-mono tabular-nums">{food.per100g.energyKcal} kcal/100g</span>
+                          <span className="font-mono tabular-nums">
+                            {formatNutrientValue(food.per100g.energyKcal, 0, lang, 'kcal/100g')}
+                          </span>
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -438,7 +464,7 @@ export function RecipeBuilderAndCompareView({
                           <button
                             type="button"
                             onClick={() => handleToggleIngredientState(entry.uid)}
-                            className="rounded border border-[#D6D2C9] bg-[#F9F8F5] px-2.5 py-1 text-xs font-medium text-[#1C1917] hover:bg-[#EFECE6]"
+                            className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
                           >
                             {food.state === 'raw'
                               ? tr('Switch → Cooked', 'Passer → Cuit', 'تحويل → مطبوخ')
@@ -456,14 +482,14 @@ export function RecipeBuilderAndCompareView({
                               prev.map((p) => (p.uid === entry.uid ? { ...p, grams: Number.isFinite(nextVal) ? nextVal : 0 } : p))
                             );
                           }}
-                          className="w-20 rounded border border-[#D6D2C9] bg-[#F9F8F5] px-2 py-1 text-right font-mono text-xs tabular-nums"
+                          className="w-20 rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-1 text-right font-mono text-xs tabular-nums"
                         />
-                        <span className="text-xs text-[#78716C]">g</span>
+                        <span className="text-xs text-[var(--mz-subtle)]">g</span>
                         <button
                           type="button"
                           onClick={() => setIngredients((prev) => prev.filter((p) => p.uid !== entry.uid))}
                           aria-label={`Remove ${pickText(food.name, lang)}`}
-                          className="rounded border border-[#FECACA] px-2 py-1 text-xs font-medium text-[#991B1B] hover:bg-[#FEF2F2]"
+                          className="rounded border border-[var(--mz-high-border)] px-2 py-1 text-xs font-medium text-[var(--mz-high-text)] hover:bg-[var(--mz-high-bg)]"
                         >
                           ×
                         </button>
@@ -475,22 +501,22 @@ export function RecipeBuilderAndCompareView({
             </section>
 
             {/* Saved Local Recipes */}
-            <section className="rounded-xl border border-[#E5E2DC] bg-white p-5 space-y-3">
+            <section className="mz-card p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#1C1917]">
+                <h2 className="text-sm font-semibold text-[var(--mz-ink-strong)]">
                   {lang === 'ar' ? 'الوصفات المحفوظة محلياً' : lang === 'fr' ? 'Recettes enregistrées (Local)' : 'Saved Recipes (Local Storage)'}
                 </h2>
                 <button
                   type="button"
                   onClick={handleSaveRecipe}
-                  className="rounded-md bg-[#1C1917] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#332E2B]"
+                  className="rounded-md bg-[var(--mz-btn-dark)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
                 >
                   {t.saveLocally}
                 </button>
               </div>
-              {saveFeedback && <p className="text-xs font-medium text-[#1B5E3F]">{saveFeedback}</p>}
+              {saveFeedback && <p className="text-xs font-medium text-[var(--mz-primary)]">{saveFeedback}</p>}
               {savedRecipes.length === 0 ? (
-                <p className="text-xs text-[#78716C]">
+                <p className="text-xs text-[var(--mz-subtle)]">
                   {tr(
                     'No locally saved recipes yet. Save your current build to reload it later.',
                     'Aucune recette enregistrée localement. Enregistrez votre préparation pour la recharger.',
@@ -500,10 +526,10 @@ export function RecipeBuilderAndCompareView({
               ) : (
                 <div className="space-y-2">
                   {savedRecipes.map((rec) => (
-                    <div key={rec.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] px-3 py-2">
+                    <div key={rec.id} className="flex items-center justify-between gap-3 rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2">
                       <div>
-                        <p className="text-sm font-semibold text-[#1C1917]">{rec.title}</p>
-                        <p className="text-xs text-[#78716C] font-mono tabular-nums">
+                        <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">{rec.title}</p>
+                        <p className="text-xs text-[var(--mz-subtle)] font-mono tabular-nums">
                           {rec.servings} {tr('servings', 'portions', 'حصص')} · {rec.ingredients.length} {tr('ingredients', 'ingrédients', 'مكونات')} · {rec.updatedAt}
                         </p>
                       </div>
@@ -511,7 +537,7 @@ export function RecipeBuilderAndCompareView({
                         <button
                           type="button"
                           onClick={() => handleLoadRecipe(rec)}
-                          className="rounded border border-[#D6D2C9] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1917]"
+                          className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
                         >
                           {tr('Load', 'Charger', 'تحميل')}
                         </button>
@@ -519,7 +545,7 @@ export function RecipeBuilderAndCompareView({
                           type="button"
                           onClick={() => handleDeleteRecipe(rec.id)}
                           aria-label={`Delete saved recipe ${rec.title}`}
-                          className="rounded border border-[#FECACA] bg-white px-2.5 py-1 text-xs font-semibold text-[#991B1B]"
+                          className="rounded border border-[var(--mz-high-border)] bg-[var(--mz-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--mz-high-text)]"
                         >
                           {tr('Delete', 'Supprimer', 'حذف')}
                         </button>
@@ -533,21 +559,31 @@ export function RecipeBuilderAndCompareView({
 
           {/* Right Live Nutrition Report & Export */}
           <div className="space-y-4 lg:col-span-5">
-            <section className="rounded-xl border border-[#E5E2DC] bg-white p-6 space-y-5">
-              <div className="border-b border-[#E5E2DC] pb-4">
-                <p className="text-xs font-semibold text-[#1B5E3F]">
-                  {pickText(COOKING_METHOD_INFO[cookingMethod].label, lang)} · {servingsNum || 0} {tr('servings', 'portions', 'حصص')}
-                </p>
-                <h2 className="mt-1 font-display text-2xl font-semibold text-[#1C1917]">{recipeTitle}</h2>
+            <section className="mz-card p-6 space-y-5">
+              <div className="border-b border-[var(--mz-border)] pb-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[var(--mz-primary)]">
+                    {pickText(COOKING_METHOD_INFO[cookingMethod].label, lang)} · {servingsNum || 0} {tr('servings', 'portions', 'حصص')}
+                  </p>
+                  <ScientificTooltip
+                    term={tr('Cooking Yield Adjustment', 'Facteur de rendement', 'معامل تغير الوزن')}
+                    explanation={tr(
+                      'Final cooked weight reflects moisture gain or loss based on the selected culinary method.',
+                      'Le poids final reflète l’absorption ou perte d’eau selon la cuisson.',
+                      'يعكس الوزن النهائي تغير الرطوبة أثناء الطهي حسب الطريقة المختارة.'
+                    )}
+                  />
+                </div>
+                <h2 className="mt-1 font-display text-2xl font-semibold text-[var(--mz-ink-strong)]">{recipeTitle}</h2>
                 {recipeCalc.valid && (
-                  <p className="mt-1 font-mono text-xs text-[#57534E] tabular-nums">
+                  <p className="mt-1 font-mono text-xs text-[var(--mz-muted)] tabular-nums">
                     {tr('Input:', 'Entrée :', 'المكونات:')} {recipeCalc.totalRawWeightG} g → {tr('Estimated Final:', 'Poids final estimé :', 'الوزن النهائي المقدر:')} {recipeCalc.estimatedCookedWeightG} g
                   </p>
                 )}
               </div>
 
               {!recipeCalc.valid ? (
-                <p className="text-sm text-[#991B1B]">
+                <p className="text-sm text-[var(--mz-high-text)]">
                   {tr(
                     'Add at least one valid ingredient and a valid serving count (>= 1).',
                     'Ajoutez au moins un ingrédient valide et un nombre de portions (>= 1).',
@@ -555,54 +591,72 @@ export function RecipeBuilderAndCompareView({
                   )}
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs sm:text-sm">
-                    <thead className="border-b border-[#E5E2DC] bg-[#F4F2EC] text-xs font-semibold text-[#57534E]">
-                      <tr>
-                        <th className="px-2.5 py-2">{tr('Nutrient', 'Nutriment', 'العنصر الغذائي')}</th>
-                        <th className="px-2.5 py-2 text-right font-mono">{t.perServing}</th>
-                        <th className="px-2.5 py-2 text-right font-mono">{t.per100g}</th>
-                        <th className="px-2.5 py-2 text-right font-mono">{tr('Total', 'Total', 'المجموع')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5E2DC] font-mono tabular-nums text-xs">
-                      {([
-                        [tr('Energy (kcal)', 'Énergie (kcal)', 'الطاقة (kcal)'), 'energyKcal'],
-                        [tr('Protein (g)', 'Protéines (g)', 'البروتين (g)'), 'proteinG'],
-                        [tr('Carbs (g)', 'Glucides (g)', 'الكربوهيدرات (g)'), 'carbsG'],
-                        [tr('Fiber (g)', 'Fibres (g)', 'الألياف (g)'), 'fiberG'],
-                        [tr('Sugar (g)', 'Sucres (g)', 'السكريات (g)'), 'sugarG'],
-                        [tr('Total Fat (g)', 'Lipides (g)', 'الدهون (g)'), 'totalFatG'],
-                        [tr('Sat. Fat (g)', 'Saturés (g)', 'الدهون المشبعة (g)'), 'saturatedFatG'],
-                        [tr('Sodium (mg)', 'Sodium (mg)', 'الصوديوم (mg)'), 'sodiumMg'],
-                        [tr('Potassium (mg)', 'Potassium (mg)', 'البوتاسيوم (mg)'), 'potassiumMg'],
-                        [tr('Phosphorus (mg)', 'Phosphore (mg)', 'الفوسفور (mg)'), 'phosphorusMg'],
-                        [tr('Calcium (mg)', 'Calcium (mg)', 'الكالسيوم (mg)'), 'calciumMg'],
-                        [tr('Iron (mg)', 'Fer (mg)', 'الحديد (mg)'), 'ironMg'],
-                        [tr('Vitamin C (mg)', 'Vitamine C (mg)', 'فيتامين ج (mg)'), 'vitaminCMg'],
-                      ] as const).map(([label, key]) => {
-                        const k = key as NutrientKey;
-                        return (
-                          <tr key={k}>
-                            <td className="px-2.5 py-2 font-sans font-medium text-[#1C1917]">{label}</td>
-                            <td className="px-2.5 py-2 text-right font-semibold text-[#1B5E3F]">
-                              {recipeCalc.perServing[k]}
-                            </td>
-                            <td className="px-2.5 py-2 text-right">{recipeCalc.per100gCooked[k]}</td>
-                            <td className="px-2.5 py-2 text-right text-[#78716C]">{recipeCalc.totals[k]}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div className="space-y-4">
+                  <MacroDistributionChart profile={recipeCalc.perServing} lang={lang} />
+
+                  <div className="overflow-x-auto">
+                    {recipeCalc.incompleteNutrients.length > 0 && (
+                      <div className="mb-3 rounded-md border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] p-3 text-xs text-[var(--mz-mod-text)]">
+                        {tr(
+                          `Note: One or more ingredients lack documented values for: ${recipeCalc.incompleteNutrients.join(', ')}. Totals below reflect available verified fields only (completely unavailable fields display "${t.unavailable}").`,
+                          `Note : certains ingrédients manquent de données pour : ${recipeCalc.incompleteNutrients.join(', ')}.`,
+                          `تنبيه: بعض المكونات تفتقر لقيم موثقة لـ: ${recipeCalc.incompleteNutrients.join('، ')}.`
+                        )}
+                      </div>
+                    )}
+                    <table className="mz-table w-full text-start text-xs sm:text-sm">
+                      <thead className="border-b border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-xs font-semibold text-[var(--mz-muted)]">
+                        <tr>
+                          <th className="px-2.5 py-2">{tr('Nutrient', 'Nutriment', 'العنصر الغذائي')}</th>
+                          <th className="px-2.5 py-2 text-right font-mono">{t.perServing}</th>
+                          <th className="px-2.5 py-2 text-right font-mono">{t.per100g}</th>
+                          <th className="px-2.5 py-2 text-right font-mono">{tr('Total', 'Total', 'المجموع')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--mz-border)] font-mono tabular-nums text-xs">
+                        {([
+                          [tr('Energy (kcal)', 'Énergie (kcal)', 'الطاقة (kcal)'), 'energyKcal', 0],
+                          [tr('Protein (g)', 'Protéines (g)', 'البروتين (g)'), 'proteinG', 1],
+                          [tr('Carbs (g)', 'Glucides (g)', 'الكربوهيدرات (g)'), 'carbsG', 1],
+                          [tr('Fiber (g)', 'Fibres (g)', 'الألياف (g)'), 'fiberG', 1],
+                          [tr('Sugar (g)', 'Sucres (g)', 'السكريات (g)'), 'sugarG', 1],
+                          [tr('Total Fat (g)', 'Lipides (g)', 'الدهون (g)'), 'totalFatG', 1],
+                          [tr('Sat. Fat (g)', 'Saturés (g)', 'الدهون المشبعة (g)'), 'saturatedFatG', 1],
+                          [tr('Sodium (mg)', 'Sodium (mg)', 'الصوديوم (mg)'), 'sodiumMg', 0],
+                          [tr('Potassium (mg)', 'Potassium (mg)', 'البوتاسيوم (mg)'), 'potassiumMg', 0],
+                          [tr('Phosphorus (mg)', 'Phosphore (mg)', 'الفوسفور (mg)'), 'phosphorusMg', 0],
+                          [tr('Calcium (mg)', 'Calcium (mg)', 'الكالسيوم (mg)'), 'calciumMg', 0],
+                          [tr('Iron (mg)', 'Fer (mg)', 'الحديد (mg)'), 'ironMg', 2],
+                          [tr('Vitamin C (mg)', 'Vitamine C (mg)', 'فيتامين ج (mg)'), 'vitaminCMg', 1],
+                        ] as const).map(([label, key, dec]) => {
+                          const k = key as NutrientKey;
+                          const d = dec as number;
+                          return (
+                            <tr key={k} className="hover:bg-[var(--mz-surface-hover)]">
+                              <td className="px-2.5 py-2 font-sans font-medium text-[var(--mz-ink-strong)]">{label}</td>
+                              <td className="px-2.5 py-2 text-right font-semibold text-[var(--mz-primary)]">
+                                {formatNutrientValue(recipeCalc.perServing[k], d, lang)}
+                              </td>
+                              <td className="px-2.5 py-2 text-right">
+                                {formatNutrientValue(recipeCalc.per100gCooked[k], d, lang)}
+                              </td>
+                              <td className="px-2.5 py-2 text-right text-[var(--mz-subtle)]">
+                                {formatNutrientValue(recipeCalc.totals[k], d, lang)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 
-              <div className="no-print flex flex-wrap gap-2 border-t border-[#E5E2DC] pt-4">
+              <div className="no-print flex flex-wrap gap-2 border-t border-[var(--mz-border)] pt-4">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="rounded-md bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#332E2B]"
+                  className="rounded-md bg-[var(--mz-btn-dark)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
                 >
                   {t.printReport}
                 </button>
@@ -616,7 +670,7 @@ export function RecipeBuilderAndCompareView({
                       'text/csv'
                     )
                   }
-                  className="rounded-md border border-[#D6D2C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#1C1917] hover:bg-[#F4F2EC] disabled:opacity-50"
+                  className="rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)] disabled:opacity-50"
                 >
                   {t.exportCsv}
                 </button>
@@ -630,7 +684,7 @@ export function RecipeBuilderAndCompareView({
                       'application/json'
                     )
                   }
-                  className="rounded-md border border-[#D6D2C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#1C1917] hover:bg-[#F4F2EC] disabled:opacity-50"
+                  className="rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)] disabled:opacity-50"
                 >
                   {t.exportJson}
                 </button>
@@ -644,48 +698,48 @@ export function RecipeBuilderAndCompareView({
       {mode === 'compare' && (
         <div className="space-y-6">
           {/* Presets & Add Selector */}
-          <section className="rounded-xl border border-[#E5E2DC] bg-white p-5 space-y-4">
+          <section className="mz-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-[#57534E]">
+                <span className="text-xs font-semibold text-[var(--mz-muted)]">
                   {tr('Presets:', 'Modèles :', 'مقارنات سريعة:')}
                 </span>
                 <button
                   type="button"
                   onClick={() => onSetCompareIds(['dish:couscous-algerois', 'dish:couscous-kabyle'])}
-                  className="rounded border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-1.5 text-xs font-semibold text-[#1C1917] hover:bg-[#EFECE6]"
+                  className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
                 >
                   {tr('Couscous Algérois vs Kabyle', 'Couscous Algérois vs Kabyle', 'كسكس عاصمي مقابل قبائلي')}
                 </button>
                 <button
                   type="button"
                   onClick={() => onSetCompareIds(['dish:chorba-frik', 'dish:harira-oranaise'])}
-                  className="rounded border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-1.5 text-xs font-semibold text-[#1C1917] hover:bg-[#EFECE6]"
+                  className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
                 >
                   {tr('Chorba Frik vs Harira Oranaise', 'Chorba Frik vs Harira Oranaise', 'شربة فريك مقابل حريرة وهرانية')}
                 </button>
                 <button
                   type="button"
                   onClick={() => onSetCompareIds(['food:semolina-durum-raw', 'food:couscous-semolina-cooked'])}
-                  className="rounded border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-1.5 text-xs font-semibold text-[#1C1917] hover:bg-[#EFECE6]"
+                  className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
                 >
                   {tr('Raw Semolina vs Cooked Couscous', 'Semoule crue vs Couscous cuit', 'سميد نيء مقابل كسكس مطبوخ')}
                 </button>
                 <button
                   type="button"
                   onClick={() => onSetCompareIds(['food:chickpeas-raw', 'food:chickpeas-cooked'])}
-                  className="rounded border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-1.5 text-xs font-semibold text-[#1C1917] hover:bg-[#EFECE6]"
+                  className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
                 >
                   {tr('Raw vs Boiled Chickpeas', 'Pois chiches crus vs cuits', 'حمص نيء مقابل حمص مسلوق')}
                 </button>
               </div>
 
-              <div className="inline-flex rounded-md border border-[#E5E2DC] bg-[#F9F8F5] p-0.5" role="group">
+              <div className="inline-flex rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5" role="group">
                 <button
                   type="button"
                   onClick={() => setCompareBasis('per100g')}
                   className={`rounded px-3 py-1 text-xs font-semibold ${
-                    compareBasis === 'per100g' ? 'bg-[#1C1917] text-white' : 'text-[#57534E]'
+                    compareBasis === 'per100g' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)]'
                   }`}
                 >
                   {t.per100g}
@@ -694,7 +748,7 @@ export function RecipeBuilderAndCompareView({
                   type="button"
                   onClick={() => setCompareBasis('perServing')}
                   className={`rounded px-3 py-1 text-xs font-semibold ${
-                    compareBasis === 'perServing' ? 'bg-[#1C1917] text-white' : 'text-[#57534E]'
+                    compareBasis === 'perServing' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)]'
                   }`}
                 >
                   {t.perServing}
@@ -702,8 +756,8 @@ export function RecipeBuilderAndCompareView({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-[#E5E2DC] pt-4">
-              <label htmlFor="compare-add-select" className="text-xs font-semibold text-[#57534E]">
+            <div className="flex flex-wrap items-center gap-3 border-t border-[var(--mz-border)] pt-4">
+              <label htmlFor="compare-add-select" className="text-xs font-semibold text-[var(--mz-muted)]">
                 {lang === 'ar'
                   ? 'أضف للمقارنة (حتى 4 عناصر):'
                   : lang === 'fr'
@@ -714,7 +768,7 @@ export function RecipeBuilderAndCompareView({
                 id="compare-add-select"
                 value={addCompareCandidate}
                 onChange={(e) => setAddCompareCandidate(e.target.value)}
-                className="min-w-[240px] max-w-xl flex-1 rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-1.5 text-sm"
+                className="min-w-[240px] max-w-xl flex-1 rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-sm"
               >
                 {allComparableCatalog.map((item) => (
                   <option key={item.compareKey} value={item.compareKey}>
@@ -732,7 +786,7 @@ export function RecipeBuilderAndCompareView({
                     onSetCompareIds([...compareIds, addCompareCandidate]);
                   }
                 }}
-                className="rounded-md bg-[#1B5E3F] px-4 py-1.5 text-xs font-semibold text-white whitespace-nowrap shrink-0"
+                className="rounded-md bg-[var(--mz-btn-primary)] px-4 py-1.5 text-xs font-semibold text-white whitespace-nowrap shrink-0 hover:bg-[var(--mz-btn-primary-hover)]"
               >
                 {t.addToCompare}
               </button>
@@ -740,7 +794,7 @@ export function RecipeBuilderAndCompareView({
           </section>
 
           {activeComparedItems.length === 0 ? (
-            <div className="rounded-xl border border-[#E5E2DC] bg-white p-8 text-center text-sm text-[#57534E]">
+            <div className="mz-card p-8 text-center text-sm text-[var(--mz-muted)]">
               {lang === 'ar'
                 ? 'اختر مقارنة سريعة أعلاه أو أضف عنصرين أو أكثر من الجدول للمقارنة.'
                 : lang === 'fr'
@@ -750,9 +804,9 @@ export function RecipeBuilderAndCompareView({
           ) : (
             <>
               {/* SVG Chart Comparison */}
-              <section className="rounded-xl border border-[#E5E2DC] bg-white p-6 space-y-4">
+              <section className="mz-card p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+                  <h2 className="font-display text-xl font-semibold text-[var(--mz-ink-strong)]">
                     {lang === 'ar' ? 'مقارنة بيانية' : lang === 'fr' ? 'Comparaison Graphique' : 'Visual Nutrient Comparison'}
                   </h2>
                   <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chart metric selector">
@@ -761,10 +815,10 @@ export function RecipeBuilderAndCompareView({
                         key={m.key}
                         type="button"
                         onClick={() => setChartMetric(m.key)}
-                        className={`rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                        className={`rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                           chartMetric === m.key
-                            ? 'bg-[#1D4ED8] text-white'
-                            : 'border border-[#E5E2DC] bg-[#F9F8F5] text-[#44403C]'
+                            ? 'bg-[var(--mz-btn-primary)] text-white'
+                            : 'border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-[var(--mz-muted)] hover:border-[var(--mz-primary)]'
                         }`}
                       >
                         {pickText(m.label, lang)}
@@ -775,37 +829,39 @@ export function RecipeBuilderAndCompareView({
 
                 <div className="space-y-3 pt-2">
                   {activeComparedItems.map((item) => {
-                    const val = getCompareValue(item.per100g, item.servingG, chartMetric);
-                    const pct = Math.max(2, Math.round((val / maxChartVal) * 100));
+                    const val = getCompareValue(item.per100g, item.servingG, chartMetric, 1);
+                    const pct = val === null ? 0 : Math.max(2, Math.round((val / maxChartVal) * 100));
                     const metricMeta = COMPARE_METRICS.find((m) => m.key === chartMetric)!;
                     return (
                       <div key={item.compareKey} className="space-y-1">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-[#1C1917]">
-                            {item.name} <span className="font-normal text-[#78716C]">({item.sub})</span>
+                          <span className="font-semibold text-[var(--mz-ink-strong)]">
+                            {item.name} <span className="font-normal text-[var(--mz-subtle)]">({item.sub})</span>
                           </span>
                           <div className="flex items-center gap-3 shrink-0">
-                            <span className="font-mono font-semibold tabular-nums text-[#1C1917]">
-                              {Number(val.toFixed(1))} {metricMeta.unit}
+                            <span className="font-mono font-semibold tabular-nums text-[var(--mz-ink-strong)]">
+                              {formatNutrientValue(val, 1, lang, metricMeta.unit)}
                             </span>
                             <button
                               type="button"
                               onClick={() => onSetCompareIds(compareIds.filter((x) => x !== item.compareKey))}
                               aria-label={`Remove ${item.name} from comparison`}
-                              className="text-[#991B1B] hover:underline"
+                              className="text-[var(--mz-high-text)] hover:underline"
                             >
                               {t.removeFromCompare}
                             </button>
                           </div>
                         </div>
                         <svg width="100%" height="14" className="overflow-visible" aria-hidden="true">
-                          <rect x="0" y="2" width="100%" height="10" rx="5" fill="#F1EFEA" />
-                          <rect x="0" y="2" width={`${pct}%`} height="10" rx="5" fill={metricMeta.color} />
+                          <rect x="0" y="2" width="100%" height="10" rx="5" fill="var(--mz-surface-hover)" />
+                          {val !== null && (
+                            <rect x="0" y="2" width={`${pct}%`} height="10" rx="5" fill={metricMeta.color} />
+                          )}
                         </svg>
                       </div>
                     );
                   })}
-                  <div className="flex items-center justify-between border-t border-[#E5E2DC] pt-2 font-mono text-[11px] tabular-nums text-[#78716C]">
+                  <div className="flex items-center justify-between border-t border-[var(--mz-border)] pt-2 font-mono text-[11px] tabular-nums text-[var(--mz-subtle)]">
                     <span>0 {COMPARE_METRICS.find((m) => m.key === chartMetric)?.unit}</span>
                     <span>
                       {tr('Max:', 'Max :', 'الحد الأقصى:')} {Number(maxChartVal.toFixed(1))} {COMPARE_METRICS.find((m) => m.key === chartMetric)?.unit}
@@ -815,22 +871,22 @@ export function RecipeBuilderAndCompareView({
               </section>
 
               {/* Side-by-Side Tabular Matrix */}
-              <section className="overflow-x-auto rounded-xl border border-[#E5E2DC] bg-white">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#E5E2DC] bg-[#F4F2EC] text-xs font-semibold text-[#57534E]">
+              <section className="overflow-x-auto mz-card">
+                <table className="mz-table w-full text-start text-sm">
+                  <thead className="border-b border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-xs font-semibold text-[var(--mz-muted)]">
                     <tr>
                       <th className="px-4 py-3">
                         {compareBasis === 'per100g' ? `${t.per100g}` : `${t.perServing}`}
                       </th>
                       {activeComparedItems.map((it) => (
                         <th key={it.compareKey} className="px-4 py-3 text-right">
-                          <div className="font-semibold text-[#1C1917]">{it.name}</div>
-                          <div className="font-normal text-[#78716C]">{it.sub}</div>
+                          <div className="font-semibold text-[var(--mz-ink-strong)]">{it.name}</div>
+                          <div className="font-normal text-[var(--mz-subtle)]">{it.sub}</div>
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E2DC] font-mono tabular-nums text-xs sm:text-sm">
+                  <tbody className="divide-y divide-[var(--mz-border)] font-mono tabular-nums text-xs sm:text-sm">
                     {([
                       [tr('Energy (kcal)', 'Énergie (kcal)', 'الطاقة (kcal)'), 'energyKcal', 0],
                       [tr('Protein (g)', 'Protéines (g)', 'البروتين (g)'), 'proteinG', 1],
@@ -848,13 +904,13 @@ export function RecipeBuilderAndCompareView({
                       const k = key as NutrientKey;
                       const d = dec as number;
                       return (
-                        <tr key={k}>
-                          <td className="px-4 py-2.5 font-sans font-medium text-[#1C1917]">{label}</td>
+                        <tr key={k} className="hover:bg-[var(--mz-surface-hover)]">
+                          <td className="px-4 py-2.5 font-sans font-medium text-[var(--mz-ink-strong)]">{label}</td>
                           {activeComparedItems.map((it) => {
-                            const val = getCompareValue(it.per100g, it.servingG, k);
+                            const val = getCompareValue(it.per100g, it.servingG, k, d);
                             return (
                               <td key={it.compareKey} className="px-4 py-2.5 text-right">
-                                {d === 0 ? Math.round(val) : val.toFixed(d)}
+                                {formatNutrientValue(val, d, lang)}
                               </td>
                             );
                           })}

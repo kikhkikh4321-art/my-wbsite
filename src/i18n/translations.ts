@@ -2,17 +2,21 @@ import { Language } from '../types/nutrition';
 
 export type TranslationKeys = {
   brandName: string;
+  brandTagline: string;
+  founderSignature: string;
   navDishes: string;
   navDatabase: string;
   navCalculators: string;
   navBuilderCompare: string;
   navLibraryCms: string;
+  navAbout: string;
   primaryCtaBuilder: string;
   langEnglish: string;
   langFrench: string;
   langArabic: string;
   utilityRibbonScope: string;
   utilityCompareCount: string;
+  globalSearchLabel: string;
   heroEyebrow: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -50,23 +54,31 @@ export type TranslationKeys = {
   noResultsTitle: string;
   noResultsBody: string;
   clearFilters: string;
+  unavailable: string;
+  nonExhaustiveNotice: string;
+  openEncyclopediaAdmin: string;
+  backToTop: string;
 };
 
 export const UI_TEXT: Record<Language, TranslationKeys> = {
   en: {
-    brandName: 'Mizan Nutrition',
+    brandName: 'MIZANUTRA',
+    brandTagline: 'Where Food Meets Science.',
+    founderSignature: 'Initiated by Addi Abdelkader Mouatassim',
     navDishes: 'Algerian Dishes',
     navDatabase: 'Food Database',
     navCalculators: 'Calculators',
     navBuilderCompare: 'Recipe & Compare',
     navLibraryCms: 'Library & Articles',
+    navAbout: 'About',
     primaryCtaBuilder: 'Recipe Builder',
     langEnglish: 'EN',
     langFrench: 'FR',
     langArabic: 'AR',
     utilityRibbonScope: 'Empirical Reference · Raw vs. Cooked Distinction · EN / FR / AR',
     utilityCompareCount: 'Compare Tray',
-    heroEyebrow: 'Algerian Food Composition & Clinical Nutrition Platform',
+    globalSearchLabel: 'Search platform',
+    heroEyebrow: 'MIZANUTRA · Algerian Food Composition & Clinical Nutrition Platform',
     heroTitle: 'Evidence-grounded nutrition across traditional Algerian cuisine and raw-to-cooked staples.',
     heroSubtitle:
       'Analyze energy, macronutrients, sodium, potassium, phosphorus, and fiber across regional dishes and verified foods, paired with 12 clinical calculators and traceable scientific literature.',
@@ -101,25 +113,34 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     scientificEvidenceLabel: 'Scientific Evidence',
     educationalContentLabel: 'Educational Content',
     editorialPerspectiveLabel: 'Editorial Perspective',
-    searchPlaceholder: 'Search food name, nutrient, or brand...',
+    searchPlaceholder: 'Search food name, spelling alias, nutrient, or brand...',
     noResultsTitle: 'No matching entries found',
     noResultsBody: 'Adjust your search query, category filter, or nutritional threshold.',
     clearFilters: 'Reset Filters',
+    unavailable: 'Unavailable',
+    nonExhaustiveNotice:
+      'Ongoing non-exhaustive Algerian food encyclopedia — regional recipes vary by household and unverified measurements are explicitly shown as Unavailable.',
+    openEncyclopediaAdmin: 'Encyclopedia Admin & CSV',
+    backToTop: 'Back to top',
   },
   fr: {
-    brandName: 'Mizan Nutrition',
+    brandName: 'MIZANUTRA',
+    brandTagline: 'Where Food Meets Science.',
+    founderSignature: 'Initiated by Addi Abdelkader Mouatassim',
     navDishes: 'Plats Algériens',
     navDatabase: 'Table Alimentaire',
     navCalculators: 'Calculateurs',
     navBuilderCompare: 'Recettes & Comparateur',
     navLibraryCms: 'Bibliothèque & Articles',
+    navAbout: 'À propos',
     primaryCtaBuilder: 'Créer une Recette',
     langEnglish: 'EN',
     langFrench: 'FR',
     langArabic: 'AR',
     utilityRibbonScope: 'Référence Empirique · Distinction Cru / Cuit · EN / FR / AR',
     utilityCompareCount: 'Comparateur',
-    heroEyebrow: 'Plateforme Algérienne de Composition Alimentaire et Nutrition Clinique',
+    globalSearchLabel: 'Rechercher',
+    heroEyebrow: 'MIZANUTRA · Plateforme Algérienne de Composition Alimentaire et Nutrition Clinique',
     heroTitle: 'Nutrition fondée sur les preuves : cuisine algérienne et tables cru/cuit.',
     heroSubtitle:
       'Analysez énergie, macronutriments, sodium, potassium, phosphore et fibres des plats régionaux et aliments de référence, avec 12 calculateurs cliniques et des sources scientifiques traçables.',
@@ -154,25 +175,34 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     scientificEvidenceLabel: 'Preuve Scientifique',
     educationalContentLabel: 'Contenu Éducatif',
     editorialPerspectiveLabel: 'Perspective Éditoriale',
-    searchPlaceholder: 'Rechercher un aliment, nutriment ou marque...',
+    searchPlaceholder: 'Rechercher un aliment, synonyme, nutriment ou marque...',
     noResultsTitle: 'Aucun résultat correspondant',
     noResultsBody: 'Modifiez votre recherche, la catégorie ou le seuil nutritionnel.',
     clearFilters: 'Réinitialiser',
+    unavailable: 'Non disponible',
+    nonExhaustiveNotice:
+      'Encyclopédie algérienne évolutive et non exhaustive — les recettes varient selon les foyers et les mesures manquantes sont affichées « Non disponible ».',
+    openEncyclopediaAdmin: 'Admin Encyclopédie & CSV',
+    backToTop: 'Haut de page',
   },
   ar: {
-    brandName: 'ميزان التغذية',
+    brandName: 'MIZANUTRA',
+    brandTagline: 'حيث يلتقي الغذاء بالعلم.',
+    founderSignature: 'بمبادرة من عدي عبدالقادر معتصم',
     navDishes: 'الأطباق الجزائرية',
     navDatabase: 'قاعدة الأغذية',
     navCalculators: 'الحاسبات',
     navBuilderCompare: 'الوصفات والمقارنة',
     navLibraryCms: 'المكتبة والمقالات',
+    navAbout: 'حول المنصة',
     primaryCtaBuilder: 'مُنشئ الوصفات',
     langEnglish: 'EN',
     langFrench: 'FR',
     langArabic: 'AR',
     utilityRibbonScope: 'مرجع علمي · التمييز بين النيء والمطبوخ · عربي / فرنسي / إنجليزي',
     utilityCompareCount: 'سلة المقارنة',
-    heroEyebrow: 'منصة علم التغذية السريرية وتركيب الأغذية الجزائرية',
+    globalSearchLabel: 'بحث شامل',
+    heroEyebrow: 'MIZANUTRA · منصة علم التغذية السريرية وتركيب الأغذية الجزائرية',
     heroTitle: 'تغذية قائمة على الأدلة عبر الأطباق الجزائرية التقليدية والأغذية النيئة والمطبوخة.',
     heroSubtitle:
       'حلّل الطاقة، المغذيات الكبرى، الصوديوم، البوتاسيوم، الفوسفور والألياف في الأطباق الجهوية والأغذية المرجعية، مع 12 حاسبة تغذوية ومكتبة علمية موثقة المصادر.',
@@ -207,10 +237,15 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     scientificEvidenceLabel: 'دليل علمي',
     educationalContentLabel: 'محتوى تعليمي',
     editorialPerspectiveLabel: 'رأي تحريري',
-    searchPlaceholder: 'ابحث باسم الغذاء، المغذي، أو العلامة التجارية...',
+    searchPlaceholder: 'ابحث باسم الغذاء، التهجئة البديلة، المغذي، أو العلامة...',
     noResultsTitle: 'لم يتم العثور على نتائج مطابقة',
     noResultsBody: 'جرّب تعديل كلمة البحث، التصنيف، أو القيمة الغذائية المطلوبة.',
     clearFilters: 'إعادة ضبط الفلاتر',
+    unavailable: 'غير متوفر',
+    nonExhaustiveNotice:
+      'موسوعة غذائية جزائرية متجددة وغير شاملة — تختلف الوصفات حسب المناطق والبيوت، وتُعرض أي قيم غير موثقة كـ«غير متوفر».',
+    openEncyclopediaAdmin: 'إدارة الموسوعة وCSV',
+    backToTop: 'العودة للأعلى',
   },
 };
 

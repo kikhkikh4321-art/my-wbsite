@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ALGERIAN_DISHES } from '../data/algerianDishes';
-import { FOOD_COMPOSITION_DB } from '../data/foodComposition';
 import { pickText } from '../i18n/translations';
-import { Language, LocalizedText } from '../types/nutrition';
+import { AlgerianDish, FoodItem, Language, LocalizedText } from '../types/nutrition';
+import { formatNutrientValue } from '../utils/formatters';
 import {
   ActivityLevel,
   calculateBMI,
@@ -20,6 +19,7 @@ import {
   getActivityLabel,
   SexOption,
 } from '../utils/calculators';
+import { ScientificTooltip } from './ScientificComponents';
 
 export type CalculatorId =
   | 'bmi'
@@ -37,6 +37,8 @@ export type CalculatorId =
 
 interface CalculatorsViewProps {
   lang: Language;
+  dishes: AlgerianDish[];
+  foods: FoodItem[];
   initialCalculator?: CalculatorId;
   initialPortionTargetId?: string;
   onOpenFullRecipeBuilder: () => void;
@@ -248,6 +250,8 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
 
 export function CalculatorsView({
   lang,
+  dishes,
+  foods,
   initialCalculator,
   initialPortionTargetId,
   onOpenFullRecipeBuilder,
@@ -279,22 +283,22 @@ export function CalculatorsView({
 
   // Portion calculator states
   const portionItems = useMemo(() => {
-    const dishes = ALGERIAN_DISHES.map((d) => ({
+    const dishOpts = dishes.map((d) => ({
       key: `dish:${d.id}`,
       label: `[${lang === 'ar' ? 'طبق' : lang === 'fr' ? 'Plat' : 'Dish'}] ${pickText(d.name, lang)}`,
       defaultG: d.servingSizeG,
       per100g: d.per100g,
-      note: pickText(d.servingLabel, lang),
+      note: `${pickText(d.servingLabel, lang)} · ${d.dataSource}`,
     }));
-    const foods = FOOD_COMPOSITION_DB.map((f) => ({
+    const foodOpts = foods.map((f) => ({
       key: `food:${f.id}`,
       label: `[${f.state === 'raw' ? (lang === 'ar' ? 'نيء' : lang === 'fr' ? 'Cru' : 'Raw') : (lang === 'ar' ? 'مطبوخ' : lang === 'fr' ? 'Cuit' : 'Cooked')}] ${pickText(f.name, lang)}`,
       defaultG: f.defaultServingG,
       per100g: f.per100g,
-      note: pickText(f.moistureYieldNote, lang),
+      note: `${pickText(f.moistureYieldNote, lang)} · ${f.sourceRef}`,
     }));
-    return [...dishes, ...foods];
-  }, [lang]);
+    return [...dishOpts, ...foodOpts];
+  }, [dishes, foods, lang]);
 
   const [selectedPortionKey, setSelectedPortionKey] = useState(
     initialPortionTargetId ?? 'dish:couscous-algerois'
@@ -335,7 +339,7 @@ export function CalculatorsView({
   const renderError = (err: LocalizedText) => (
     <div
       role="alert"
-      className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-3.5 text-sm font-medium text-[#991B1B]"
+      className="rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-sm font-medium text-[var(--mz-high-text)]"
     >
       {pickText(err, lang)}
     </div>
@@ -346,27 +350,36 @@ export function CalculatorsView({
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-[#E5E2DC] pb-5">
-        <h1 className="font-display text-3xl font-semibold text-[#1C1917]">
-          {lang === 'ar'
-            ? 'الحاسبات التغذوية السريرية (12 حاسبة)'
-            : lang === 'fr'
-            ? '12 Calculateurs Nutritionnels Validés'
-            : '12 Clinical Nutrition Calculators'}
-        </h1>
-        <p className="mt-1.5 max-w-3xl text-sm text-[#57534E]">
-          {lang === 'ar'
-            ? 'حاسبات مبنية على معادلات مرجعية موثقة مع شرح المعادلة، الوحدات، الافتراضات والقيود. هذه التقديرات تعليمية وليست قياساً مخبرياً أو تشخيصاً طبياً.'
-            : lang === 'fr'
-            ? 'Équations documentées avec unités explicites, hypothèses et limites cliniques. Ces estimations ne remplacent ni une mesure de laboratoire ni un diagnostic médical.'
-            : 'Documented clinical equations with explicit units, assumptions, and limitations. Estimated outputs are educational and never laboratory measurements or medical diagnoses.'}
-        </p>
+      <div className="flex flex-col gap-4 border-b border-[var(--mz-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-[var(--mz-ink-strong)]">
+            {lang === 'ar'
+              ? 'الحاسبات التغذوية السريرية (12 حاسبة)'
+              : lang === 'fr'
+              ? '12 Calculateurs Nutritionnels Validés'
+              : '12 Clinical Nutrition Calculators'}
+          </h1>
+          <p className="mt-1.5 max-w-3xl text-sm text-[var(--mz-muted)]">
+            {lang === 'ar'
+              ? 'حاسبات مبنية على معادلات مرجعية موثقة مع شرح المعادلة، الوحدات، الافتراضات والقيود. هذه التقديرات تعليمية وليست قياساً مخبرياً أو تشخيصاً طبياً.'
+              : lang === 'fr'
+              ? 'Équations documentées avec unités explicites, hypothèses et limites cliniques. Ces estimations ne remplacent ni une mesure de laboratoire ni un diagnostic médical.'
+              : 'Documented clinical equations with explicit units, assumptions, and limitations. Estimated outputs are educational and never laboratory measurements or medical diagnoses.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="no-print self-start rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] hover:bg-[var(--mz-surface-hover)]"
+        >
+          {tr('Print Result', 'Imprimer', 'طباعة النتيجة')}
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Navigation List of all 12 Calculators */}
-        <aside className="lg:col-span-4">
-          <div className="rounded-xl border border-[#E5E2DC] bg-white p-3">
+        <aside className="no-print lg:col-span-4">
+          <div className="mz-card p-3">
             <div className="space-y-1" role="tablist" aria-label="Nutrition calculators">
               {CALCULATOR_CATALOG.map((c) => {
                 const active = activeId === c.id;
@@ -377,15 +390,15 @@ export function CalculatorsView({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveId(c.id)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
+                    className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-start text-sm transition-colors ${
                       active
-                        ? 'bg-[#1B5E3F] font-semibold text-white'
-                        : 'text-[#44403C] hover:bg-[#F4F2EC]'
+                        ? 'bg-[var(--mz-btn-primary)] font-semibold text-white'
+                        : 'text-[var(--mz-muted)] hover:bg-[var(--mz-surface-hover)] hover:text-[var(--mz-ink-strong)]'
                     }`}
                   >
                     <span
                       className={`font-mono text-xs tabular-nums ${
-                        active ? 'text-white/80' : 'text-[#78716C]'
+                        active ? 'text-white/80' : 'text-[var(--mz-subtle)]'
                       }`}
                     >
                       {c.num}.
@@ -400,12 +413,18 @@ export function CalculatorsView({
 
         {/* Right Interactive Calculator Stage */}
         <section className="space-y-6 lg:col-span-8">
-          <div className="rounded-xl border border-[#E5E2DC] bg-white p-6">
-            <div className="border-b border-[#E5E2DC] pb-4">
-              <p className="font-mono text-xs text-[#78716C]">
-                {meta.num} · {meta.formula}
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-semibold text-[#1C1917]">
+          <div className="mz-card p-6">
+            <div className="border-b border-[var(--mz-border)] pb-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-xs text-[var(--mz-subtle)]">
+                  {meta.num} · {meta.formula}
+                </p>
+                <ScientificTooltip
+                  term={pickText(meta.title, lang)}
+                  explanation={pickText(meta.assumptions, lang)}
+                />
+              </div>
+              <h2 className="mt-1 font-display text-2xl font-semibold text-[var(--mz-ink-strong)]">
                 {pickText(meta.title, lang)}
               </h2>
             </div>
@@ -416,7 +435,7 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="calc-weight" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="calc-weight" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'الوزن (كغ)' : lang === 'fr' ? 'Poids (kg)' : 'Weight (kg)'}
                       </label>
                       <input
@@ -425,11 +444,11 @@ export function CalculatorsView({
                         step="0.1"
                         value={weightStr}
                         onChange={(e) => setWeightStr(e.target.value)}
-                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                       />
                     </div>
                     <div>
-                      <label htmlFor="calc-height" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="calc-height" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'الطول (سم)' : lang === 'fr' ? 'Taille (cm)' : 'Height (cm)'}
                       </label>
                       <input
@@ -438,21 +457,21 @@ export function CalculatorsView({
                         step="0.5"
                         value={heightStr}
                         onChange={(e) => setHeightStr(e.target.value)}
-                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                       />
                     </div>
                   </div>
                   {!bmiRes.ok ? (
                     renderError(bmiRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                      <p className="text-xs font-semibold text-[#57534E]">
+                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                      <p className="text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'النتيجة المقدرة' : lang === 'fr' ? 'Résultat estimé' : 'Estimated BMI'}
                       </p>
-                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
-                        {bmiRes.data.bmi} <span className="text-sm font-normal text-[#57534E]">kg/m²</span>
+                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                        {bmiRes.data.bmi} <span className="text-sm font-normal text-[var(--mz-muted)]">kg/m²</span>
                       </p>
-                      <p className="mt-2 text-sm font-medium text-[#1C1917]">
+                      <p className="mt-2 text-sm font-medium text-[var(--mz-ink-strong)]">
                         {pickText(bmiRes.data.category, lang)}
                       </p>
                     </div>
@@ -465,7 +484,7 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
-                      <label htmlFor="bmr-weight" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="bmr-weight" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'الوزن (كغ)' : 'Weight (kg)'}
                       </label>
                       <input
@@ -473,11 +492,11 @@ export function CalculatorsView({
                         type="number"
                         value={weightStr}
                         onChange={(e) => setWeightStr(e.target.value)}
-                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                       />
                     </div>
                     <div>
-                      <label htmlFor="bmr-height" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="bmr-height" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'الطول (سم)' : 'Height (cm)'}
                       </label>
                       <input
@@ -485,11 +504,11 @@ export function CalculatorsView({
                         type="number"
                         value={heightStr}
                         onChange={(e) => setHeightStr(e.target.value)}
-                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                       />
                     </div>
                     <div>
-                      <label htmlFor="bmr-age" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="bmr-age" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'العمر (سنة)' : lang === 'fr' ? 'Âge (ans)' : 'Age (years)'}
                       </label>
                       <input
@@ -497,18 +516,18 @@ export function CalculatorsView({
                         type="number"
                         value={ageStr}
                         onChange={(e) => setAgeStr(e.target.value)}
-                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                       />
                     </div>
                     <div>
-                      <label htmlFor="bmr-sex" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="bmr-sex" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'الجنس' : lang === 'fr' ? 'Sexe' : 'Sex'}
                       </label>
                       <select
                         id="bmr-sex"
                         value={sex}
                         onChange={(e) => setSex(e.target.value as SexOption)}
-                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                       >
                         <option value="male">{lang === 'ar' ? 'ذكر' : lang === 'fr' ? 'Homme' : 'Male'}</option>
                         <option value="female">{lang === 'ar' ? 'أنثى' : lang === 'fr' ? 'Femme' : 'Female'}</option>
@@ -519,16 +538,16 @@ export function CalculatorsView({
                     renderError(bmrRes.error)
                   ) : (
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                        <p className="text-xs font-semibold text-[#57534E]">Mifflin-St Jeor (Primary)</p>
-                        <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
-                          {bmrRes.data.mifflinKcal} <span className="text-sm font-normal text-[#57534E]">kcal/day</span>
+                      <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                        <p className="text-xs font-semibold text-[var(--mz-muted)]">Mifflin-St Jeor (Primary)</p>
+                        <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                          {bmrRes.data.mifflinKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
                         </p>
                       </div>
-                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                        <p className="text-xs font-semibold text-[#57534E]">Revised Harris-Benedict</p>
-                        <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1C1917]">
-                          {bmrRes.data.harrisBenedictKcal} <span className="text-sm font-normal text-[#57534E]">kcal/day</span>
+                      <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                        <p className="text-xs font-semibold text-[var(--mz-muted)]">Revised Harris-Benedict</p>
+                        <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-ink-strong)]">
+                          {bmrRes.data.harrisBenedictKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
                         </p>
                       </div>
                     </div>
@@ -541,29 +560,29 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div>
-                      <label htmlFor="tdee-weight" className="block text-xs font-semibold text-[#57534E]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
-                      <input id="tdee-weight" type="number" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="tdee-weight" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
+                      <input id="tdee-weight" type="number" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="tdee-height" className="block text-xs font-semibold text-[#57534E]">{tr('Height (cm)', 'Taille (cm)', 'الطول (سم)')}</label>
-                      <input id="tdee-height" type="number" value={heightStr} onChange={(e) => setHeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="tdee-height" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Height (cm)', 'Taille (cm)', 'الطول (سم)')}</label>
+                      <input id="tdee-height" type="number" value={heightStr} onChange={(e) => setHeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="tdee-age" className="block text-xs font-semibold text-[#57534E]">{tr('Age (years)', 'Âge (ans)', 'العمر (سنة)')}</label>
-                      <input id="tdee-age" type="number" value={ageStr} onChange={(e) => setAgeStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="tdee-age" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Age (years)', 'Âge (ans)', 'العمر (سنة)')}</label>
+                      <input id="tdee-age" type="number" value={ageStr} onChange={(e) => setAgeStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="tdee-sex" className="block text-xs font-semibold text-[#57534E]">{tr('Sex', 'Sexe', 'الجنس')}</label>
-                      <select id="tdee-sex" value={sex} onChange={(e) => setSex(e.target.value as SexOption)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm">
+                      <label htmlFor="tdee-sex" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Sex', 'Sexe', 'الجنس')}</label>
+                      <select id="tdee-sex" value={sex} onChange={(e) => setSex(e.target.value as SexOption)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm">
                         <option value="male">{tr('Male', 'Homme', 'ذكر')}</option>
                         <option value="female">{tr('Female', 'Femme', 'أنثى')}</option>
                       </select>
                     </div>
                     <div className="sm:col-span-2">
-                      <label htmlFor="tdee-activity" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="tdee-activity" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {tr('Physical Activity Level', 'Niveau d’activité', 'مستوى النشاط البدني')}
                       </label>
-                      <select id="tdee-activity" value={activity} onChange={(e) => setActivity(e.target.value as ActivityLevel)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm">
+                      <select id="tdee-activity" value={activity} onChange={(e) => setActivity(e.target.value as ActivityLevel)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm">
                         {(['sedentary', 'light', 'moderate', 'active', 'very_active'] as ActivityLevel[]).map((lvl) => (
                           <option key={lvl} value={lvl}>{getActivityLabel(lvl, lang)}</option>
                         ))}
@@ -573,12 +592,12 @@ export function CalculatorsView({
                   {!tdeeRes.ok ? (
                     renderError(tdeeRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                      <p className="text-xs font-semibold text-[#57534E]">
+                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                      <p className="text-xs font-semibold text-[var(--mz-muted)]">
                         BMR ({tdeeRes.data.bmrKcal} kcal) × {tdeeRes.data.multiplier}
                       </p>
-                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
-                        {tdeeRes.data.tdeeKcal} <span className="text-sm font-normal text-[#57534E]">kcal/day</span>
+                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                        {tdeeRes.data.tdeeKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
                       </p>
                     </div>
                   )}
@@ -590,16 +609,16 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="cal-tdee" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="cal-tdee" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'إجمالي الطاقة اليومية TDEE (سعرة)' : 'Estimated TDEE (kcal/day)'}
                       </label>
-                      <input id="cal-tdee" type="number" value={tdeeOverrideStr} onChange={(e) => setTdeeOverrideStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <input id="cal-tdee" type="number" value={tdeeOverrideStr} onChange={(e) => setTdeeOverrideStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="cal-goal" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="cal-goal" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'الهدف الغذائي' : lang === 'fr' ? 'Objectif' : 'Energy Goal'}
                       </label>
-                      <select id="cal-goal" value={goal} onChange={(e) => setGoal(e.target.value as CalorieGoal)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm">
+                      <select id="cal-goal" value={goal} onChange={(e) => setGoal(e.target.value as CalorieGoal)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm">
                         <option value="loss_mild">{lang === 'ar' ? 'عجز خفيف (-300 سعرة/يوم)' : 'Gradual Deficit (−300 kcal/day)'}</option>
                         <option value="loss_moderate">{lang === 'ar' ? 'عجز متوسط (-500 سعرة/يوم)' : 'Moderate Deficit (−500 kcal/day)'}</option>
                         <option value="maintain">{lang === 'ar' ? 'تثبيت الوزن (0)' : 'Weight Maintenance (0)'}</option>
@@ -610,12 +629,12 @@ export function CalculatorsView({
                   {!calRes.ok ? (
                     renderError(calRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                      <p className="text-xs font-semibold text-[#57534E]">
+                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                      <p className="text-xs font-semibold text-[var(--mz-muted)]">
                         Delta: {calRes.data.deltaKcal >= 0 ? `+${calRes.data.deltaKcal}` : calRes.data.deltaKcal} kcal/day
                       </p>
-                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
-                        {calRes.data.targetKcal} <span className="text-sm font-normal text-[#57534E]">kcal/day</span>
+                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                        {calRes.data.targetKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
                       </p>
                     </div>
                   )}
@@ -627,22 +646,22 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="prot-weight" className="block text-xs font-semibold text-[#57534E]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
-                      <input id="prot-weight" type="number" step="0.1" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="prot-weight" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
+                      <input id="prot-weight" type="number" step="0.1" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="prot-factor" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="prot-factor" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {tr('Target Factor (g/kg body weight)', 'Facteur cible (g/kg)', 'معامل البروتين (غ/كغ)')}
                       </label>
-                      <input id="prot-factor" type="number" step="0.1" value={proteinFactorStr} onChange={(e) => setProteinFactorStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <input id="prot-factor" type="number" step="0.1" value={proteinFactorStr} onChange={(e) => setProteinFactorStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
                   {!protRes.ok ? (
                     renderError(protRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
-                        {protRes.data.gramsPerDay} <span className="text-sm font-normal text-[#57534E]">g/day ({protRes.data.kcalFromProtein} kcal)</span>
+                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                        {protRes.data.gramsPerDay} <span className="text-sm font-normal text-[var(--mz-muted)]">g/day ({protRes.data.kcalFromProtein} kcal)</span>
                       </p>
                     </div>
                   )}
@@ -654,20 +673,20 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="carb-kcal" className="block text-xs font-semibold text-[#57534E]">{tr('Daily Energy Target (kcal)', 'Objectif énergétique (kcal)', 'هدف السعرات اليومي (سعرة)')}</label>
-                      <input id="carb-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="carb-kcal" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Daily Energy Target (kcal)', 'Objectif énergétique (kcal)', 'هدف السعرات اليومي (سعرة)')}</label>
+                      <input id="carb-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="carb-pct" className="block text-xs font-semibold text-[#57534E]">{tr('Carbohydrate Share (% of energy)', 'Part glucidique (% énergie)', 'نسبة الكربوهيدرات (%)')}</label>
-                      <input id="carb-pct" type="number" step="1" value={carbPctStr} onChange={(e) => setCarbPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="carb-pct" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Carbohydrate Share (% of energy)', 'Part glucidique (% énergie)', 'نسبة الكربوهيدرات (%)')}</label>
+                      <input id="carb-pct" type="number" step="1" value={carbPctStr} onChange={(e) => setCarbPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
                   {!carbRes.ok ? (
                     renderError(carbRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
-                        {carbRes.data.gramsPerDay} <span className="text-sm font-normal text-[#57534E]">g/day ({carbRes.data.kcalFromCarbs} kcal)</span>
+                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                        {carbRes.data.gramsPerDay} <span className="text-sm font-normal text-[var(--mz-muted)]">g/day ({carbRes.data.kcalFromCarbs} kcal)</span>
                       </p>
                     </div>
                   )}
@@ -679,22 +698,22 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="fat-kcal" className="block text-xs font-semibold text-[#57534E]">{tr('Daily Energy Target (kcal)', 'Objectif énergétique (kcal)', 'هدف السعرات اليومي (سعرة)')}</label>
-                      <input id="fat-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="fat-kcal" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Daily Energy Target (kcal)', 'Objectif énergétique (kcal)', 'هدف السعرات اليومي (سعرة)')}</label>
+                      <input id="fat-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="fat-pct" className="block text-xs font-semibold text-[#57534E]">{tr('Fat Share (% of energy)', 'Part lipidique (% énergie)', 'نسبة الدهون (%)')}</label>
-                      <input id="fat-pct" type="number" step="1" value={fatPctStr} onChange={(e) => setFatPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="fat-pct" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Fat Share (% of energy)', 'Part lipidique (% énergie)', 'نسبة الدهون (%)')}</label>
+                      <input id="fat-pct" type="number" step="1" value={fatPctStr} onChange={(e) => setFatPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
                   {!fatRes.ok ? (
                     renderError(fatRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
-                        {fatRes.data.gramsPerDay} <span className="text-sm font-normal text-[#57534E]">g/day ({fatRes.data.kcalFromFat} kcal)</span>
+                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                        {fatRes.data.gramsPerDay} <span className="text-sm font-normal text-[var(--mz-muted)]">g/day ({fatRes.data.kcalFromFat} kcal)</span>
                       </p>
-                      <p className="mt-2 font-mono text-xs text-[#57534E]">
+                      <p className="mt-2 font-mono text-xs text-[var(--mz-muted)]">
                         {tr('WHO Saturated Fat Upper Cap (<10% E):', 'Plafond OMS graisses saturées (<10 % E) :', 'سقف الدهون المشبعة (OMS < 10%):')} &lt; {fatRes.data.maxSatFatGrams} g/day
                       </p>
                     </div>
@@ -707,20 +726,20 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
                     <div>
-                      <label htmlFor="macro-kcal" className="block text-xs font-semibold text-[#57534E]">{tr('Calories (kcal)', 'Calories (kcal)', 'السعرات (سعرة)')}</label>
-                      <input id="macro-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="macro-kcal" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Calories (kcal)', 'Calories (kcal)', 'السعرات (سعرة)')}</label>
+                      <input id="macro-kcal" type="number" value={targetKcalStr} onChange={(e) => setTargetKcalStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="macro-prot" className="block text-xs font-semibold text-[#57534E]">{tr('Protein (%)', 'Protéines (%)', 'البروتين (%)')}</label>
-                      <input id="macro-prot" type="number" value={macroProtPctStr} onChange={(e) => setMacroProtPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="macro-prot" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Protein (%)', 'Protéines (%)', 'البروتين (%)')}</label>
+                      <input id="macro-prot" type="number" value={macroProtPctStr} onChange={(e) => setMacroProtPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="macro-carb" className="block text-xs font-semibold text-[#57534E]">{tr('Carbs (%)', 'Glucides (%)', 'الكربوهيدرات (%)')}</label>
-                      <input id="macro-carb" type="number" value={macroCarbPctStr} onChange={(e) => setMacroCarbPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="macro-carb" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Carbs (%)', 'Glucides (%)', 'الكربوهيدرات (%)')}</label>
+                      <input id="macro-carb" type="number" value={macroCarbPctStr} onChange={(e) => setMacroCarbPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="macro-fat" className="block text-xs font-semibold text-[#57534E]">{tr('Fat (%)', 'Lipides (%)', 'الدهون (%)')}</label>
-                      <input id="macro-fat" type="number" value={macroFatPctStr} onChange={(e) => setMacroFatPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="macro-fat" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Fat (%)', 'Lipides (%)', 'الدهون (%)')}</label>
+                      <input id="macro-fat" type="number" value={macroFatPctStr} onChange={(e) => setMacroFatPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -731,7 +750,7 @@ export function CalculatorsView({
                         setMacroCarbPctStr('50');
                         setMacroFatPctStr('30');
                       }}
-                      className="rounded border border-[#D6D2C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#44403C] hover:bg-[#F4F2EC]"
+                      className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:bg-[var(--mz-surface-hover)]"
                     >
                       {tr('Balanced (20 / 50 / 30)', 'Équilibré (20 / 50 / 30)', 'متوازن (20 / 50 / 30)')}
                     </button>
@@ -742,7 +761,7 @@ export function CalculatorsView({
                         setMacroCarbPctStr('40');
                         setMacroFatPctStr('35');
                       }}
-                      className="rounded border border-[#D6D2C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#44403C] hover:bg-[#F4F2EC]"
+                      className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:bg-[var(--mz-surface-hover)]"
                     >
                       {tr('Mediterranean-Olive (25 / 40 / 35)', 'Méditerranéen-Olive (25 / 40 / 35)', 'متوسطي بزيت الزيتون (25 / 40 / 35)')}
                     </button>
@@ -751,20 +770,20 @@ export function CalculatorsView({
                     renderError(macroRes.error)
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-4">
-                        <p className="text-xs font-semibold text-[#57534E]">{tr('Protein', 'Protéines', 'البروتين')}</p>
-                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#1B5E3F]">{macroRes.data.proteinG} g</p>
-                        <p className="font-mono text-xs text-[#78716C]">{macroRes.data.proteinKcal} kcal</p>
+                      <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                        <p className="text-xs font-semibold text-[var(--mz-muted)]">{tr('Protein', 'Protéines', 'البروتين')}</p>
+                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-primary)]">{macroRes.data.proteinG} g</p>
+                        <p className="font-mono text-xs text-[var(--mz-subtle)]">{macroRes.data.proteinKcal} kcal</p>
                       </div>
-                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-4">
-                        <p className="text-xs font-semibold text-[#57534E]">{tr('Carbohydrates', 'Glucides', 'الكربوهيدرات')}</p>
-                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#1D4ED8]">{macroRes.data.carbG} g</p>
-                        <p className="font-mono text-xs text-[#78716C]">{macroRes.data.carbKcal} kcal</p>
+                      <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                        <p className="text-xs font-semibold text-[var(--mz-muted)]">{tr('Carbohydrates', 'Glucides', 'الكربوهيدرات')}</p>
+                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">{macroRes.data.carbG} g</p>
+                        <p className="font-mono text-xs text-[var(--mz-subtle)]">{macroRes.data.carbKcal} kcal</p>
                       </div>
-                      <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-4">
-                        <p className="text-xs font-semibold text-[#57534E]">{tr('Fat', 'Lipides', 'الدهون')}</p>
-                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#9A3412]">{macroRes.data.fatG} g</p>
-                        <p className="font-mono text-xs text-[#78716C]">{macroRes.data.fatKcal} kcal</p>
+                      <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                        <p className="text-xs font-semibold text-[var(--mz-muted)]">{tr('Fat', 'Lipides', 'الدهون')}</p>
+                        <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">{macroRes.data.fatG} g</p>
+                        <p className="font-mono text-xs text-[var(--mz-subtle)]">{macroRes.data.fatKcal} kcal</p>
                       </div>
                     </div>
                   )}
@@ -776,22 +795,22 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="water-weight" className="block text-xs font-semibold text-[#57534E]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
-                      <input id="water-weight" type="number" step="0.1" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="water-weight" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}</label>
+                      <input id="water-weight" type="number" step="0.1" value={weightStr} onChange={(e) => setWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="water-ex" className="block text-xs font-semibold text-[#57534E]">{tr('Daily Exercise (minutes)', 'Exercice quotidien (min)', 'النشاط اليومي (دقائق)')}</label>
-                      <input id="water-ex" type="number" step="5" value={exerciseMinStr} onChange={(e) => setExerciseMinStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="water-ex" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Daily Exercise (minutes)', 'Exercice quotidien (min)', 'النشاط اليومي (دقائق)')}</label>
+                      <input id="water-ex" type="number" step="5" value={exerciseMinStr} onChange={(e) => setExerciseMinStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
                   {!waterRes.ok ? (
                     renderError(waterRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
-                        {waterRes.data.totalLiters} <span className="text-sm font-normal text-[#57534E]">L/day ({waterRes.data.totalMl} mL)</span>
+                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                        {waterRes.data.totalLiters} <span className="text-sm font-normal text-[var(--mz-muted)]">L/day ({waterRes.data.totalMl} mL)</span>
                       </p>
-                      <p className="mt-1 font-mono text-xs text-[#57534E]">
+                      <p className="mt-1 font-mono text-xs text-[var(--mz-muted)]">
                         {tr('Baseline:', 'Base :', 'الأساس:')} {waterRes.data.baseMl} mL + {tr('Activity:', 'Activité :', 'النشاط:')} {waterRes.data.activityMl} mL
                       </p>
                     </div>
@@ -804,23 +823,23 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="wl-init" className="block text-xs font-semibold text-[#57534E]">{tr('Initial Weight (kg)', 'Poids initial (kg)', 'الوزن الأولي (كغ)')}</label>
-                      <input id="wl-init" type="number" step="0.1" value={initWeightStr} onChange={(e) => setInitWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="wl-init" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Initial Weight (kg)', 'Poids initial (kg)', 'الوزن الأولي (كغ)')}</label>
+                      <input id="wl-init" type="number" step="0.1" value={initWeightStr} onChange={(e) => setInitWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                     <div>
-                      <label htmlFor="wl-curr" className="block text-xs font-semibold text-[#57534E]">{tr('Current Weight (kg)', 'Poids actuel (kg)', 'الوزن الحالي (كغ)')}</label>
-                      <input id="wl-curr" type="number" step="0.1" value={currWeightStr} onChange={(e) => setCurrWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <label htmlFor="wl-curr" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Current Weight (kg)', 'Poids actuel (kg)', 'الوزن الحالي (كغ)')}</label>
+                      <input id="wl-curr" type="number" step="0.1" value={currWeightStr} onChange={(e) => setCurrWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
                   {!wlRes.ok ? (
                     renderError(wlRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                      <p className="font-mono text-3xl font-bold tabular-nums text-[#1B5E3F]">
+                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                      <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
                         {wlRes.data.percentChange}%{' '}
-                        <span className="text-sm font-normal text-[#57534E]">({wlRes.data.changeKg} kg)</span>
+                        <span className="text-sm font-normal text-[var(--mz-muted)]">({wlRes.data.changeKg} kg)</span>
                       </p>
-                      <p className="mt-2 text-sm text-[#1C1917]">{pickText(wlRes.data.clinicalContext, lang)}</p>
+                      <p className="mt-2 text-sm text-[var(--mz-ink-strong)]">{pickText(wlRes.data.clinicalContext, lang)}</p>
                     </div>
                   )}
                 </>
@@ -828,8 +847,8 @@ export function CalculatorsView({
 
               {/* 11. Recipe Nutritional Composition */}
               {activeId === 'recipe_comp' && (
-                <div className="space-y-4 rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-5">
-                  <p className="text-sm leading-relaxed text-[#44403C]">
+                <div className="space-y-4 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                  <p className="text-sm leading-relaxed text-[var(--mz-ink)]">
                     {lang === 'ar'
                       ? 'لحساب القيمة الغذائية الكاملة لأي وصفة مع اختيار المكونات النيئة أو المطبوخة وطريقة الطهي وعدد الحصص وتصدير التقارير، استخدم مُنشئ الوصفات التفاعلي.'
                       : lang === 'fr'
@@ -839,7 +858,7 @@ export function CalculatorsView({
                   <button
                     type="button"
                     onClick={onOpenFullRecipeBuilder}
-                    className="rounded-md bg-[#1B5E3F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#154A31]"
+                    className="rounded-md bg-[var(--mz-btn-primary)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
                   >
                     {lang === 'ar' ? 'فتح مُنشئ الوصفات التفاعلي' : lang === 'fr' ? 'Ouvrir le Créateur de Recettes' : 'Launch Interactive Recipe Builder'}
                   </button>
@@ -851,7 +870,7 @@ export function CalculatorsView({
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="sm:col-span-2">
-                      <label htmlFor="portion-item" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="portion-item" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {tr('Select Dish or Food Item', 'Sélectionner un plat ou aliment', 'اختر الطبق أو الغذاء (نيء / مطبوخ)')}
                       </label>
                       <select
@@ -862,7 +881,7 @@ export function CalculatorsView({
                           const found = portionItems.find((p) => p.key === e.target.value);
                           if (found) setPortionGramsStr(String(found.defaultG));
                         }}
-                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                       >
                         {portionItems.map((item) => (
                           <option key={item.key} value={item.key}>{item.label}</option>
@@ -870,7 +889,7 @@ export function CalculatorsView({
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="portion-grams" className="block text-xs font-semibold text-[#57534E]">
+                      <label htmlFor="portion-grams" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {tr('Portion Weight (g)', 'Poids de la portion (g)', 'وزن الحصة (غ)')}
                       </label>
                       <input
@@ -879,46 +898,86 @@ export function CalculatorsView({
                         step="1"
                         value={portionGramsStr}
                         onChange={(e) => setPortionGramsStr(e.target.value)}
-                        className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 font-mono text-sm tabular-nums"
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                       />
                     </div>
                   </div>
-                  <p className="text-xs text-[#57534E]">{activePortionItem.note}</p>
+                  <p className="text-xs text-[var(--mz-muted)]">{activePortionItem.note}</p>
                   {!portionRes.ok ? (
                     renderError(portionRes.error)
                   ) : (
-                    <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E5E2DC] bg-[#F9F8F5] p-4 font-mono tabular-nums sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4 font-mono tabular-nums sm:grid-cols-4">
                       <div>
-                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Energy', 'Énergie', 'الطاقة')}</span>
-                        <span className="text-lg font-bold text-[#1B5E3F]">{portionRes.data.energyKcal} kcal</span>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Energy', 'Énergie', 'الطاقة')}</span>
+                        <span className="text-lg font-bold text-[var(--mz-primary)]">
+                          {formatNutrientValue(portionRes.data.energyKcal, 0, lang, 'kcal')}
+                        </span>
                       </div>
                       <div>
-                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Protein', 'Protéines', 'البروتين')}</span>
-                        <span className="text-lg font-bold">{portionRes.data.proteinG} g</span>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Protein', 'Protéines', 'البروتين')}</span>
+                        <span className="text-lg font-bold">
+                          {formatNutrientValue(portionRes.data.proteinG, 1, lang, 'g')}
+                        </span>
                       </div>
                       <div>
-                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Carbs / Fiber', 'Glucides / Fibres', 'الكربوهيدرات / الألياف')}</span>
-                        <span className="text-lg font-bold">{portionRes.data.carbsG} / {portionRes.data.fiberG} g</span>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Carbs', 'Glucides', 'الكربوهيدرات')}</span>
+                        <span className="text-lg font-bold">
+                          {formatNutrientValue(portionRes.data.carbsG, 1, lang, 'g')}
+                        </span>
                       </div>
                       <div>
-                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Fat / Sat', 'Lipides / Saturés', 'الدهون / المشبعة')}</span>
-                        <span className="text-lg font-bold">{portionRes.data.totalFatG} / {portionRes.data.saturatedFatG} g</span>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Fiber', 'Fibres', 'الألياف')}</span>
+                        <span className="text-lg font-bold">
+                          {formatNutrientValue(portionRes.data.fiberG, 1, lang, 'g')}
+                        </span>
                       </div>
                       <div>
-                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Sodium', 'Sodium', 'الصوديوم')}</span>
-                        <span className="text-sm font-semibold">{portionRes.data.sodiumMg} mg</span>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Total Fat', 'Lipides', 'الدهون')}</span>
+                        <span className="text-sm font-semibold">
+                          {formatNutrientValue(portionRes.data.totalFatG, 1, lang, 'g')}
+                        </span>
                       </div>
                       <div>
-                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Potassium', 'Potassium', 'البوتاسيوم')}</span>
-                        <span className="text-sm font-semibold">{portionRes.data.potassiumMg} mg</span>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Sat. Fat', 'Saturés', 'المشبعة')}</span>
+                        <span className="text-sm font-semibold">
+                          {formatNutrientValue(portionRes.data.saturatedFatG, 1, lang, 'g')}
+                        </span>
                       </div>
                       <div>
-                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Phosphorus', 'Phosphore', 'الفوسفور')}</span>
-                        <span className="text-sm font-semibold">{portionRes.data.phosphorusMg} mg</span>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Sodium', 'Sodium', 'الصوديوم')}</span>
+                        <span className="text-sm font-semibold">
+                          {formatNutrientValue(portionRes.data.sodiumMg, 0, lang, 'mg')}
+                        </span>
                       </div>
                       <div>
-                        <span className="block font-sans text-[11px] text-[#78716C]">{tr('Sugar', 'Sucres', 'السكريات')}</span>
-                        <span className="text-sm font-semibold">{portionRes.data.sugarG} g</span>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Potassium', 'Potassium', 'البوتاسيوم')}</span>
+                        <span className="text-sm font-semibold">
+                          {formatNutrientValue(portionRes.data.potassiumMg, 0, lang, 'mg')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Phosphorus', 'Phosphore', 'الفوسفور')}</span>
+                        <span className="text-sm font-semibold">
+                          {formatNutrientValue(portionRes.data.phosphorusMg, 0, lang, 'mg')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Calcium', 'Calcium', 'الكالسيوم')}</span>
+                        <span className="text-sm font-semibold">
+                          {formatNutrientValue(portionRes.data.calciumMg, 0, lang, 'mg')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Iron', 'Fer', 'الحديد')}</span>
+                        <span className="text-sm font-semibold">
+                          {formatNutrientValue(portionRes.data.ironMg, 2, lang, 'mg')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Sugar', 'Sucres', 'السكريات')}</span>
+                        <span className="text-sm font-semibold">
+                          {formatNutrientValue(portionRes.data.sugarG, 1, lang, 'g')}
+                        </span>
                       </div>
                     </div>
                   )}
@@ -926,15 +985,15 @@ export function CalculatorsView({
               )}
 
               {/* Explicit Assumptions & Limitations Footer on EVERY calculator */}
-              <div className="grid grid-cols-1 gap-4 border-t border-[#E5E2DC] pt-4 text-xs leading-relaxed text-[#57534E] sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 border-t border-[var(--mz-border)] pt-4 text-xs leading-relaxed text-[var(--mz-muted)] sm:grid-cols-2">
                 <div>
-                  <h3 className="font-semibold text-[#1C1917]">
+                  <h3 className="font-semibold text-[var(--mz-ink-strong)]">
                     {lang === 'ar' ? 'الافتراضات العلمية' : lang === 'fr' ? 'Hypothèses' : 'Methodological Assumptions'}
                   </h3>
                   <p className="mt-1">{pickText(meta.assumptions, lang)}</p>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-[#1C1917]">
+                  <h3 className="font-semibold text-[var(--mz-ink-strong)]">
                     {lang === 'ar' ? 'الحدود والقيود' : lang === 'fr' ? 'Limites cliniques' : 'Clinical Limitations'}
                   </h3>
                   <p className="mt-1">{pickText(meta.limitations, lang)}</p>

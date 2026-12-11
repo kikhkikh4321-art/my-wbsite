@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { INITIAL_ARTICLES } from '../data/articlesCms';
 import { SCIENTIFIC_LIBRARY } from '../data/scientificLibrary';
@@ -15,12 +15,18 @@ import { loadCustomArticles, saveCustomArticles } from '../utils/storage';
 
 interface LibraryAndCmsViewProps {
   lang: Language;
+  initialSubMode?: 'library' | 'cms';
+  onNotify?: (tone: 'success' | 'error' | 'info', text: string) => void;
 }
 
-export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
+export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }: LibraryAndCmsViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
-  const [subMode, setSubMode] = useState<'library' | 'cms'>('library');
+  const [subMode, setSubMode] = useState<'library' | 'cms'>(initialSubMode);
+
+  useEffect(() => {
+    setSubMode(initialSubMode);
+  }, [initialSubMode]);
 
   // Scientific Library Filters
   const [libQuery, setLibQuery] = useState('');
@@ -177,6 +183,7 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
       setCustomArticles(next);
       saveCustomArticles(next);
       setSelectedArticleId(editingId);
+      onNotify?.('success', formTitle.trim());
     } else {
       const newId = `custom-${Date.now()}`;
       const created: EducationalArticle = {
@@ -197,6 +204,7 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
       setCustomArticles(next);
       saveCustomArticles(next);
       setSelectedArticleId(newId);
+      onNotify?.('success', formTitle.trim());
     }
     setEditorOpen(false);
   };
@@ -208,14 +216,15 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
     if (selectedArticleId === id) {
       setSelectedArticleId(INITIAL_ARTICLES[0].id);
     }
+    onNotify?.('info', tr('Custom article deleted.', 'Article supprimé.', 'تم حذف المقال.'));
   };
 
   return (
     <div className="space-y-8">
       {/* Header + Sub-mode Switcher */}
-      <div className="flex flex-col gap-4 border-b border-[#E5E2DC] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[var(--mz-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold text-[#1C1917]">
+          <h1 className="font-display text-3xl font-semibold text-[var(--mz-ink-strong)]">
             {subMode === 'library'
               ? lang === 'ar'
                 ? 'المكتبة العلمية الموثقة'
@@ -228,7 +237,7 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
               ? 'Gestion des Articles & Contenus Éducatifs'
               : 'Articles & Educational Content CMS'}
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
+          <p className="mt-1 text-sm text-[var(--mz-muted)]">
             {subMode === 'library'
               ? lang === 'ar'
                 ? 'مصادر دولية موثوقة (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA) مع التفريق الصريح بين الدليل العلمي والمحتوى التعليمي والرأي التحريري.'
@@ -239,14 +248,14 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
           </p>
         </div>
 
-        <div className="inline-flex self-start rounded-md border border-[#E5E2DC] bg-white p-0.5" role="tablist">
+        <div className="inline-flex self-start rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface)] p-0.5" role="tablist">
           <button
             type="button"
             role="tab"
             aria-selected={subMode === 'library'}
             onClick={() => setSubMode('library')}
             className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
-              subMode === 'library' ? 'bg-[#1B5E3F] text-white' : 'text-[#57534E] hover:text-[#1C1917]'
+              subMode === 'library' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
             }`}
           >
             {lang === 'ar' ? 'المكتبة العلمية' : lang === 'fr' ? 'Bibliothèque' : 'Scientific Library'}
@@ -257,7 +266,7 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
             aria-selected={subMode === 'cms'}
             onClick={() => setSubMode('cms')}
             className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
-              subMode === 'cms' ? 'bg-[#1B5E3F] text-white' : 'text-[#57534E] hover:text-[#1C1917]'
+              subMode === 'cms' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
             }`}
           >
             {lang === 'ar' ? 'المقالات والدروس (CMS)' : lang === 'fr' ? 'Articles & CMS' : 'Articles & CMS'}
@@ -266,26 +275,26 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
       </div>
 
       {/* Evidence Classification Legend */}
-      <section className="grid grid-cols-1 gap-4 rounded-xl border border-[#D6D2C9] bg-[#F4F2EC] p-5 md:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-accent-soft)] p-5 md:grid-cols-3">
         <div>
-          <h2 className="text-xs font-semibold text-[#1B5E3F]">{t.scientificEvidenceLabel}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#44403C]">
+          <h2 className="text-xs font-semibold text-[var(--mz-primary)]">{t.scientificEvidenceLabel}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--mz-muted)]">
             {lang === 'ar'
               ? 'إرشادات سريرية محكمة ومعايير مخبرية صادرة عن منظمات صحية وعلمية معتمدة.'
               : 'Peer-reviewed consensus guidelines, reference intake panels, and analytical food composition standards.'}
           </p>
         </div>
         <div>
-          <h2 className="text-xs font-semibold text-[#1D4ED8]">{t.educationalContentLabel}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#44403C]">
+          <h2 className="text-xs font-semibold text-[var(--mz-info-text)]">{t.educationalContentLabel}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--mz-muted)]">
             {lang === 'ar'
               ? 'دروس وتطبيقات تعليمية مبسطة للطلبة والممارسين لتفسير القيم الغذائية وطرق الطهي.'
               : 'Structured student lessons and clinical training explanations translating equations into kitchen practice.'}
           </p>
         </div>
         <div>
-          <h2 className="text-xs font-semibold text-[#78350F]">{t.editorialPerspectiveLabel}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#44403C]">
+          <h2 className="text-xs font-semibold text-[var(--mz-accent-text)]">{t.editorialPerspectiveLabel}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--mz-muted)]">
             {lang === 'ar'
               ? 'تأملات تغذوية وثقافية حول تنسيق المائدة الجزائرية دون فرض قواعد مطلقة.'
               : 'Culinary-cultural dietary commentary on structuring traditional meals; explicitly distinct from clinical trials.'}
@@ -296,9 +305,9 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
       {/* SUB-MODE 1: SCIENTIFIC LIBRARY */}
       {subMode === 'library' && (
         <div className="space-y-6">
-          <section className="grid grid-cols-1 gap-4 rounded-xl border border-[#E5E2DC] bg-white p-5 sm:grid-cols-2 lg:grid-cols-5">
+          <section className="grid grid-cols-1 gap-4 mz-card p-5 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-              <label htmlFor="lib-search" className="block text-xs font-semibold text-[#57534E]">
+              <label htmlFor="lib-search" className="block text-xs font-semibold text-[var(--mz-muted)]">
                 {tr('Search References', 'Rechercher', 'بحث في المراجع')}
               </label>
               <input
@@ -307,19 +316,19 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                 value={libQuery}
                 onChange={(e) => setLibQuery(e.target.value)}
                 placeholder="WHO, KDIGO, Sodium..."
-                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="lib-disease" className="block text-xs font-semibold text-[#57534E]">
+              <label htmlFor="lib-disease" className="block text-xs font-semibold text-[var(--mz-muted)]">
                 {tr('Disease / Condition', 'Pathologie', 'الحالة المرضية')}
               </label>
               <select
                 id="lib-disease"
                 value={diseaseFilter}
                 onChange={(e) => setDiseaseFilter(e.target.value as MedicalCondition | 'all')}
-                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
               >
                 <option value="all">{t.filterAllConditions}</option>
                 <option value="diabetes">{t.conditionDiabetes}</option>
@@ -331,14 +340,14 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
             </div>
 
             <div>
-              <label htmlFor="lib-nutrient" className="block text-xs font-semibold text-[#57534E]">
+              <label htmlFor="lib-nutrient" className="block text-xs font-semibold text-[var(--mz-muted)]">
                 {tr('Nutrient', 'Nutriment', 'العنصر الغذائي')}
               </label>
               <select
                 id="lib-nutrient"
                 value={nutrientFilter}
                 onChange={(e) => setNutrientFilter(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
               >
                 <option value="all">{tr('All Nutrients', 'Tous les nutriments', 'كل العناصر')}</option>
                 {allNutrients.map((n) => (
@@ -348,14 +357,14 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
             </div>
 
             <div>
-              <label htmlFor="lib-type" className="block text-xs font-semibold text-[#57534E]">
+              <label htmlFor="lib-type" className="block text-xs font-semibold text-[var(--mz-muted)]">
                 {tr('Research Type', 'Type de source', 'نوع البحث')}
               </label>
               <select
                 id="lib-type"
                 value={researchTypeFilter}
                 onChange={(e) => setResearchTypeFilter(e.target.value as ResearchType | 'all')}
-                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
               >
                 <option value="all">{tr('All Types', 'Tous les types', 'كل الأنواع')}</option>
                 <option value="clinical_guideline">{tr('Clinical Guideline', 'Recommandation clinique', 'إرشاد سريري')}</option>
@@ -366,14 +375,14 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
             </div>
 
             <div>
-              <label htmlFor="lib-sort" className="block text-xs font-semibold text-[#57534E]">
+              <label htmlFor="lib-sort" className="block text-xs font-semibold text-[var(--mz-muted)]">
                 {tr('Publication Date', 'Date de publication', 'تاريخ النشر')}
               </label>
               <select
                 id="lib-sort"
                 value={yearSort}
                 onChange={(e) => setYearSort(e.target.value as 'newest' | 'oldest')}
-                className="mt-1.5 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
               >
                 <option value="newest">{tr('Newest First', 'Plus récentes', 'الأحدث أولاً')}</option>
                 <option value="oldest">{tr('Oldest First', 'Plus anciennes', 'الأقدم أولاً')}</option>
@@ -383,10 +392,10 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
 
           <div className="space-y-4">
             {filteredRefs.map((ref) => (
-              <article key={ref.id} className="rounded-xl border border-[#E5E2DC] bg-white p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#78716C]">
+              <article key={ref.id} className="mz-card p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#1B5E3F]">{tierLabel(ref.evidenceTier)}</span>
+                    <span className="font-semibold text-[var(--mz-primary)]">{tierLabel(ref.evidenceTier)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{ref.organization}</span>
                     <span aria-hidden="true">·</span>
@@ -398,27 +407,27 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                     href={ref.officialUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[#1D4ED8] hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-[var(--mz-info-text)] hover:underline"
                   >
                     <span>{tr('Official Source', 'Source officielle', 'المصدر الرسمي')}</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
 
-                <h2 className="mt-2 font-display text-xl font-semibold text-[#1C1917]">{ref.title}</h2>
-                <p className="mt-1 text-xs text-[#57534E]">
+                <h2 className="mt-2 font-display text-xl font-semibold text-[var(--mz-ink-strong)]">{ref.title}</h2>
+                <p className="mt-1 text-xs text-[var(--mz-muted)]">
                   {ref.authors} · {pickText(ref.population, lang)} · {pickText(ref.clinicalTopic, lang)}
                 </p>
 
-                <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#E5E2DC] pt-4 text-sm leading-relaxed text-[#44403C] md:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[var(--mz-border)] pt-4 text-sm leading-relaxed text-[var(--mz-muted)] md:grid-cols-2">
                   <div>
-                    <h3 className="text-xs font-semibold text-[#1C1917]">
+                    <h3 className="text-xs font-semibold text-[var(--mz-ink-strong)]">
                       {tr('Summary', 'Résumé', 'الملخص')}
                     </h3>
                     <p className="mt-1">{pickText(ref.summary, lang)}</p>
                   </div>
                   <div>
-                    <h3 className="text-xs font-semibold text-[#1C1917]">
+                    <h3 className="text-xs font-semibold text-[var(--mz-ink-strong)]">
                       {tr('Scientific Relevance', 'Pertinence scientifique', 'الأهمية العلمية في المنصة')}
                     </h3>
                     <p className="mt-1">{pickText(ref.scientificRelevance, lang)}</p>
@@ -443,8 +452,8 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                     onClick={() => setCategoryFilter(cat)}
                     className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
                       categoryFilter === cat
-                        ? 'bg-[#1C1917] text-white'
-                        : 'border border-[#E5E2DC] bg-white text-[#44403C] hover:bg-[#F4F2EC]'
+                        ? 'bg-[var(--mz-btn-primary)] text-white'
+                        : 'border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-muted)] hover:bg-[var(--mz-surface-hover)]'
                     }`}
                   >
                       {cat === 'all' ? tr('All Content', 'Tous les contenus', 'كل الأنواع') : categoryLabel(cat)}
@@ -456,7 +465,7 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                 aria-label="Filter by evidence tier"
                 value={tierFilter}
                 onChange={(e) => setTierFilter(e.target.value as EvidenceTier | 'all')}
-                className="rounded-md border border-[#D6D2C9] bg-white px-3 py-1.5 text-xs font-medium"
+                className="rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-medium"
               >
                 <option value="all">{tr('All Evidence Tiers', 'Tous les niveaux', 'كل مستويات الأدلة')}</option>
                 <option value="scientific_evidence">{t.scientificEvidenceLabel}</option>
@@ -468,7 +477,7 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
             <button
               type="button"
               onClick={openNewEditor}
-              className="rounded-md bg-[#1B5E3F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#154A31]"
+              className="rounded-md bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
             >
               {tr('+ New Article / Lesson', '+ Nouvel article / cours', '+ إنشاء مقال أو درس جديد')}
             </button>
@@ -477,10 +486,10 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
           {editorOpen && (
             <form
               onSubmit={handleSaveArticle}
-              className="rounded-xl border border-[#1B5E3F]/30 bg-white p-6 space-y-4"
+              className="rounded-xl border border-[var(--mz-primary-border)] bg-[var(--mz-surface)] p-6 space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-[#E5E2DC] pb-3">
-                <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+              <div className="flex items-center justify-between border-b border-[var(--mz-border)] pb-3">
+                <h2 className="font-display text-xl font-semibold text-[var(--mz-ink-strong)]">
                   {editingId
                     ? tr('Edit Content Entry', 'Modifier le contenu', 'تعديل المحتوى')
                     : tr('Create Educational Content', 'Créer un contenu éducatif', 'إنشاء محتوى تعليمي')}
@@ -488,21 +497,21 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                 <button
                   type="button"
                   onClick={() => setEditorOpen(false)}
-                  className="text-xs font-semibold text-[#57534E] hover:underline"
+                  className="text-xs font-semibold text-[var(--mz-muted)] hover:underline"
                 >
                   {tr('Cancel', 'Annuler', 'إلغاء')}
                 </button>
               </div>
 
               {formError && (
-                <div role="alert" className="rounded border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs font-medium text-[#991B1B]">
+                <div role="alert" className="rounded border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]">
                   {formError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="cms-title" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="cms-title" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {tr('Title', 'Titre', 'العنوان')}
                   </label>
                   <input
@@ -510,11 +519,11 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                     type="text"
                     value={formTitle}
                     onChange={(e) => setFormTitle(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label htmlFor="cms-topic" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="cms-topic" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {tr('Topic', 'Thème', 'الموضوع')}
                   </label>
                   <input
@@ -523,18 +532,18 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                     value={formTopic}
                     onChange={(e) => setFormTopic(e.target.value)}
                     placeholder={tr('e.g., Hypertension Dietary Pattern', 'ex. Régime et hypertension', 'مثال: التغذية وضغط الدم')}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label htmlFor="cms-cat" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="cms-cat" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {tr('Content Type', 'Type de contenu', 'نوع المحتوى')}
                   </label>
                   <select
                     id="cms-cat"
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value as ArticleCategory)}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                   >
                     <option value="scientific_article">{categoryLabel('scientific_article')}</option>
                     <option value="beginner_guide">{categoryLabel('beginner_guide')}</option>
@@ -543,14 +552,14 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="cms-tier" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="cms-tier" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {tr('Classification', 'Classification', 'التصنيف العلمي')}
                   </label>
                   <select
                     id="cms-tier"
                     value={formTier}
                     onChange={(e) => setFormTier(e.target.value as EvidenceTier)}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                   >
                     <option value="scientific_evidence">{t.scientificEvidenceLabel}</option>
                     <option value="educational_content">{t.educationalContentLabel}</option>
@@ -558,7 +567,7 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="cms-author" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="cms-author" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {tr('Author', 'Auteur', 'المؤلف')}
                   </label>
                   <input
@@ -567,18 +576,18 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                     value={formAuthor}
                     onChange={(e) => setFormAuthor(e.target.value)}
                     placeholder={tr('Dr. / Nutrition Student / Author', 'Dr / Étudiant / Auteur', 'أخصائي تغذية / طالب / باحث')}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label htmlFor="cms-status" className="block text-xs font-semibold text-[#57534E]">
+                  <label htmlFor="cms-status" className="block text-xs font-semibold text-[var(--mz-muted)]">
                     {tr('Status', 'Statut', 'الحالة')}
                   </label>
                   <select
                     id="cms-status"
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value as 'published' | 'draft')}
-                    className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                   >
                     <option value="published">{tr('Published', 'Publié', 'منشور')}</option>
                     <option value="draft">{tr('Draft', 'Brouillon', 'مسودة')}</option>
@@ -587,7 +596,7 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
               </div>
 
               <div>
-                <label htmlFor="cms-summary" className="block text-xs font-semibold text-[#57534E]">
+                <label htmlFor="cms-summary" className="block text-xs font-semibold text-[var(--mz-muted)]">
                   {tr('Executive Summary', 'Résumé', 'الملخص التنفيذي')}
                 </label>
                 <input
@@ -595,12 +604,12 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                   type="text"
                   value={formSummary}
                   onChange={(e) => setFormSummary(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label htmlFor="cms-body" className="block text-xs font-semibold text-[#57534E]">
+                <label htmlFor="cms-body" className="block text-xs font-semibold text-[var(--mz-muted)]">
                   {tr('Full Text', 'Texte complet', 'النص الكامل')}
                 </label>
                 <textarea
@@ -608,14 +617,14 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                   rows={5}
                   value={formBody}
                   onChange={(e) => setFormBody(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#D6D2C9] bg-[#F9F8F5] px-3 py-2 text-sm leading-relaxed"
+                  className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm leading-relaxed"
                 />
               </div>
 
               <div className="flex justify-end gap-2">
                 <button
                   type="submit"
-                  className="rounded-md bg-[#1B5E3F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#154A31]"
+                  className="rounded-md bg-[var(--mz-btn-primary)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
                 >
                   {tr('Save Content Entry', 'Enregistrer', 'حفظ المحتوى')}
                 </button>
@@ -635,25 +644,25 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                     onClick={() => setSelectedArticleId(art.id)}
                     className={`w-full rounded-xl border p-4 text-left transition-colors ${
                       active
-                        ? 'border-[#1B5E3F] bg-[#F0FDF4]/60'
-                        : 'border-[#E5E2DC] bg-white hover:border-[#C9C3B8]'
+                        ? 'border-[var(--mz-primary)] bg-[var(--mz-surface-subtle)]/70'
+                        : 'border-[var(--mz-border)] bg-[var(--mz-surface)] hover:border-[var(--mz-primary-border)]'
                     }`}
                   >
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#78716C]">
-                      <span className="font-semibold text-[#1B5E3F]">{categoryLabel(art.category)}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--mz-subtle)]">
+                      <span className="font-semibold text-[var(--mz-primary)]">{categoryLabel(art.category)}</span>
                       <span aria-hidden="true">·</span>
                       <span>{tierLabel(art.evidenceTier)}</span>
                       {art.status === 'draft' && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-[#9A3412]">{tr('Draft', 'Brouillon', 'مسودة')}</span>
+                          <span className="font-semibold text-[var(--mz-mod-text)]">{tr('Draft', 'Brouillon', 'مسودة')}</span>
                         </>
                       )}
                     </div>
-                    <h3 className="mt-1.5 font-display text-lg font-semibold text-[#1C1917]">
+                    <h3 className="mt-1.5 font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
                       {pickText(art.title, lang)}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#57534E]">
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--mz-muted)]">
                       {pickText(art.summary, lang)}
                     </p>
                   </button>
@@ -661,11 +670,11 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
               })}
             </div>
 
-            <article className="rounded-xl border border-[#E5E2DC] bg-white p-6 lg:col-span-7 lg:p-8">
+            <article className="mz-card p-6 lg:col-span-7 lg:p-8">
               {activeArticle ? (
                 <div className="mx-auto max-w-[68ch] space-y-5">
-                  <div className="border-b border-[#E5E2DC] pb-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#78716C]">
+                  <div className="border-b border-[var(--mz-border)] pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
                       <span>
                         {categoryLabel(activeArticle.category)} · {tierLabel(activeArticle.evidenceTier)} ·{' '}
                         {activeArticle.publishedDate} · {activeArticle.readTimeMin} {tr('min read', 'min de lecture', 'دقائق للقراءة')}
@@ -676,14 +685,14 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                             <button
                               type="button"
                               onClick={() => openEditArticle(activeArticle)}
-                              className="font-semibold text-[#1D4ED8] hover:underline"
+                              className="font-semibold text-[var(--mz-info-text)] hover:underline"
                             >
                               {tr('Edit', 'Modifier', 'تعديل')}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteCustomArticle(activeArticle.id)}
-                              className="font-semibold text-[#991B1B] hover:underline"
+                              className="font-semibold text-[var(--mz-high-text)] hover:underline"
                             >
                               {tr('Delete', 'Supprimer', 'حذف')}
                             </button>
@@ -691,23 +700,23 @@ export function LibraryAndCmsView({ lang }: LibraryAndCmsViewProps) {
                         )}
                       </div>
                     </div>
-                    <h2 className="mt-2 font-display text-2xl font-semibold leading-snug text-[#1C1917] sm:text-3xl">
+                    <h2 className="mt-2 font-display text-2xl font-semibold leading-snug text-[var(--mz-ink-strong)] sm:text-3xl">
                       {pickText(activeArticle.title, lang)}
                     </h2>
-                    <p className="mt-1.5 text-xs text-[#57534E]">
+                    <p className="mt-1.5 text-xs text-[var(--mz-muted)]">
                       {activeArticle.author} · {pickText(activeArticle.topic, lang)}
                     </p>
                   </div>
 
-                  <p className="text-base font-medium leading-relaxed text-[#44403C]">
+                  <p className="text-base font-medium leading-relaxed text-[var(--mz-muted)]">
                     {pickText(activeArticle.summary, lang)}
                   </p>
-                  <div className="whitespace-pre-line text-[15px] leading-[1.8] text-[#1C1917]">
+                  <div className="whitespace-pre-line text-[15px] leading-[1.8] text-[var(--mz-ink-strong)]">
                     {pickText(activeArticle.body, lang)}
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-[#57534E]">
+                <p className="text-sm text-[var(--mz-muted)]">
                   {tr('Select an article to read.', 'Sélectionnez un article à lire.', 'اختر مقالاً لقراءته.')}
                 </p>
               )}
