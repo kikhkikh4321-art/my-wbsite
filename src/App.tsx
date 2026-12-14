@@ -684,10 +684,22 @@ export default function App() {
           data-testid="experience-context-bar"
           className="no-print mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-[var(--mz-border)] pb-3 text-xs text-[var(--mz-muted)]"
         >
-          <p className="min-w-0">
-            <span>{pickText(ONBOARDING_COPY.switcherPrefix, lang)}:</span>{' '}
-            <span className="font-semibold text-[var(--mz-ink-strong)]">{activeExperienceLabel}</span>
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+            <p className="min-w-0">
+              <span>{pickText(ONBOARDING_COPY.switcherPrefix, lang)}:</span>{' '}
+              <span className="font-semibold text-[var(--mz-ink-strong)]">{activeExperienceLabel}</span>
+            </p>
+            <span
+              data-testid="readonly-server-notice"
+              className="rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--mz-muted)]"
+            >
+              {lang === 'ar'
+                ? 'نسخة للقراءة فقط · لا يُحفظ أي شيء على الخادم'
+                : lang === 'fr'
+                ? 'Édition lecture seule · Rien n’est enregistré sur le serveur'
+                : 'Read-only edition · Nothing is saved on the server'}
+            </span>
+          </div>
           <button
             type="button"
             data-testid="open-experience-switcher"

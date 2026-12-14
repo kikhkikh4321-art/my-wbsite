@@ -482,9 +482,9 @@ export function MealDiaryView({
             <Lock className="h-4 w-4 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
             <span>
               {tr(
-                'Currently saved on this browser only. Sign in to save and sync your meal diary on the server.',
-                'Enregistré localement sur ce navigateur. Connectez-vous pour synchroniser votre journal.',
-                'يُحفظ مؤقتاً على هذا المتصفح فقط. سجّل الدخول لحفظ مفكرتك ومزامنتها على الخادم.'
+                'Browser-only storage: nothing you enter here is saved on the server in this read-only edition.',
+                'Stockage local uniquement : rien de ce que vous saisissez n’est enregistré sur le serveur dans cette version en lecture seule.',
+                'حفظ محلي في المتصفح فقط: لا يتم حفظ أي بيانات تدخلها هنا على الخادم في هذه النسخة المخصصة للقراءة فقط.'
               )}
             </span>
           </div>
@@ -495,15 +495,6 @@ export function MealDiaryView({
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               {tr('Saved', 'Enregistré', 'محفوظ')}
             </span>
-          )}
-          {!authUser && (
-            <button
-              type="button"
-              onClick={() => onNavigate('login', { authMode: 'login' })}
-              className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
-            >
-              {tr('Member Sign In', 'Connexion', 'تسجيل الدخول')}
-            </button>
           )}
         </div>
       </div>

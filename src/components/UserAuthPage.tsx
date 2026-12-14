@@ -1,11 +1,7 @@
-import { useEffect, useState } from 'react';
-import { KeyRound, LogOut, UserCheck, UserPlus } from 'lucide-react';
+import { useState } from 'react';
+import { Info, KeyRound, LogOut, UserCheck } from 'lucide-react';
 import type { AuthStatusInfo, AuthUser, Language } from '../types/nutrition';
-import {
-  ApiError,
-  loginWithEmail,
-  registerStandardUser,
-} from '../utils/api';
+import { ApiError, loginWithEmail } from '../utils/api';
 
 interface UserAuthPageProps {
   lang: Language;
@@ -18,40 +14,20 @@ interface UserAuthPageProps {
   onContinueExploring: () => void;
 }
 
-type AuthPanelMode = 'login' | 'signup';
-
 export function UserAuthPage({
   lang,
-  initialMode = 'login',
   authStatus,
   authLoading,
-  onModeChange,
   onAuthenticated,
   onSignOut,
   onContinueExploring,
 }: UserAuthPageProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
-  const [mode, setMode] = useState<AuthPanelMode>(initialMode);
   const [email, setEmail] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    setMode(initialMode);
-    setErrorMsg(null);
-  }, [initialMode]);
-
-  const switchMode = (next: AuthPanelMode) => {
-    setMode(next);
-    setErrorMsg(null);
-    setInfoMsg(null);
-    onModeChange(next);
-  };
 
   if (authLoading) {
     return (
@@ -95,9 +71,9 @@ export function UserAuthPage({
                 'أنت مسجل الدخول حالياً بصلاحيات المشرف.'
               )
             : tr(
-                'Your member account provides full read-only access to the Algerian food encyclopedia, food composition tables, daily meal diary, and clinical calculators.',
-                'Votre compte membre donne accès à l’encyclopédie algérienne, aux tables alimentaires, au journal de repas et aux calculateurs cliniques.',
-                'يمنحك حساب العضو وصولاً كاملاً إلى موسوعة الأطباق الجزائرية، وجداول التركيب الغذائي، ومفكرة الوجبات، والحاسبات السريرية.'
+                'Your account provides read-only access to the Algerian food encyclopedia, food composition tables, daily meal diary, and clinical calculators.',
+                'Votre compte donne accès à l’encyclopédie algérienne, aux tables alimentaires, au journal de repas et aux calculateurs cliniques.',
+                'يمنحك الحساب وصولاً إلى موسوعة الأطباق الجزائرية، وجداول التركيب الغذائي، ومفكرة الوجبات، والحاسبات السريرية.'
               )}
         </p>
 
@@ -125,36 +101,10 @@ export function UserAuthPage({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    setInfoMsg(null);
     setSubmitting(true);
     try {
-      if (mode === 'login') {
-        const res = await loginWithEmail(email, password);
-        onAuthenticated(res.token, res.user);
-      } else {
-        if (password !== confirmPassword) {
-          setErrorMsg(
-            tr(
-              'Passwords do not match.',
-              'Les mots de passe ne correspondent pas.',
-              'كلمتا المرور غير متطابقتين.'
-            )
-          );
-          setSubmitting(false);
-          return;
-        }
-        await registerStandardUser(email, displayName, password);
-        setPassword('');
-        setConfirmPassword('');
-        setInfoMsg(
-          tr(
-            'Registration complete. You can now sign in with your email and password.',
-            'Inscription enregistrée. Vous pouvez maintenant vous connecter avec votre e-mail et mot de passe.',
-            'تم إنشاء الحساب بنجاح. يمكنك الآن تسجيل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.'
-          )
-        );
-        setMode('login');
-      }
+      const res = await loginWithEmail(email, password);
+      onAuthenticated(res.token, res.user);
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
@@ -179,82 +129,35 @@ export function UserAuthPage({
     >
       <div className="border-b border-[var(--mz-border)] pb-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
-          {tr('Member Access', 'Espace Membre', 'حساب المستخدم')}
+          {tr('Read-Only Edition', 'Édition Lecture Seule', 'نسخة للقراءة فقط')}
         </p>
         <h1 className="mt-0.5 font-display text-2xl font-semibold text-[var(--mz-ink-strong)]">
-          {mode === 'login'
-            ? tr('Sign In to MIZANUTRA', 'Connexion à MIZANUTRA', 'تسجيل الدخول إلى MIZANUTRA')
-            : tr('Create a Member Account', 'Créer un Compte Membre', 'إنشاء حساب عضو جديد')}
+          {tr('Sign In to MIZANUTRA', 'Connexion à MIZANUTRA', 'تسجيل الدخول إلى MIZANUTRA')}
         </h1>
         <p className="mt-1 text-xs leading-relaxed text-[var(--mz-muted)]">
           {tr(
-            'Access the Algerian Food Encyclopedia, raw vs. cooked composition tables, meal diary, and clinical calculators.',
-            'Accédez à l’Encyclopédie alimentaire algérienne, aux tables cru/cuit, au journal de repas et aux calculateurs cliniques.',
-            'تصفح موسوعة الأطباق الجزائرية، وجداول التركيب الغذائي، ومفكرة الوجبات، والحاسبات السريرية.'
+            'Explore the Algerian Food Encyclopedia, raw vs. cooked composition tables, meal diary, and clinical calculators without creating an account.',
+            'Consultez l’Encyclopédie alimentaire algérienne, les tables cru/cuit, le journal de repas et les calculateurs cliniques sans créer de compte.',
+            'تصفح موسوعة الأطباق الجزائرية، وجداول التركيب الغذائي، ومفكرة الوجبات، والحاسبات السريرية دون الحاجة لإنشاء حساب.'
           )}
         </p>
       </div>
 
       <div
-        role="tablist"
-        aria-label={tr('Account action', 'Action de compte', 'خيار الحساب')}
-        className="inline-flex flex-wrap rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-1 text-xs font-semibold"
+        role="note"
+        className="flex items-start gap-2.5 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5 text-xs leading-relaxed text-[var(--mz-muted)]"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'login'}
-          onClick={() => switchMode('login')}
-          className={`cursor-pointer rounded-lg px-4 py-1.5 ${
-            mode === 'login'
-              ? 'bg-[var(--mz-btn-primary)] text-white'
-              : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
-          }`}
-        >
-          {tr('Sign In', 'Connexion', 'تسجيل الدخول')}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'signup'}
-          onClick={() => switchMode('signup')}
-          className={`cursor-pointer rounded-lg px-4 py-1.5 ${
-            mode === 'signup'
-              ? 'bg-[var(--mz-btn-primary)] text-white'
-              : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
-          }`}
-        >
-          {tr('Sign Up', 'Créer un compte', 'إنشاء حساب')}
-        </button>
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
+        <span>
+          {tr(
+            'Public sign-up is currently disabled in this read-only version, and nothing you enter is saved on the server.',
+            'L’inscription publique est désactivée dans cette version en lecture seule, et aucune donnée saisie n’est enregistrée sur le serveur.',
+            'التسجيل العام معطّل حالياً في هذه النسخة المخصصة للقراءة فقط، ولا يتم حفظ أي بيانات تدخلها على الخادم.'
+          )}
+        </span>
       </div>
 
-      {infoMsg && (
-        <div
-          role="status"
-          className="rounded-xl border border-[var(--mz-good-border)] bg-[var(--mz-good-bg)] p-3 text-xs font-medium text-[var(--mz-primary)]"
-        >
-          {infoMsg}
-        </div>
-      )}
-
       <form onSubmit={handleSubmit} className="space-y-4">
-        {mode === 'signup' && (
-          <div>
-            <label htmlFor="member-name" className="block text-xs font-semibold text-[var(--mz-muted)]">
-              {tr('Display Name*', 'Nom complet*', 'الاسم الكامل*')}
-            </label>
-            <input
-              id="member-name"
-              type="text"
-              required
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder={tr('e.g. Amina Benali', 'ex. Amina Benali', 'مثال: أمينة بن علي')}
-              className="mt-1 w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2.5 text-sm text-[var(--mz-ink-strong)]"
-            />
-          </div>
-        )}
-
         <div>
           <label htmlFor="member-email" className="block text-xs font-semibold text-[var(--mz-muted)]">
             {tr('Email Address*', 'Adresse E-mail*', 'البريد الإلكتروني*')}
@@ -279,34 +182,12 @@ export function UserAuthPage({
             id="member-password"
             type="password"
             required
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={
-              mode !== 'login'
-                ? tr('Minimum 10 characters (letters + numbers)', 'Minimum 10 caractères (lettres + chiffres)', '10 أحرف على الأقل (حروف وأرقام)')
-                : ''
-            }
             className="mt-1 w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2.5 text-sm text-[var(--mz-ink-strong)]"
           />
         </div>
-
-        {mode === 'signup' && (
-          <div>
-            <label htmlFor="member-password-confirm" className="block text-xs font-semibold text-[var(--mz-muted)]">
-              {tr('Confirm Password*', 'Confirmer le mot de passe*', 'تأكيد كلمة المرور*')}
-            </label>
-            <input
-              id="member-password-confirm"
-              type="password"
-              required
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2.5 text-sm text-[var(--mz-ink-strong)]"
-            />
-          </div>
-        )}
 
         {errorMsg && (
           <div
@@ -331,17 +212,8 @@ export function UserAuthPage({
             disabled={submitting}
             className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--mz-btn-primary)] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:opacity-50"
           >
-            {mode === 'signup' ? (
-              <>
-                <UserPlus className="h-4 w-4" aria-hidden="true" />
-                <span>{tr('Create Account', 'Créer le Compte', 'إنشاء حساب')}</span>
-              </>
-            ) : (
-              <>
-                <KeyRound className="h-4 w-4" aria-hidden="true" />
-                <span>{tr('Sign In', 'Se Connecter', 'تسجيل الدخول')}</span>
-              </>
-            )}
+            <KeyRound className="h-4 w-4" aria-hidden="true" />
+            <span>{tr('Sign In', 'Se Connecter', 'تسجيل الدخول')}</span>
           </button>
         </div>
       </form>

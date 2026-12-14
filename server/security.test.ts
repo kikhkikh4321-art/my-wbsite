@@ -131,10 +131,10 @@ test('Unauthenticated requests to all /api/admin/* endpoints return 401 and perf
   }
 });
 
-test('Registration uses generic response (zero enumeration), enforces user role, enables immediate login, and disables email verification/reset', async () => {
+test('Public registration is disabled (410) and existing standard member role is blocked from /api/admin/* (403)', async () => {
   const srv = await startTestServer();
   try {
-    // 1. Register with client-supplied role: 'admin'
+    // 1. Public registration returns 410 FEATURE_DISABLED and creates no user
     const reg1 = await reqJson(srv.baseUrl, '/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({
@@ -144,22 +144,24 @@ test('Registration uses generic response (zero enumeration), enforces user role,
         role: 'admin',
       }),
     });
-    assert.equal(reg1.status, 202);
-    assert.equal((reg1.body as { token?: string }).token, undefined, 'Register must not leak token');
+    assert.equal(reg1.status, 410);
+    assert.equal((reg1.body as { code?: string }).code, 'FEATURE_DISABLED');
+    assert.equal(srv.store.findUserByEmail('student@mizanutra.test'), undefined);
 
-    // 2. Duplicate registration returns IDENTICAL 202 payload (zero email enumeration)
-    const reg2 = await reqJson(srv.baseUrl, '/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({
+    // 2. Existing standard user in SQLite signs in with role 'user' and gets 403 on /api/admin/*
+    const memberHash = await hashPassword('StudentPassword!2026');
+    await srv.store.mutate((draft) => {
+      draft.users.push({
+        id: 'usr-existing-1',
         email: 'student@mizanutra.test',
-        displayName: 'Probing Attacker',
-        password: 'DifferentPassword!2026',
-      }),
+        displayName: 'Nutrition Student',
+        role: 'user',
+        passwordHash: memberHash,
+        createdAt: new Date().toISOString(),
+        emailVerified: true,
+      });
     });
-    assert.equal(reg2.status, 202);
-    assert.deepEqual(reg2.body, reg1.body, 'Duplicate registration must not reveal account existence');
 
-    // 3. Sign in succeeds immediately with least-privilege user role & blocks all /api/admin/* endpoints with 403
     const loginRes = await reqJson(srv.baseUrl, '/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({
@@ -168,15 +170,13 @@ test('Registration uses generic response (zero enumeration), enforces user role,
       }),
     });
     assert.equal(loginRes.status, 200);
-    const loginData = loginRes.body as { token: string; user: { role: string; emailVerified?: boolean } };
-    assert.equal(loginData.user.role, 'user', 'Server must ignore client-supplied role and force user');
-    assert.equal(loginData.user.emailVerified, true);
+    const loginData = loginRes.body as { token: string; user: { role: string } };
+    assert.equal(loginData.user.role, 'user');
 
-    const userToken = loginData.token;
-    const forbidden = await reqJson(srv.baseUrl, '/api/admin/state', {}, userToken);
+    const forbidden = await reqJson(srv.baseUrl, '/api/admin/state', {}, loginData.token);
     assert.equal(forbidden.status, 403);
 
-    // 4. Disabled verification / SMTP password-reset routes return 410 FEATURE_DISABLED
+    // 3. Disabled verification / SMTP password-reset routes return 410 FEATURE_DISABLED
     for (const disabledRoute of [
       '/api/auth/verify-email',
       '/api/auth/resend-verification',

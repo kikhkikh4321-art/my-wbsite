@@ -593,22 +593,20 @@ export function TopBarAndRibbon({
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleGo('login', { authMode: 'login' })}
-            className={`hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:inline-flex ${
-              activeTab === 'login'
-                ? 'border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]'
-                : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)] hover:border-[var(--mz-border-strong)] hover:bg-[var(--mz-surface-subtle)]'
-            }`}
-          >
-            <User className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-            <span>
-              {authUser
-                ? authUser.displayName.split(' ')[0]
-                : tr('Sign In', 'Connexion', 'دخول')}
-            </span>
-          </button>
+          {authUser && (
+            <button
+              type="button"
+              onClick={() => handleGo('login', { authMode: 'login' })}
+              className={`hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:inline-flex ${
+                activeTab === 'login'
+                  ? 'border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]'
+                  : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)] hover:border-[var(--mz-border-strong)] hover:bg-[var(--mz-surface-subtle)]'
+              }`}
+            >
+              <User className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+              <span>{authUser.displayName.split(' ')[0]}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -679,13 +677,15 @@ export function TopBarAndRibbon({
                 active: activeTab === 'library_cms',
                 fn: () => handleGo('library_cms', { librarySubMode: 'library' }),
               },
-              {
-                label: authUser
-                  ? `${authUser.displayName} (${tr('Account', 'Compte', 'الحساب')})`
-                  : tr('Member Sign In / Sign Up', 'Connexion / Inscription', 'دخول / إنشاء حساب'),
-                active: activeTab === 'login',
-                fn: () => handleGo('login', { authMode: 'login' }),
-              },
+              ...(authUser
+                ? [
+                    {
+                      label: `${authUser.displayName} (${tr('Account', 'Compte', 'الحساب')})`,
+                      active: activeTab === 'login',
+                      fn: () => handleGo('login', { authMode: 'login' }),
+                    },
+                  ]
+                : []),
               { label: t.navAbout, active: activeTab === 'about', fn: () => handleGo('about') },
             ].map((item) => (
               <button

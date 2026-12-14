@@ -57,6 +57,13 @@ export function SiteFooter({
             <p className="text-[11px] leading-relaxed text-[var(--mz-subtle)]">
               {t.nonExhaustiveNotice}
             </p>
+            <p className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-[11px] font-medium leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'Read-only edition: public sign-up is disabled and nothing you enter is saved on the server.',
+                'Édition en lecture seule : l’inscription est désactivée et rien n’est enregistré sur le serveur.',
+                'نسخة للقراءة فقط: التسجيل العام معطّل ولا يتم حفظ أي بيانات تدخلها على الخادم.'
+              )}
+            </p>
           </div>
 
           {/* Navigation Links */}
@@ -163,15 +170,6 @@ export function SiteFooter({
                   className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
                 >
                   <span>{tr('Articles & Student Lessons', 'Articles & Cours', 'المقالات والدروس')}</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('login', { authMode: 'login' })}
-                  className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
-                >
-                  <span>{tr('Member Sign In / Sign Up', 'Connexion / Inscription', 'تسجيل الدخول / إنشاء حساب')}</span>
                 </button>
               </li>
               <li>

@@ -210,9 +210,9 @@ export function PrivacyTermsView({
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
                     <span>
                       {tr(
-                        'With a Member account: email address (scrypt-hashed password, no plaintext storage) and explicitly saved Daily Meal Diary logs are stored in the server database so you can retrieve them across sessions. Zero advertising trackers, analytics cookies, or third-party data sales exist.',
-                        'Avec un compte Membre : votre adresse e-mail (mot de passe chiffré par scrypt) et vos journaux alimentaires explicitement enregistrés sont conservés sur la base serveur pour votre continuité. Aucun traceur publicitaire ni vente de données.',
-                        'عند إنشاء حساب عضو: يُحفظ البريد الإلكتروني (مع تشفير كلمة المرور بخوارزمية scrypt) وسجلات المفكرة المحفوظة طوعاً على قاعدة بيانات المنصة فقط، دون أي تتبع إعلاني أو مشاركة مع أطراف ثالثة.'
+                        'Read-only public release: public sign-up is disabled and nothing you enter or log as a visitor is saved on MIZANUTRA servers. Zero advertising trackers, analytics cookies, or third-party data sales exist.',
+                        'Version publique en lecture seule : l’inscription publique est désactivée et aucune donnée saisie par les visiteurs n’est enregistrée sur les serveurs MIZANUTRA. Aucun traceur publicitaire ni vente de données.',
+                        'نسخة عامة للقراءة فقط: التسجيل العام معطّل ولا يتم حفظ أي بيانات يدخلها الزوار على خوادم ميزانوترا، دون أي تتبع إعلاني أو مشاركة مع أطراف ثالثة.'
                       )}
                     </span>
                   </li>

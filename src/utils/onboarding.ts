@@ -320,9 +320,9 @@ export const ONBOARDING_COPY = {
     ar: 'زائر',
   },
   reassuranceNote: {
-    en: 'Remembered locally on this device · Change anytime without losing saved data · Educational use only, not medical diagnosis.',
-    fr: 'Mémorisé localement sur cet appareil · Modifiable à tout moment sans perte de données · Contenu éducatif uniquement.',
-    ar: 'يُحفظ اختيارك محلياً على هذا الجهاز · يمكن تغييره في أي وقت دون فقدان البيانات · محتوى تعليمي وليس تشخيصاً طبياً.',
+    en: 'Read-only edition: nothing you enter is saved on the server (browser-local only on this device) · Educational use only, not medical diagnosis.',
+    fr: 'Édition lecture seule : rien n’est enregistré sur le serveur (mémorisé uniquement dans votre navigateur) · Contenu éducatif uniquement.',
+    ar: 'نسخة للقراءة فقط: لا يُحفظ أي شيء تدخله على الخادم (يُحفظ في متصفحك فقط) · محتوى تعليمي وليس تشخيصاً طبياً.',
   },
   returnButton: {
     en: 'Back to platform',

@@ -374,68 +374,12 @@ export function createApiApp(options: ApiAppOptions = {}): {
     });
   });
 
-  // Self-registration: strictly generic response (zero user enumeration) & async scrypt hashing
-  app.post('/api/auth/register', async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const ip = getClientIp(req);
-      if (!auth.checkRateLimit(`register-ip:${ip}`, 15)) {
-        res.status(429).json({ error: 'Too many registration attempts. Please try again later.' });
-        return;
-      }
-
-      const parsed = RegisterBodySchema.safeParse(req.body);
-      if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid registration fields.' });
-        return;
-      }
-
-      const email = validateEmail(parsed.data.email);
-      const displayName = (parsed.data.displayName ?? '').trim().slice(0, 80) || 'Platform Member';
-      const password = parsed.data.password;
-
-      if (!email) {
-        res.status(400).json({ error: 'Valid email address is required.' });
-        return;
-      }
-      const pwErr = validatePasswordStrength(password);
-      if (pwErr) {
-        res.status(400).json({ error: pwErr });
-        return;
-      }
-
-      const genericResponse = {
-        ok: true,
-        requiresVerification: false,
-        message: 'Registration request processed. If eligible, your account is ready — you may sign in.',
-      };
-
-      const existing = store.findUserByEmail(email);
-      if (existing) {
-        res.status(202).json(genericResponse);
-        return;
-      }
-
-      const userId = `usr-${crypto.randomUUID()}`;
-      const createdAt = new Date().toISOString();
-      const passwordHash = await hashPassword(password);
-
-      // Always force least-privilege role: 'user'
-      await store.mutate((draft) => {
-        draft.users.push({
-          id: userId,
-          email,
-          displayName,
-          role: 'user',
-          passwordHash,
-          createdAt,
-          emailVerified: true,
-        });
-      });
-
-      res.status(202).json(genericResponse);
-    } catch (err) {
-      next(err);
-    }
+  // Public self-registration is hidden/disabled in read-only edition
+  app.post('/api/auth/register', (_req: Request, res: Response) => {
+    res.status(410).json({
+      error: 'Public sign-up is disabled in this read-only edition.',
+      code: 'FEATURE_DISABLED',
+    });
   });
 
   // Email verification & SMTP password reset are intentionally disabled
