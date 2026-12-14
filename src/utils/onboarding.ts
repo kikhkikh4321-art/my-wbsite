@@ -392,6 +392,15 @@ export function shouldShowOnboardingOnLoad(
   const params = new URLSearchParams(search);
   if (params.get('autostart') === '1') return false;
   const route = parseRouteFromPathname(pathname);
-  if (route.tab === 'not_found') return false;
+  if (
+    route.tab === 'not_found' ||
+    route.tab === 'admin' ||
+    route.tab === 'login' ||
+    route.tab === 'privacy' ||
+    Boolean(route.dishId) ||
+    Boolean(route.foodId)
+  ) {
+    return false;
+  }
   return true;
 }

@@ -14,7 +14,14 @@ import {
   calculateFoodPortion,
 } from './calculators';
 import { calculateRecipeNutrition, buildRecipeCsvReport } from './recipeMath';
-import { formatNutrientValue, getClinicalMineralTier, normalizeFoodTerm } from './formatters';
+import {
+  calculateDishGlycemicLoad,
+  calculateWhoSodiumPercentPerServing,
+  formatNutrientValue,
+  getClinicalMineralTier,
+  getClinicalMineralTierForServing,
+  normalizeFoodTerm,
+} from './formatters';
 import {
   buildUnifiedDishes,
   buildUnifiedFoods,
@@ -24,6 +31,7 @@ import {
   exportEncyclopediaCsv,
   parseEncyclopediaCsv,
 } from './encyclopediaEngine';
+import { validateAllNutritionData } from './dataValidation';
 import { ALGERIAN_DISHES } from '../data/algerianDishes';
 import { ALGERIAN_ENCYCLOPEDIA_DISHES } from '../data/algerianEncyclopediaDishes';
 import { ALGERIAN_ENCYCLOPEDIA_FOODS } from '../data/algerianEncyclopediaFoods';
@@ -31,22 +39,38 @@ import { FOOD_COMPOSITION_DB } from '../data/foodComposition';
 import { SCIENTIFIC_LIBRARY } from '../data/scientificLibrary';
 import { FoodItem } from '../types/nutrition';
 
-test('BMI calculator validates inputs and computes WHO classification', () => {
+test('BMI, BMR, TDEE, and Calorie Target enforce adult 18+ restriction, reference math, and sex-specific floors', () => {
   const invalid = calculateBMI(-10, 175);
   assert.equal(invalid.ok, false);
 
-  const valid = calculateBMI(70, 175);
+  const pediatricBmi = calculateBMI(55, 165, 15);
+  assert.equal(pediatricBmi.ok, false);
+  if (!pediatricBmi.ok) {
+    assert.match(pediatricBmi.error.en, /WHO BMI-for-age/i);
+  }
+
+  const valid = calculateBMI(70, 175, 25);
   assert.equal(valid.ok, true);
   if (valid.ok) {
     assert.equal(valid.data.bmi, 22.9);
   }
-});
 
-test('BMR, TDEE, and Calorie Target calculators compute Mifflin-St Jeor accurately', () => {
-  const bmr = calculateBMR(70, 175, 30, 'male');
-  assert.equal(bmr.ok, true);
-  if (bmr.ok) {
-    assert.equal(bmr.data.mifflinKcal, 1649);
+  const pediatricBmr = calculateBMR(55, 165, 16, 'female');
+  assert.equal(pediatricBmr.ok, false);
+
+  // Reference check: male 70kg, 175cm, 30y -> Mifflin = 700 + 1093.75 - 150 + 5 = 1648.75 -> 1649
+  const bmrMale = calculateBMR(70, 175, 30, 'male');
+  assert.equal(bmrMale.ok, true);
+  if (bmrMale.ok) {
+    assert.equal(bmrMale.data.mifflinKcal, 1649);
+    assert.equal(bmrMale.data.harrisBenedictKcal, 1696);
+  }
+
+  // Reference check: female 60kg, 165cm, 30y -> Mifflin = 600 + 1031.25 - 150 - 161 = 1320.25 -> 1320
+  const bmrFemale = calculateBMR(60, 165, 30, 'female');
+  assert.equal(bmrFemale.ok, true);
+  if (bmrFemale.ok) {
+    assert.equal(bmrFemale.data.mifflinKcal, 1320);
   }
 
   const tdee = calculateTDEE(70, 175, 30, 'male', 'moderate');
@@ -55,17 +79,45 @@ test('BMR, TDEE, and Calorie Target calculators compute Mifflin-St Jeor accurate
     assert.equal(tdee.data.tdeeKcal, Math.round(1649 * 1.55));
   }
 
-  const target = calculateCalorieTarget(2556, 'loss_moderate');
+  const target = calculateCalorieTarget(2556, 'loss_moderate', 'male');
   assert.equal(target.ok, true);
   if (target.ok) {
     assert.equal(target.data.targetKcal, 2056);
+    assert.equal(target.data.floorApplied, false);
+  }
+
+  // Sex-specific safe minimum floors: 1500 male, 1200 female
+  const maleFloored = calculateCalorieTarget(1800, 'loss_moderate', 'male');
+  assert.equal(maleFloored.ok, true);
+  if (maleFloored.ok) {
+    assert.equal(maleFloored.data.targetKcal, 1500);
+    assert.equal(maleFloored.data.floorApplied, true);
+    assert.ok(maleFloored.data.floorNotice);
+  }
+
+  const femaleFloored = calculateCalorieTarget(1550, 'loss_moderate', 'female');
+  assert.equal(femaleFloored.ok, true);
+  if (femaleFloored.ok) {
+    assert.equal(femaleFloored.data.targetKcal, 1200);
+    assert.equal(femaleFloored.data.floorApplied, true);
+    assert.ok(femaleFloored.data.floorNotice);
   }
 });
 
-test('Macro, Protein, Carb, Fat, Water, and Weight Loss calculators validate bounds and math', () => {
+test('Macro, Protein (>2.0/CKD warning), Carb, Fat, Water heuristic, and Weight Loss calculators validate bounds and math', () => {
   const prot = calculateProteinRequirement(70, 1.2);
   assert.equal(prot.ok, true);
-  if (prot.ok) assert.equal(prot.data.gramsPerDay, 84);
+  if (prot.ok) {
+    assert.equal(prot.data.gramsPerDay, 84);
+    assert.equal(prot.data.highIntakeWarning, undefined);
+  }
+
+  const highProt = calculateProteinRequirement(70, 2.3, { hasCkd: true });
+  assert.equal(highProt.ok, true);
+  if (highProt.ok) {
+    assert.ok(highProt.data.highIntakeWarning);
+    assert.ok(highProt.data.ckdNotice);
+  }
 
   const carb = calculateCarbRequirement(2000, 50);
   assert.equal(carb.ok, true);
@@ -93,6 +145,7 @@ test('Macro, Protein, Carb, Fat, Water, and Weight Loss calculators validate bou
   assert.equal(water.ok, true);
   if (water.ok) {
     assert.equal(water.data.totalMl, Math.round(70 * 32.5) + 700);
+    assert.match(water.data.heuristicNote.en, /heuristic/i);
   }
 
   const wl = calculateWeightLossPercentage(90, 81);
@@ -328,20 +381,40 @@ test('Scientific library records include valid institutional URLs and real sourc
 import { buildPathForRoute, getDocumentTitle, parseRouteFromPathname } from './routing';
 import { calculateMacroEnergyBreakdown } from './nutritionMathVisuals';
 
-test('Routing parser resolves clean paths and falls back to not_found for unknown URLs', () => {
+test('Routing parser resolves clean paths including separated /admin and /login routes and falls back to not_found', () => {
   assert.deepEqual(parseRouteFromPathname('/'), { tab: 'dishes' });
   assert.deepEqual(parseRouteFromPathname('/dishes/'), { tab: 'dishes' });
   assert.deepEqual(parseRouteFromPathname('/database'), { tab: 'database', databaseSubMode: 'table' });
-  assert.deepEqual(parseRouteFromPathname('/admin'), { tab: 'database', databaseSubMode: 'admin' });
+  assert.deepEqual(parseRouteFromPathname('/admin'), { tab: 'admin' });
+  assert.deepEqual(parseRouteFromPathname('/admin/login'), { tab: 'admin' });
+  assert.deepEqual(parseRouteFromPathname('/login'), { tab: 'login', authMode: 'login' });
+  assert.deepEqual(parseRouteFromPathname('/signup'), { tab: 'login', authMode: 'signup' });
   assert.deepEqual(parseRouteFromPathname('/calculators'), { tab: 'calculators' });
   assert.deepEqual(parseRouteFromPathname('/recipes'), { tab: 'builder_compare', builderMode: 'builder' });
   assert.deepEqual(parseRouteFromPathname('/compare'), { tab: 'builder_compare', builderMode: 'compare' });
   assert.deepEqual(parseRouteFromPathname('/library'), { tab: 'library_cms', librarySubMode: 'library' });
   assert.deepEqual(parseRouteFromPathname('/articles'), { tab: 'library_cms', librarySubMode: 'cms' });
+  assert.deepEqual(parseRouteFromPathname('/dishes/couscous-algerois'), {
+    tab: 'dishes',
+    dishId: 'couscous-algerois',
+  });
+  assert.deepEqual(parseRouteFromPathname('/foods/dates-deglet-nour'), {
+    tab: 'database',
+    databaseSubMode: 'table',
+    foodId: 'dates-deglet-nour',
+  });
+  assert.deepEqual(parseRouteFromPathname('/ramadan'), { tab: 'ramadan' });
+  assert.deepEqual(parseRouteFromPathname('/diary'), { tab: 'diary' });
+  assert.deepEqual(parseRouteFromPathname('/privacy'), { tab: 'privacy', legalTab: 'privacy' });
+  assert.deepEqual(parseRouteFromPathname('/terms'), { tab: 'privacy', legalTab: 'terms' });
   assert.deepEqual(parseRouteFromPathname('/about'), { tab: 'about' });
   assert.deepEqual(parseRouteFromPathname('/unknown-path-xyz'), { tab: 'not_found' });
 
   assert.equal(buildPathForRoute({ tab: 'about' }), '/about');
+  assert.equal(buildPathForRoute({ tab: 'admin' }), '/admin');
+  assert.equal(buildPathForRoute({ tab: 'dishes', dishId: 'chorba-frik' }), '/dishes/chorba-frik');
+  assert.equal(buildPathForRoute({ tab: 'database', foodId: 'dates-deglet-nour' }), '/foods/dates-deglet-nour');
+  assert.equal(buildPathForRoute({ tab: 'login', authMode: 'signup' }), '/signup');
   assert.ok(getDocumentTitle({ tab: 'about' }, 'en').includes('MIZANUTRA'));
 });
 
@@ -427,6 +500,9 @@ test('Onboarding visibility shows only for first-time visitors and respects save
   assert.equal(shouldShowOnboardingOnLoad('professional', '', '/calculators'), false);
   assert.equal(shouldShowOnboardingOnLoad('guest', '', '/'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '?autostart=1', '/'), false);
+  assert.equal(shouldShowOnboardingOnLoad(null, '', '/admin'), false);
+  assert.equal(shouldShowOnboardingOnLoad(null, '', '/login'), false);
+  assert.equal(shouldShowOnboardingOnLoad(null, '', '/signup'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/does-not-exist'), false);
 });
 
@@ -445,3 +521,86 @@ test('Clinical mineral density tier classifies sodium, potassium, and phosphorus
   assert.equal(getClinicalMineralTier('phosphorusMg', 200), 'moderate');
   assert.equal(getClinicalMineralTier('phosphorusMg', 310), 'high');
 });
+
+test('Glycemic Load, WHO Sodium %, and serving-size mineral consistency on verified dishes', () => {
+  const couscous = ALGERIAN_DISHES.find((d) => d.id === 'couscous-algerois');
+  assert.ok(couscous);
+  const gl = calculateDishGlycemicLoad(couscous);
+  assert.ok(gl !== null, 'Couscous Algérois must compute GL from cited GI 65');
+  assert.equal(gl.gi, 65);
+  assert.ok(gl.gl >= 20, `Expected High GL >= 20, got ${gl.gl}`);
+  assert.equal(gl.tier, 'high');
+
+  // Next 4 audited dishes have no reliable GI citation -> GL must remain null (never guessed)
+  for (const id of ['couscous-kabyle', 'chorba-frik', 'harira-oranaise', 'chakhchoukha-biskria']) {
+    const dish = ALGERIAN_DISHES.find((d) => d.id === id);
+    assert.ok(dish, `Expected dish ${id}`);
+    assert.equal(calculateDishGlycemicLoad(dish), null, `${id} must not guess GL without cited GI`);
+    assert.ok(Array.isArray(dish.ingredients) && dish.ingredients.length > 0, `${id} must include standardized ingredients`);
+    assert.ok(!dish.dataSource.includes('FAO/INFOODS'), `${id} must not cite fabricated FAO/INFOODS source`);
+  }
+
+  // WHO sodium limit (2,000 mg) & consistent per-serving mineral tiers
+  assert.equal(calculateWhoSodiumPercentPerServing(186, 350), 33);
+  assert.equal(getClinicalMineralTierForServing('sodiumMg', 186, 350), 'high');
+  assert.equal(getClinicalMineralTierForServing('potassiumMg', 146, 350), 'high');
+  assert.equal(getClinicalMineralTierForServing('phosphorusMg', 72, 350), 'high');
+  assert.equal(getClinicalMineralTierForServing('sodiumMg', 126, 320), 'moderate');
+  assert.equal(getClinicalMineralTierForServing('phosphorusMg', 55, 320), 'moderate');
+});
+
+test('Full nutrition dataset passes validation with zero errors and propagates review provenance & nullable extended nutrients', () => {
+  const report = validateAllNutritionData();
+  assert.equal(report.errors.length, 0, `Unexpected data validation errors: ${JSON.stringify(report.errors)}`);
+  assert.ok(report.totalDishes >= 60);
+  assert.ok(report.totalFoods >= 60);
+
+  const dishes = buildUnifiedDishes();
+  const couscous = dishes.find((d) => d.id === 'couscous-algerois');
+  assert.ok(couscous);
+  assert.equal(couscous.reviewedAt, '2026-03-15');
+  assert.ok(couscous.sourceUrl?.startsWith('https://'));
+  assert.ok(couscous.nutrientRanges?.energyKcal);
+  assert.equal(couscous.extendedNutrients?.addedSugarG, 0);
+  assert.equal(couscous.extendedNutrients?.cholesterolMg, null);
+
+  const linkedFood = dishToFoodItem(couscous);
+  assert.equal(linkedFood.reviewedAt, couscous.reviewedAt);
+  assert.equal(linkedFood.sourceUrl, couscous.sourceUrl);
+  assert.equal(linkedFood.extendedNutrients?.cholesterolMg, null);
+});
+
+import { getProfileClinicalWarnings, matchesMultilingualSearch } from './formatters';
+import { getMeasuresForDish, getMeasuresForFood } from './householdMeasures';
+
+test('Multilingual search handles Arabic normalization, Darija aliases, and typo tolerance', () => {
+  const fields = ['Chakhchoukha Biskria', 'شخشوخة بسكرية', 'semolina flatbread'];
+  assert.equal(matchesMultilingualSearch('shakhshukha', fields), true);
+  assert.equal(matchesMultilingualSearch('chakhchoka', fields), true);
+  assert.equal(matchesMultilingualSearch('شَخْشُوخَة', fields), true);
+
+  assert.equal(matchesMultilingualSearch('hrira', ['Harira Oranaise', 'حريرة وهرانية']), true);
+  assert.equal(matchesMultilingualSearch('chamia', ['Kalb El Louz', 'قلب اللوز']), true);
+  assert.equal(matchesMultilingualSearch('couscos', ['Couscous Algérois']), true);
+  assert.equal(matchesMultilingualSearch('quantum-entanglement-soup', fields), false);
+});
+
+test('Household measures & clinical warnings return accurate Algerian units and never guess GL', () => {
+  const chorba = ALGERIAN_DISHES.find((d) => d.id === 'chorba-frik');
+  assert.ok(chorba);
+  const measures = getMeasuresForDish(chorba);
+  assert.ok(measures.some((m) => m.id === 'ladle'));
+  assert.ok(measures.some((m) => m.id === 'bowl'));
+
+  const dates = FOOD_COMPOSITION_DB.find((f) => f.id === 'dates-deglet-nour-raw');
+  assert.ok(dates);
+  const foodMeasures = getMeasuresForFood(dates);
+  assert.ok(foodMeasures.some((m) => m.id === 'date_piece'));
+
+  const couscous = ALGERIAN_DISHES.find((d) => d.id === 'couscous-algerois');
+  assert.ok(couscous);
+  const warnings = getProfileClinicalWarnings(couscous.per100g, couscous.servingSizeG, couscous);
+  assert.ok(warnings.some((w) => w.id === 'high_sodium'));
+  assert.ok(warnings.some((w) => w.id === 'high_gl'));
+});
+

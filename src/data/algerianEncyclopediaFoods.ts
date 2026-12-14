@@ -1,11 +1,11 @@
-import {
+import type {
   FoodCategory,
   FoodItem,
   FoodState,
   LocalizedText,
   NullableNutrientProfile,
   NutritionDataOrigin,
-} from '../types/nutrition';
+} from '../types/nutrition.ts';
 
 function lt(en: string, fr: string, ar: string): LocalizedText {
   return { en, fr, ar };

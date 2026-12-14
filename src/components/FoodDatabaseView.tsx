@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Lock } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
-import {
-  AlgerianDish,
-  ApprovalStatus,
+import type {
   EncyclopediaStats,
   FoodCategory,
   FoodItem,
@@ -15,34 +14,30 @@ import {
   formatNutrientValue,
   getClinicalMineralLabel,
   getClinicalMineralTextClass,
-  getClinicalMineralTier,
-  normalizeFoodTerm,
+  getClinicalMineralTierForServing,
+  getProfileClinicalWarnings,
+  matchesMultilingualSearch,
 } from '../utils/formatters';
-import { EncyclopediaAdminPanel } from './EncyclopediaAdminPanel';
 import {
   DataQualityBadge,
+  ExtendedMicronutrientsGrid,
   MacroDistributionChart,
+  ReviewProvenanceBadge,
   ScientificTooltip,
 } from './ScientificComponents';
 
 interface FoodDatabaseViewProps {
   lang: Language;
   foods: FoodItem[];
-  allDishes: AlgerianDish[];
-  allFoods: FoodItem[];
   stats: EncyclopediaStats;
-  subMode: 'table' | 'admin';
   initialSelectedFood?: FoodItem | null;
-  onChangeSubMode: (mode: 'table' | 'admin') => void;
+  onSelectFoodDetail?: (food: FoodItem | null) => void;
   compareIds: string[];
   onToggleCompareFood: (foodId: string) => void;
   onAddFoodToRecipe: (food: FoodItem) => void;
   onOpenFoodInPortion: (foodId: string) => void;
-  onAddCustomDish: (dish: AlgerianDish) => void;
-  onAddCustomFood: (food: FoodItem) => void;
-  onBatchImportFoods: (foods: FoodItem[]) => void;
-  onSetApprovalStatus: (key: string, status: ApprovalStatus) => void;
-  onDeleteCustomRecord: (kind: 'dish' | 'food', id: string) => void;
+  onOpenAdmin: () => void;
+  isAdmin: boolean;
 }
 
 const CATEGORIES: { id: FoodCategory | 'all'; en: string; fr: string; ar: string }[] = [
@@ -81,21 +76,15 @@ const NUTRIENT_OPTIONS: { key: NutrientKey; en: string; fr: string; ar: string; 
 export function FoodDatabaseView({
   lang,
   foods,
-  allDishes,
-  allFoods,
   stats,
-  subMode,
   initialSelectedFood,
-  onChangeSubMode,
+  onSelectFoodDetail,
   compareIds,
   onToggleCompareFood,
   onAddFoodToRecipe,
   onOpenFoodInPortion,
-  onAddCustomDish,
-  onAddCustomFood,
-  onBatchImportFoods,
-  onSetApprovalStatus,
-  onDeleteCustomRecord,
+  onOpenAdmin,
+  isAdmin,
 }: FoodDatabaseViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -107,17 +96,19 @@ export function FoodDatabaseView({
   const [minThreshold, setMinThreshold] = useState<string>('');
   const [maxThreshold, setMaxThreshold] = useState<string>('');
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
+  const [clinicalFilter, setClinicalFilter] = useState<'all' | 'low_sodium' | 'low_renal' | 'high_fiber'>('all');
   const [selectedDetail, setSelectedDetail] = useState<FoodItem | null>(initialSelectedFood ?? null);
 
   useEffect(() => {
-    if (initialSelectedFood) {
-      setSelectedDetail(initialSelectedFood);
-    }
+    setSelectedDetail(initialSelectedFood ?? null);
   }, [initialSelectedFood]);
 
+  const chooseDetail = (item: FoodItem | null) => {
+    setSelectedDetail(item);
+    onSelectFoodDetail?.(item);
+  };
+
   const filteredFoods = useMemo(() => {
-    const qRaw = query.trim().toLowerCase();
-    const qNorm = normalizeFoodTerm(query);
     const minVal = minThreshold.trim() !== '' ? Number(minThreshold) : null;
     const maxVal = maxThreshold.trim() !== '' ? Number(maxThreshold) : null;
 
@@ -125,8 +116,8 @@ export function FoodDatabaseView({
       .filter((item) => {
         if (category !== 'all' && item.category !== category) return false;
         if (stateFilter !== 'all' && item.state !== stateFilter) return false;
-        if (qRaw) {
-          const hay = [
+        if (query.trim()) {
+          const matched = matchesMultilingualSearch(query, [
             item.name.en,
             item.name.fr,
             item.name.ar,
@@ -134,11 +125,18 @@ export function FoodDatabaseView({
             item.category,
             item.sourceRef,
             ...(item.alternativeNames ?? []),
-          ]
-            .join(' ')
-            .toLowerCase();
-          const hayNorm = normalizeFoodTerm(hay);
-          if (!hay.includes(qRaw) && !(qNorm && hayNorm.includes(qNorm))) return false;
+          ]);
+          if (!matched) return false;
+        }
+        if (clinicalFilter === 'low_sodium') {
+          const tier = getClinicalMineralTierForServing('sodiumMg', item.per100g.sodiumMg, item.defaultServingG);
+          if (tier !== 'low') return false;
+        } else if (clinicalFilter === 'low_renal') {
+          const kTier = getClinicalMineralTierForServing('potassiumMg', item.per100g.potassiumMg, item.defaultServingG);
+          const pTier = getClinicalMineralTierForServing('phosphorusMg', item.per100g.phosphorusMg, item.defaultServingG);
+          if (kTier !== 'low' || pTier !== 'low') return false;
+        } else if (clinicalFilter === 'high_fiber') {
+          if (item.per100g.fiberG === null || item.per100g.fiberG < 5) return false;
         }
         const nVal = item.per100g[selectedNutrient];
         if (minVal !== null && Number.isFinite(minVal)) {
@@ -157,7 +155,7 @@ export function FoodDatabaseView({
         if (vb === null) return -1;
         return sortDir === 'desc' ? vb - va : va - vb;
       });
-  }, [foods, query, category, stateFilter, selectedNutrient, minThreshold, maxThreshold, sortDir]);
+  }, [foods, query, category, stateFilter, clinicalFilter, selectedNutrient, minThreshold, maxThreshold, sortDir]);
 
   const activeNutrientMeta = NUTRIENT_OPTIONS.find((n) => n.key === selectedNutrient)!;
 
@@ -165,6 +163,7 @@ export function FoodDatabaseView({
     setQuery('');
     setCategory('all');
     setStateFilter('all');
+    setClinicalFilter('all');
     setMinThreshold('');
     setMaxThreshold('');
   };
@@ -173,6 +172,7 @@ export function FoodDatabaseView({
     value: number | null,
     decimals: number,
     unit: string,
+    servingSizeG: number,
     mineral?: ClinicalMineralKey
   ) => {
     if (value === null) {
@@ -182,13 +182,13 @@ export function FoodDatabaseView({
         </span>
       );
     }
-    const tier = mineral ? getClinicalMineralTier(mineral, value) : null;
+    const tier = mineral ? getClinicalMineralTierForServing(mineral, value, servingSizeG) : null;
     const toneClass = tier ? `font-semibold ${getClinicalMineralTextClass(tier)}` : 'text-[var(--mz-ink)]';
     const title = tier
       ? tr(
-          `${getClinicalMineralLabel(tier, 'en')} relative density per 100 g`,
-          `Densité relative ${getClinicalMineralLabel(tier, 'fr').toLowerCase()} pour 100 g`,
-          `كثافة نسبية ${getClinicalMineralLabel(tier, 'ar')} لكل 100 غ`
+          `${getClinicalMineralLabel(tier, 'en')} per ${servingSizeG} g serving`,
+          `${getClinicalMineralLabel(tier, 'fr')} par portion de ${servingSizeG} g`,
+          `${getClinicalMineralLabel(tier, 'ar')} لكل حصة ${servingSizeG} غ`
         )
       : undefined;
 
@@ -221,156 +221,185 @@ export function FoodDatabaseView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 self-start">
-          {/* Sub-mode switcher: Table vs Encyclopedia Admin */}
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] whitespace-nowrap"
+          >
+            {!isAdmin && <Lock className="h-3 w-3 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />}
+            <span>{t.openEncyclopediaAdmin}</span>
+            {isAdmin && stats.pendingReviewCount > 0 ? ` (${stats.pendingReviewCount})` : ''}
+          </button>
+
           <div
             className="inline-flex rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5"
-            role="tablist"
+            role="group"
+            aria-label="Raw or cooked filter"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subMode === 'table'}
-              onClick={() => onChangeSubMode('table')}
-              className={`shrink-0 cursor-pointer rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
-                subMode === 'table'
-                  ? 'bg-[var(--mz-surface)] text-[var(--mz-ink-strong)] shadow-xs'
-                  : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
-              }`}
-            >
-              {tr(`Composition Table (${foods.length})`, `Table (${foods.length})`, `الجدول (${foods.length})`)}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subMode === 'admin'}
-              onClick={() => onChangeSubMode('admin')}
-              className={`shrink-0 cursor-pointer rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
-                subMode === 'admin'
-                  ? 'bg-[var(--mz-btn-primary)] text-white shadow-xs'
-                  : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
-              }`}
-            >
-              {t.openEncyclopediaAdmin}
-              {stats.pendingReviewCount > 0 ? ` (${stats.pendingReviewCount})` : ''}
-            </button>
+            {(['all', 'raw', 'cooked'] as const).map((st) => {
+              const active = stateFilter === st;
+              const label =
+                st === 'all'
+                  ? tr('All States', 'Tous', 'الكل')
+                  : st === 'raw'
+                  ? t.rawState
+                  : t.cookedState;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStateFilter(st)}
+                  aria-pressed={active}
+                  className={`shrink-0 cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
+                    active
+                      ? 'bg-[var(--mz-surface)] text-[var(--mz-primary)] shadow-xs'
+                      : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
-
-          {subMode === 'table' && (
-            <div
-              className="inline-flex rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5"
-              role="group"
-              aria-label="Raw or cooked filter"
-            >
-              {(['all', 'raw', 'cooked'] as const).map((st) => {
-                const active = stateFilter === st;
-                const label =
-                  st === 'all'
-                    ? tr('All States', 'Tous', 'الكل')
-                    : st === 'raw'
-                    ? t.rawState
-                    : t.cookedState;
-                return (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setStateFilter(st)}
-                    aria-pressed={active}
-                    className={`shrink-0 cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
-                      active
-                        ? 'bg-[var(--mz-surface)] text-[var(--mz-primary)] shadow-xs'
-                        : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
 
-      {subMode === 'admin' ? (
-        <EncyclopediaAdminPanel
-          lang={lang}
-          stats={stats}
-          allDishes={allDishes}
-          allFoods={allFoods}
-          onAddCustomDish={onAddCustomDish}
-          onAddCustomFood={onAddCustomFood}
-          onBatchImportFoods={onBatchImportFoods}
-          onSetApprovalStatus={onSetApprovalStatus}
-          onDeleteCustomRecord={onDeleteCustomRecord}
-        />
-      ) : (
-        <>
-          {/* Selected Food Moisture, Provenance & Chart Detail Card */}
-          {selectedDetail && (
-            <section className="mz-animate-in mz-card space-y-4 border-[var(--mz-primary-border)] p-6">
-              <div className="flex items-start justify-between gap-4 border-b border-[var(--mz-border)] pb-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mz-subtle)]">
-                    <span
-                      className={
-                        selectedDetail.state === 'raw'
-                          ? 'font-semibold text-[var(--mz-good-text)]'
-                          : 'font-semibold text-[var(--mz-accent-text)]'
-                      }
-                    >
-                      {selectedDetail.state === 'raw' ? t.rawState : t.cookedState}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <DataQualityBadge origin={selectedDetail.dataOrigin} lang={lang} />
-                    <span aria-hidden="true">·</span>
-                    <span>{selectedDetail.sourceRef}</span>
-                  </div>
-                  <h2 className="mt-1 font-display text-xl font-bold text-[var(--mz-ink-strong)]">
-                    {pickText(selectedDetail.name, lang)}
-                  </h2>
-                  {selectedDetail.alternativeNames && selectedDetail.alternativeNames.length > 0 && (
-                    <p className="mt-0.5 text-xs text-[var(--mz-muted)]">
-                      {tr('Alternative names:', 'Autres noms :', 'أسماء بديلة:')}{' '}
-                      {selectedDetail.alternativeNames.join(' · ')}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDetail(null)}
-                  className="cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
+      {/* Selected Food Moisture, Provenance & Chart Detail Card */}
+      {selectedDetail && (
+        <section className="mz-animate-in mz-card space-y-4 border-[var(--mz-primary-border)] p-6">
+          <div className="flex items-start justify-between gap-4 border-b border-[var(--mz-border)] pb-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mz-subtle)]">
+                <span
+                  className={
+                    selectedDetail.state === 'raw'
+                      ? 'font-semibold text-[var(--mz-good-text)]'
+                      : 'font-semibold text-[var(--mz-accent-text)]'
+                  }
                 >
-                  {tr('Close', 'Fermer', 'إغلاق')}
-                </button>
+                  {selectedDetail.state === 'raw' ? t.rawState : t.cookedState}
+                </span>
+                <span aria-hidden="true">·</span>
+                <DataQualityBadge origin={selectedDetail.dataOrigin} lang={lang} />
+                <span aria-hidden="true">·</span>
+                <span>{selectedDetail.sourceRef}</span>
               </div>
-              <p className="text-sm leading-relaxed text-[var(--mz-ink)]">
-                {pickText(selectedDetail.moistureYieldNote, lang)}
-              </p>
-              <MacroDistributionChart profile={selectedDetail.per100g} lang={lang} />
-              <div className="flex flex-wrap items-center gap-4 font-mono text-xs tabular-nums text-[var(--mz-ink)]">
-                <span>{pickText(selectedDetail.servingLabel, lang)}</span>
-                <span>
-                  <span className="text-[var(--mz-subtle)]">Sat Fat:</span>{' '}
-                  {formatNutrientValue(selectedDetail.per100g.saturatedFatG, 1, lang, 'g/100g')}
-                </span>
-                <span>
-                  <span className="text-[var(--mz-subtle)]">Sugar:</span>{' '}
-                  {formatNutrientValue(selectedDetail.per100g.sugarG, 1, lang, 'g/100g')}
-                </span>
-                <span>
-                  <span className="text-[var(--mz-subtle)]">Ca:</span>{' '}
-                  {formatNutrientValue(selectedDetail.per100g.calciumMg, 0, lang, 'mg/100g')}
-                </span>
-                <span>
-                  <span className="text-[var(--mz-subtle)]">Fe:</span>{' '}
-                  {formatNutrientValue(selectedDetail.per100g.ironMg, 2, lang, 'mg/100g')}
-                </span>
-                <span>
-                  <span className="text-[var(--mz-subtle)]">Vit C:</span>{' '}
-                  {formatNutrientValue(selectedDetail.per100g.vitaminCMg, 1, lang, 'mg/100g')}
-                </span>
+              <h2 className="mt-1 font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+                {pickText(selectedDetail.name, lang)}
+              </h2>
+              {selectedDetail.alternativeNames && selectedDetail.alternativeNames.length > 0 && (
+                <p className="mt-0.5 text-xs text-[var(--mz-muted)]">
+                  {tr('Alternative names:', 'Autres noms :', 'أسماء بديلة:')}{' '}
+                  {selectedDetail.alternativeNames.join(' · ')}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => chooseDetail(null)}
+              className="cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
+            >
+              {tr('Close', 'Fermer', 'إغلاق')}
+            </button>
+          </div>
+          <p className="text-sm leading-relaxed text-[var(--mz-ink)]">
+            {pickText(selectedDetail.moistureYieldNote, lang)}
+          </p>
+          <MacroDistributionChart
+            profile={selectedDetail.per100g}
+            servingSizeG={selectedDetail.defaultServingG}
+            lang={lang}
+          />
+          <div className="flex flex-wrap items-center gap-4 font-mono text-xs tabular-nums text-[var(--mz-ink)]">
+            <span>{pickText(selectedDetail.servingLabel, lang)}</span>
+            <span>
+              <span className="text-[var(--mz-subtle)]">Sat Fat:</span>{' '}
+              {formatNutrientValue(selectedDetail.per100g.saturatedFatG, 1, lang, 'g/100g')}
+            </span>
+            <span>
+              <span className="text-[var(--mz-subtle)]">Sugar:</span>{' '}
+              {formatNutrientValue(selectedDetail.per100g.sugarG, 1, lang, 'g/100g')}
+            </span>
+            <span>
+              <span className="text-[var(--mz-subtle)]">Ca:</span>{' '}
+              {formatNutrientValue(selectedDetail.per100g.calciumMg, 0, lang, 'mg/100g')}
+            </span>
+            <span>
+              <span className="text-[var(--mz-subtle)]">Fe:</span>{' '}
+              {formatNutrientValue(selectedDetail.per100g.ironMg, 2, lang, 'mg/100g')}
+            </span>
+            <span>
+              <span className="text-[var(--mz-subtle)]">Vit C:</span>{' '}
+              {formatNutrientValue(selectedDetail.per100g.vitaminCMg, 1, lang, 'mg/100g')}
+            </span>
+          </div>
+          <ReviewProvenanceBadge
+            reviewedAt={selectedDetail.reviewedAt}
+            reviewedBy={selectedDetail.reviewedBy}
+            sourceUrl={selectedDetail.sourceUrl}
+            lang={lang}
+          />
+          {(() => {
+            const detailWarnings = getProfileClinicalWarnings(selectedDetail.per100g, selectedDetail.defaultServingG);
+            if (detailWarnings.length === 0) return null;
+            return (
+              <div className="space-y-1.5 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs text-[var(--mz-high-text)]">
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {tr(
+                      `Clinical Mineral Alerts (${selectedDetail.defaultServingG} g serving)`,
+                      `Alertes Minérales (portion ${selectedDetail.defaultServingG} g)`,
+                      `تنبيهات المعادن السريرية (حصة ${selectedDetail.defaultServingG} غ)`
+                    )}
+                  </span>
+                </div>
+                <ul className="list-disc space-y-0.5 ps-5">
+                  {detailWarnings.map((w) => (
+                    <li key={w.id}>
+                      <strong>{w.label[lang]}:</strong> {w.detail[lang]}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </section>
-          )}
+            );
+          })()}
+          <ExtendedMicronutrientsGrid
+            extendedNutrients={selectedDetail.extendedNutrients}
+            nutrientRanges={selectedDetail.nutrientRanges}
+            lang={lang}
+          />
+        </section>
+      )}
+
+      {/* Condition Quick Filter Strip */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-[var(--mz-subtle)]">
+          {tr('Clinical Filters:', 'Filtres cliniques :', 'التصفية السريرية:')}
+        </span>
+        {(
+          [
+            ['all', tr('All Foods', 'Tous', 'كل الأغذية')],
+            ['low_sodium', tr('Low Sodium (Hypertension)', 'Pauvre en Sodium (HTA)', 'منخفض الصوديوم (الضغط)')],
+            ['low_renal', tr('Low K & P (Renal Care)', 'K & P Bas (MRC)', 'منخفض البوتاسيوم والفوسفور')],
+            ['high_fiber', tr('High Fiber (>=5g/100g)', 'Riche en Fibres (>=5g)', 'غني بالألياف (>=5 غ)')],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setClinicalFilter(id)}
+            aria-pressed={clinicalFilter === id}
+            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+              clinicalFilter === id
+                ? 'border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]'
+                : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
           {/* Multi-Facet Search & Numeric Value Filters */}
           <section className="mz-card grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-6">
@@ -476,9 +505,9 @@ export function FoodDatabaseView({
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="font-medium text-[var(--mz-muted)]">
                 {tr(
-                  'Electrolyte & mineral density per 100 g (Na · K · P):',
-                  'Densité électrolytique pour 100 g (Na · K · P) :',
-                  'كثافة المعادن لكل 100 غ (Na · K · P):'
+                  'Electrolyte & mineral tier per standard serving (Na · K · P):',
+                  'Niveau électrolytique par portion standard (Na · K · P) :',
+                  'مستوى المعادن لكل حصة قياسية (Na · K · P):'
                 )}
               </span>
               <span className="font-semibold text-[var(--mz-good-text)]">
@@ -530,9 +559,9 @@ export function FoodDatabaseView({
                       <ScientificTooltip
                         term="Sodium (Na)"
                         explanation={tr(
-                          'Critical electrolyte for hypertension and fluid retention assessment. Low <=140 mg, Moderate 141–400 mg, High >400 mg per 100 g.',
-                          'Électrolyte clé dans l’hypertension. Bas ≤140 mg, Modéré 141–400 mg, Élevé >400 mg pour 100 g.',
-                          'عنصر أساسي لتقييم ضغط الدم. منخفض ≤140 مغ، متوسط 141–400 مغ، مرتفع >400 مغ لكل 100 غ.'
+                          'WHO daily limit: 2,000 mg. Standard serving tiers: Low <=140 mg, Moderate 141–500 mg, High >500 mg per serving.',
+                          'Limite OMS : 2 000 mg/j. Seuils par portion : Bas ≤140 mg, Modéré 141–500 mg, Élevé >500 mg par portion.',
+                          'الحد اليومي لمنظمة الصحة العالمية: 2000 مغ. المستويات للحصة: منخفض ≤140 مغ، متوسط 141–500 مغ، مرتفع >500 مغ لكل حصة.'
                         )}
                       />
                     </th>
@@ -541,9 +570,9 @@ export function FoodDatabaseView({
                       <ScientificTooltip
                         term="Potassium (K)"
                         explanation={tr(
-                          'Monitored closely in CKD; boiling/soaking leaches soluble potassium. Low <=200 mg, Moderate 201–400 mg, High >400 mg per 100 g.',
-                          'Surveillé en MRC ; le trempage réduit le potassium soluble. Bas ≤200 mg, Modéré 201–400 mg, Élevé >400 mg pour 100 g.',
-                          'يُراقَب في أمراض الكلى؛ منخفض ≤200 مغ، متوسط 201–400 مغ، مرتفع >400 مغ لكل 100 غ.'
+                          'Monitored closely in CKD; boiling/soaking leaches soluble potassium. Serving tiers: Low <=200 mg, Moderate 201–400 mg, High >400 mg per serving.',
+                          'Surveillé en MRC ; le trempage réduit le potassium soluble. Seuils par portion : Bas ≤200 mg, Modéré 201–400 mg, Élevé >400 mg par portion.',
+                          'يُراقَب في أمراض الكلى؛ مستويات الحصة: منخفض ≤200 مغ، متوسط 201–400 مغ، مرتفع >400 مغ لكل حصة.'
                         )}
                       />
                     </th>
@@ -552,9 +581,9 @@ export function FoodDatabaseView({
                       <ScientificTooltip
                         term="Phosphorus (P)"
                         explanation={tr(
-                          'Educational reference density per 100 g: Low <=100 mg, Moderate 101–250 mg, High >250 mg.',
-                          'Densité de référence pour 100 g : Bas ≤100 mg, Modéré 101–250 mg, Élevé >250 mg.',
-                          'الكثافة المرجعية لكل 100 غ: منخفض ≤100 مغ، متوسط 101–250 مغ، مرتفع >250 مغ.'
+                          'Standard serving thresholds: Low <=100 mg, Moderate 101–200 mg, High >200 mg per serving.',
+                          'Seuils par portion standard : Bas ≤100 mg, Modéré 101–200 mg, Élevé >200 mg par portion.',
+                          'عتبات الحصة القياسية: منخفض ≤100 مغ، متوسط 101–200 مغ، مرتفع >200 مغ لكل حصة.'
                         )}
                       />
                     </th>
@@ -570,7 +599,7 @@ export function FoodDatabaseView({
                         <td className="px-4 py-3">
                           <button
                             type="button"
-                            onClick={() => setSelectedDetail(item)}
+                            onClick={() => chooseDetail(item)}
                             className="cursor-pointer text-start font-semibold text-[var(--mz-ink-strong)] hover:text-[var(--mz-primary)] hover:underline"
                           >
                             {pickText(item.name, lang)}
@@ -598,25 +627,25 @@ export function FoodDatabaseView({
                           </div>
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] font-medium tabular-nums">
-                          {renderCellValue(item.per100g.energyKcal, 0, 'kcal')}
+                          {renderCellValue(item.per100g.energyKcal, 0, 'kcal', item.defaultServingG)}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.proteinG, 1, 'g')}
+                          {renderCellValue(item.per100g.proteinG, 1, 'g', item.defaultServingG)}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.carbsG, 1, 'g')}
+                          {renderCellValue(item.per100g.carbsG, 1, 'g', item.defaultServingG)}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.fiberG, 1, 'g')}
+                          {renderCellValue(item.per100g.fiberG, 1, 'g', item.defaultServingG)}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.sodiumMg, 0, 'mg', 'sodiumMg')}
+                          {renderCellValue(item.per100g.sodiumMg, 0, 'mg', item.defaultServingG, 'sodiumMg')}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.potassiumMg, 0, 'mg', 'potassiumMg')}
+                          {renderCellValue(item.per100g.potassiumMg, 0, 'mg', item.defaultServingG, 'potassiumMg')}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.phosphorusMg, 0, 'mg', 'phosphorusMg')}
+                          {renderCellValue(item.per100g.phosphorusMg, 0, 'mg', item.defaultServingG, 'phosphorusMg')}
                         </td>
                         <td className="px-4 py-3 text-end">
                           <div className="inline-flex items-center gap-1.5">
@@ -657,8 +686,6 @@ export function FoodDatabaseView({
               </table>
             </div>
           )}
-        </>
-      )}
     </div>
   );
 }

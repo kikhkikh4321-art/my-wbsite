@@ -39,6 +39,21 @@ export type NullableNutrientProfile = {
   [K in NutrientKey]: number | null;
 };
 
+export type ExtendedNutrientKey =
+  | 'vitaminAUg'
+  | 'vitaminB12Ug'
+  | 'folateUg'
+  | 'zincMg'
+  | 'magnesiumMg'
+  | 'cholesterolMg'
+  | 'addedSugarG';
+
+export type ExtendedNutrientProfile = {
+  [K in ExtendedNutrientKey]: number | null;
+};
+
+export type NutrientRangeMap = Partial<Record<NutrientKey, { min: number; max: number }>>;
+
 export type NutritionDataOrigin =
   | 'laboratory_measured'
   | 'ingredient_calculated'
@@ -77,6 +92,19 @@ export type DishCategory =
   | 'dessert'
   | 'traditional_drink';
 
+export type DishIngredientReference = {
+  name: LocalizedText;
+  weightG: number;
+  fdcId: string | null;
+  proxyNote?: LocalizedText;
+};
+
+export type GlycemicIndexReference = {
+  value: number;
+  citation: string;
+  note?: LocalizedText;
+};
+
 export type AlgerianDish = {
   id: string;
   name: LocalizedText;
@@ -91,9 +119,13 @@ export type AlgerianDish = {
   imagePath?: string;
   description: LocalizedText;
   keyIngredients: LocalizedText;
+  ingredients?: DishIngredientReference[];
   cookingMethod: LocalizedText;
   per100g: NullableNutrientProfile;
+  nutrientRanges?: NutrientRangeMap;
+  extendedNutrients?: Partial<ExtendedNutrientProfile>;
   additionalMicronutrients?: AdditionalMicronutrient[];
+  glycemicIndex?: GlycemicIndexReference | null;
   glycemicContext: LocalizedText;
   conditionNotes: ConditionConsideration[];
   dataSource: string;
@@ -101,6 +133,9 @@ export type AlgerianDish = {
   approvalStatus?: ApprovalStatus;
   requiresResearch?: boolean;
   isBaseline?: boolean;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  sourceUrl?: string;
 };
 
 export type FoodCategory =
@@ -142,7 +177,12 @@ export type FoodItem = {
   approvalStatus?: ApprovalStatus;
   requiresResearch?: boolean;
   isBaseline?: boolean;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  sourceUrl?: string;
   per100g: NullableNutrientProfile;
+  nutrientRanges?: NutrientRangeMap;
+  extendedNutrients?: Partial<ExtendedNutrientProfile>;
   additionalMicronutrients?: AdditionalMicronutrient[];
   rawCookedPairId?: string;
   moistureYieldNote: LocalizedText;
@@ -228,7 +268,12 @@ export type ActiveTab =
   | 'calculators'
   | 'builder_compare'
   | 'library_cms'
+  | 'ramadan'
+  | 'diary'
   | 'about'
+  | 'privacy'
+  | 'admin'
+  | 'login'
   | 'not_found';
 
 export type EncyclopediaStats = {
@@ -241,4 +286,66 @@ export type EncyclopediaStats = {
   calculatedOrEstimatedCount: number;
   researchNeededCount: number;
   pendingReviewCount: number;
+};
+
+export type AuthRole = 'user' | 'admin';
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: AuthRole;
+  emailVerified?: boolean;
+  totpEnabled?: boolean;
+};
+
+export type AuthStatusInfo = {
+  user: AuthUser | null;
+};
+
+export type EncyclopediaRecordOverride = {
+  per100g?: Partial<NullableNutrientProfile>;
+  servingSizeG?: number;
+  sourceRef?: string;
+  sourceUrl?: string;
+  dataOrigin?: NutritionDataOrigin;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  updatedAt: string;
+  updatedBy?: string;
+};
+
+export type AdminAuditEntry = {
+  id: string;
+  at: string;
+  actorEmail: string;
+  action: string;
+  target: string;
+};
+
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'iftar' | 'suhoor';
+
+export type DailyDiaryEntry = {
+  id: string;
+  mealSlot: MealSlot;
+  itemKind: 'dish' | 'food';
+  itemId: string;
+  label: LocalizedText;
+  grams: number;
+  unitLabel?: string;
+};
+
+export type DailyDiaryTargets = {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  sodiumMg: number;
+};
+
+export type DailyDiaryRecord = {
+  date: string;
+  entries: DailyDiaryEntry[];
+  targets?: DailyDiaryTargets;
+  updatedAt: string;
 };

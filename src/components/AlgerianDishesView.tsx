@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Info, Scale, Search, Utensils, X } from 'lucide-react';
-import { HERO_TABLE_IMAGE, resolveDishImagePath } from '../data/foodMedia';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowRight, ArrowUpRight, Info, Printer, Scale, Search, Utensils, X } from 'lucide-react';
+import { HERO_TABLE_MEDIA, resolveDishResponsiveImage } from '../data/foodMedia';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import {
   AlgerianDish,
@@ -10,20 +11,32 @@ import {
   MedicalCondition,
 } from '../types/nutrition';
 import {
+  calculateDishGlycemicLoad,
+  calculateWhoSodiumPercentPerServing,
   ClinicalMineralKey,
   formatNutrientValue,
   getClinicalMineralLabel,
   getClinicalMineralTextClass,
-  getClinicalMineralTier,
-  normalizeFoodTerm,
+  getClinicalMineralTierForServing,
+  getGlycemicLoadLabel,
+  getProfileClinicalWarnings,
+  matchesMultilingualSearch,
   scaleNullableNutrient,
+  UNVERIFIED_LABEL,
+  WHO_SODIUM_DAILY_LIMIT_MG,
 } from '../utils/formatters';
+import { getMeasuresForDish } from '../utils/householdMeasures';
+import { CALCULATOR_COUNT } from './CalculatorsView';
 import {
   DataQualityBadge,
   DishSpecimenPlate,
+  ExtendedMicronutrientsGrid,
+  FoodResponsivePicture,
   MacroDistributionChart,
+  ReviewProvenanceBadge,
   ScientificTooltip,
 } from './ScientificComponents';
+import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 
 interface AlgerianDishesViewProps {
   lang: Language;
@@ -48,6 +61,8 @@ const CONDITIONS: { id: MedicalCondition | 'all'; labelKey: keyof typeof UI_TEXT
   { id: 'obesity', labelKey: 'conditionObesity' },
   { id: 'ckd', labelKey: 'conditionCkd' },
 ];
+
+export const MEDICAL_CONDITION_COUNT = CONDITIONS.filter((c) => c.id !== 'all').length;
 
 type DishGroupFilter =
   | 'all'
@@ -99,15 +114,22 @@ export function AlgerianDishesView({
   const [searchQuery, setSearchQuery] = useState('');
   const [basis, setBasis] = useState<'per100g' | 'perServing'>('per100g');
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [modalMeasureGrams, setModalMeasureGrams] = useState<number>(250);
+  const dishModalRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (selectedDishModal) {
+      setModalMeasureGrams(selectedDishModal.servingSizeG);
+    }
+  }, [selectedDishModal]);
+
+  useDialogAccessibility(Boolean(selectedDishModal), dishModalRef, () => onOpenDishModal(null));
 
   const visibleDishes = useMemo(() => {
-    const qRaw = searchQuery.trim().toLowerCase();
-    const qNorm = normalizeFoodTerm(searchQuery);
-
     const filtered = dishes.filter((d) => {
       if (!matchesDishGroup(d.category, selectedGroup)) return false;
-      if (qRaw) {
-        const hay = [
+      if (searchQuery.trim()) {
+        return matchesMultilingualSearch(searchQuery, [
           d.name.en,
           d.name.fr,
           d.name.ar,
@@ -115,14 +137,10 @@ export function AlgerianDishesView({
           d.region.fr,
           d.region.ar,
           d.keyIngredients.en,
+          d.keyIngredients.fr,
+          d.keyIngredients.ar,
           ...(d.alternativeNames ?? []),
-        ]
-          .join(' ')
-          .toLowerCase();
-        const hayNorm = normalizeFoodTerm(hay);
-        if (!hay.includes(qRaw) && !(qNorm && hayNorm.includes(qNorm))) {
-          return false;
-        }
+        ]);
       }
       return true;
     });
@@ -138,8 +156,8 @@ export function AlgerianDishesView({
 
   const orderedDishes = useMemo(() => {
     return [...visibleDishes].sort((a, b) => {
-      const aHasImg = Boolean(resolveDishImagePath(a) && !brokenImages[a.id]);
-      const bHasImg = Boolean(resolveDishImagePath(b) && !brokenImages[b.id]);
+      const aHasImg = Boolean(resolveDishResponsiveImage(a) && !brokenImages[a.id]);
+      const bHasImg = Boolean(resolveDishResponsiveImage(b) && !brokenImages[b.id]);
       if (aHasImg === bHasImg) return 0;
       return aHasImg ? -1 : 1;
     });
@@ -190,13 +208,13 @@ export function AlgerianDishesView({
     return map[cond];
   };
 
-  const mineralTitle = (mineral: ClinicalMineralKey, per100g: number | null) => {
-    const tier = getClinicalMineralTier(mineral, per100g);
+  const mineralTitle = (mineral: ClinicalMineralKey, per100g: number | null, servingSizeG: number) => {
+    const tier = getClinicalMineralTierForServing(mineral, per100g, servingSizeG);
     if (!tier) return undefined;
     return tr(
-      `${getClinicalMineralLabel(tier, 'en')} relative density per 100 g (contextual reference, not a universal safety label)`,
-      `Densité relative ${getClinicalMineralLabel(tier, 'fr').toLowerCase()} pour 100 g (repère contextuel uniquement)`,
-      `كثافة نسبية ${getClinicalMineralLabel(tier, 'ar')} لكل 100 غ (مرجع تثقيفي سياقي)`
+      `${getClinicalMineralLabel(tier, 'en')} per ${servingSizeG} g serving (contextual reference, not a universal safety label)`,
+      `Niveau ${getClinicalMineralLabel(tier, 'fr').toLowerCase()} par portion de ${servingSizeG} g (repère contextuel uniquement)`,
+      `مستوى ${getClinicalMineralLabel(tier, 'ar')} لكل حصة ${servingSizeG} غ (مرجع تثقيفي سياقي)`
     );
   };
 
@@ -262,7 +280,7 @@ export function AlgerianDishesView({
               </div>
               <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-2.5 py-2.5 sm:px-4 sm:py-3.5">
                 <dd className="font-display text-xl font-bold leading-none tabular-nums text-[var(--mz-accent-text)] sm:text-[1.75rem]">
-                  12
+                  {CALCULATOR_COUNT}
                 </dd>
                 <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
                   {tr('Clinical Calculators', 'Calculateurs Cliniques', 'حاسبة سريرية')}
@@ -301,10 +319,11 @@ export function AlgerianDishesView({
           <div className="relative flex min-h-[260px] items-stretch lg:col-span-5">
             <div className="mz-hero-media relative w-full overflow-hidden rounded-2xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)]">
               {!brokenImages['hero'] ? (
-                <img
-                  src={HERO_TABLE_IMAGE}
+                <FoodResponsivePicture
+                  media={HERO_TABLE_MEDIA}
                   alt="Steamed couscous, extra virgin olive oil, soaked chickpeas, zucchini, fresh cilantro, dates, and cracked freekeh wheat on limestone"
-                  referrerPolicy="no-referrer"
+                  sizes="(max-width: 1024px) 100vw, 480px"
+                  priority
                   onError={() => setBrokenImages((p) => ({ ...p, hero: true }))}
                   className="h-full w-full object-cover"
                 />
@@ -480,10 +499,14 @@ export function AlgerianDishesView({
           </div>
         </div>
 
-        {/* Subtle Clinical Mineral Density Legend */}
+        {/* Subtle Clinical Mineral Tier Legend */}
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--mz-subtle)]">
           <span className="font-medium text-[var(--mz-muted)]">
-            {tr('Na / K / P per 100 g reference density:', 'Densité Na / K / P pour 100 g :', 'كثافة الصوديوم والبوتاسيوم والفوسفور / 100 غ:')}
+            {tr(
+              'Na / K / P classification per dish serving size:',
+              'Classification Na / K / P par portion du plat :',
+              'تصنيف الصوديوم والبوتاسيوم والفوسفور حسب حجم حصة الطبق:'
+            )}
           </span>
           <span className="font-medium text-[var(--mz-good-text)]">
             {getClinicalMineralLabel('low', lang)}
@@ -493,6 +516,13 @@ export function AlgerianDishesView({
           </span>
           <span className="font-medium text-[var(--mz-high-text)]">
             {getClinicalMineralLabel('high', lang)}
+          </span>
+          <span className="text-[11px] text-[var(--mz-subtle)]">
+            {tr(
+              '(Na: ≤140 / 141–500 / >500 mg · K: ≤200 / 201–400 / >400 mg · P: ≤100 / 101–200 / >200 mg per serving)',
+              '(Na : ≤140 / 141–500 / >500 mg · K : ≤200 / 201–400 / >400 mg · P : ≤100 / 101–200 / >200 mg par portion)',
+              '(Na: ≤140 / 141–500 / >500 مغ · K: ≤200 / 201–400 / >400 مغ · P: ≤100 / 101–200 / >200 مغ لكل حصة)'
+            )}
           </span>
         </p>
 
@@ -519,16 +549,17 @@ export function AlgerianDishesView({
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {orderedDishes.map((dish, idx) => {
               const compared = compareIds.includes(`dish:${dish.id}`);
-              const imgPath = resolveDishImagePath(dish);
-              const showPhoto = Boolean(imgPath && !brokenImages[dish.id]);
+              const imgMedia = resolveDishResponsiveImage(dish);
+              const showPhoto = Boolean(imgMedia && !brokenImages[dish.id]);
               const activeCondNote =
                 selectedCondition !== 'all'
                   ? dish.conditionNotes.find((c) => c.condition === selectedCondition)
                   : undefined;
 
-              const naTier = getClinicalMineralTier('sodiumMg', dish.per100g.sodiumMg);
-              const kTier = getClinicalMineralTier('potassiumMg', dish.per100g.potassiumMg);
-              const pTier = getClinicalMineralTier('phosphorusMg', dish.per100g.phosphorusMg);
+              const naTier = getClinicalMineralTierForServing('sodiumMg', dish.per100g.sodiumMg, dish.servingSizeG);
+              const kTier = getClinicalMineralTierForServing('potassiumMg', dish.per100g.potassiumMg, dish.servingSizeG);
+              const pTier = getClinicalMineralTierForServing('phosphorusMg', dish.per100g.phosphorusMg, dish.servingSizeG);
+              const naWhoPct = calculateWhoSodiumPercentPerServing(dish.per100g.sodiumMg, dish.servingSizeG);
 
               return (
                 <article
@@ -537,12 +568,12 @@ export function AlgerianDishesView({
                 >
                   <div className="space-y-4">
                     {/* Consistent 4:3 Visual Header (nested radius 12px inside 16px card) */}
-                    {showPhoto ? (
+                    {showPhoto && imgMedia ? (
                       <div className="aspect-[4/3] overflow-hidden rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)]">
-                        <img
-                          src={imgPath}
+                        <FoodResponsivePicture
+                          media={imgMedia}
                           alt={pickText(dish.name, lang)}
-                          referrerPolicy="no-referrer"
+                          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 380px"
                           onError={() => setBrokenImages((p) => ({ ...p, [dish.id]: true }))}
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         />
@@ -612,25 +643,30 @@ export function AlgerianDishesView({
                           {renderMetricWithMutedUnit(dish.per100g.fiberG, dish.servingSizeG, 1, 'g')}
                         </dd>
                       </div>
-                      <div className="min-w-0" title={mineralTitle('sodiumMg', dish.per100g.sodiumMg)}>
+                      <div className="min-w-0" title={mineralTitle('sodiumMg', dish.per100g.sodiumMg, dish.servingSizeG)}>
                         <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
                           {tr('Sodium', 'Sodium', 'صوديوم')}
                         </dt>
                         <dd className={`whitespace-nowrap text-[13px] font-semibold tabular-nums ${getClinicalMineralTextClass(naTier)}`}>
                           {renderMetricWithMutedUnit(dish.per100g.sodiumMg, dish.servingSizeG, 0, 'mg')}
                         </dd>
+                        {naWhoPct !== null && (
+                          <div className="mt-0.5 text-[10px] font-normal text-[var(--mz-subtle)] tabular-nums">
+                            {naWhoPct}% {tr(`WHO (${dish.servingSizeG}g)`, `OMS (${dish.servingSizeG}g)`, `من الصحة العالمية (${dish.servingSizeG}غ)`)}
+                          </div>
+                        )}
                       </div>
                     </dl>
 
                     {/* Secondary Clinical Minerals Line */}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-[var(--mz-muted)]">
-                      <span title={mineralTitle('potassiumMg', dish.per100g.potassiumMg)}>
+                      <span title={mineralTitle('potassiumMg', dish.per100g.potassiumMg, dish.servingSizeG)}>
                         <span className="text-[var(--mz-subtle)]">K:</span>{' '}
                         <span className={`font-semibold ${getClinicalMineralTextClass(kTier)}`}>
                           {renderMetricWithMutedUnit(dish.per100g.potassiumMg, dish.servingSizeG, 0, 'mg')}
                         </span>
                       </span>
-                      <span title={mineralTitle('phosphorusMg', dish.per100g.phosphorusMg)}>
+                      <span title={mineralTitle('phosphorusMg', dish.per100g.phosphorusMg, dish.servingSizeG)}>
                         <span className="text-[var(--mz-subtle)]">P:</span>{' '}
                         <span className={`font-semibold ${getClinicalMineralTextClass(pTier)}`}>
                           {renderMetricWithMutedUnit(dish.per100g.phosphorusMg, dish.servingSizeG, 0, 'mg')}
@@ -718,252 +754,446 @@ export function AlgerianDishesView({
         )}
       </section>
 
-      {/* Full Clinical & Nutrient Modal */}
-      {selectedDishModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="dish-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--mz-backdrop)] p-4 backdrop-blur-[2px]"
-          onClick={() => onOpenDishModal(null)}
-        >
+      {/* Full Clinical & Nutrient Modal (Single Smooth Scroll Container) */}
+      {selectedDishModal && (() => {
+        const modalGl = calculateDishGlycemicLoad(selectedDishModal);
+        const modalWarnings = getProfileClinicalWarnings(
+          selectedDishModal.per100g,
+          modalMeasureGrams,
+          { ...selectedDishModal, servingSizeG: modalMeasureGrams }
+        );
+        const dishMeasures = getMeasuresForDish(selectedDishModal);
+        return (
           <div
-            className="mz-animate-in max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--mz-border)] bg-[var(--mz-surface)] p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dish-modal-title"
+            className="mz-print-dialog-overlay fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-[var(--mz-backdrop)] p-3 sm:p-6 backdrop-blur-[2px]"
+            onClick={() => onOpenDishModal(null)}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--mz-border)] pb-4">
-              <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mz-subtle)]">
-                  <span>{pickText(selectedDishModal.region, lang)}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{pickText(selectedDishModal.servingLabel, lang)}</span>
-                  <span aria-hidden="true">·</span>
-                  <DataQualityBadge origin={selectedDishModal.dataOrigin} lang={lang} />
-                </div>
-                <h2
-                  id="dish-modal-title"
-                  className="mt-1 font-display text-2xl font-bold text-[var(--mz-ink-strong)]"
-                >
-                  {pickText(selectedDishModal.name, lang)}
-                </h2>
-                {selectedDishModal.alternativeNames && selectedDishModal.alternativeNames.length > 0 && (
-                  <p className="mt-1 text-xs text-[var(--mz-muted)]">
-                    {tr('Alternative names & spellings:', 'Noms alternatifs :', 'أسماء بديلة:')}{' '}
-                    {selectedDishModal.alternativeNames.join(' · ')}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                aria-label="Close dish profile"
-                onClick={() => onOpenDishModal(null)}
-                className="cursor-pointer rounded-lg border border-[var(--mz-border)] p-2 text-[var(--mz-muted)] hover:bg-[var(--mz-surface-subtle)] hover:text-[var(--mz-ink-strong)]"
+            <div className="flex min-h-full items-start justify-center sm:items-center">
+              <div
+                ref={dishModalRef}
+                tabIndex={-1}
+                data-testid="dish-detail-modal-card"
+                className="mz-print-dialog-card mz-animate-in w-full max-w-3xl rounded-2xl border border-[var(--mz-border)] bg-[var(--mz-surface)] p-5 sm:p-6 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
               >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-5 space-y-6">
-              {selectedDishModal.originNote && (
-                <div className="rounded-xl border border-[var(--mz-accent-border)] bg-[var(--mz-accent-soft)] p-3.5 text-xs text-[var(--mz-ink)]">
-                  {pickText(selectedDishModal.originNote, lang)}
-                </div>
-              )}
-
-              <MacroDistributionChart profile={selectedDishModal.per100g} lang={lang} />
-
-              <div className="grid grid-cols-1 gap-4 text-sm text-[var(--mz-ink)] sm:grid-cols-2">
-                <div>
-                  <h3 className="text-xs font-semibold tracking-wide text-[var(--mz-subtle)]">
-                    {tr('Key Ingredients', 'Ingrédients clés', 'المكونات الرئيسية')}
-                  </h3>
-                  <p className="mt-1 leading-relaxed">
-                    {pickText(selectedDishModal.keyIngredients, lang)}
-                  </p>
-                </div>
-                <div>
-                  <h3 className="text-xs font-semibold tracking-wide text-[var(--mz-subtle)]">
-                    {tr('Cooking Method', 'Méthode de cuisson', 'طريقة التحضير')}
-                  </h3>
-                  <p className="mt-1 leading-relaxed">
-                    {pickText(selectedDishModal.cookingMethod, lang)}
-                  </p>
-                </div>
-              </div>
-
-              {selectedDishModal.regionalVariations && selectedDishModal.regionalVariations.length > 0 && (
-                <div className="space-y-2.5">
-                  <h3 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
-                    {tr(
-                      'Documented Regional & Household Variations',
-                      'Variantes Régionales Documentées',
-                      'التنويعات الجهوية الموثقة'
+                <div className="flex items-start justify-between gap-4 border-b border-[var(--mz-border)] pb-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mz-subtle)]">
+                      <span>{pickText(selectedDishModal.region, lang)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{pickText(selectedDishModal.servingLabel, lang)}</span>
+                      <span aria-hidden="true">·</span>
+                      <DataQualityBadge origin={selectedDishModal.dataOrigin} lang={lang} />
+                    </div>
+                    <h2
+                      id="dish-modal-title"
+                      className="mt-1 font-display text-2xl font-bold text-[var(--mz-ink-strong)]"
+                    >
+                      {pickText(selectedDishModal.name, lang)}
+                    </h2>
+                    {selectedDishModal.alternativeNames && selectedDishModal.alternativeNames.length > 0 && (
+                      <p className="mt-1 text-xs text-[var(--mz-muted)]">
+                        {tr('Alternative names & spellings:', 'Noms alternatifs :', 'أسماء بديلة:')}{' '}
+                        {selectedDishModal.alternativeNames.join(' · ')}
+                      </p>
                     )}
-                  </h3>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {selectedDishModal.regionalVariations.map((rv, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5 text-xs"
-                      >
-                        <p className="font-semibold text-[var(--mz-primary)]">
-                          {pickText(rv.region, lang)} · {pickText(rv.variationName, lang)}
-                        </p>
-                        <p className="mt-1 text-[var(--mz-ink)]">{pickText(rv.differences, lang)}</p>
-                      </div>
-                    ))}
+                  </div>
+                  <div className="no-print flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      aria-label={tr('Print dish nutrition card', 'Imprimer la fiche du plat', 'طباعة بطاقة الطبق')}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
+                    >
+                      <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">{tr('Print Card', 'Imprimer', 'طباعة')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={tr('Close dish profile', 'Fermer la fiche du plat', 'إغلاق ملف الطبق')}
+                      onClick={() => onOpenDishModal(null)}
+                      className="cursor-pointer rounded-lg border border-[var(--mz-border)] p-2 text-[var(--mz-muted)] hover:bg-[var(--mz-surface-subtle)] hover:text-[var(--mz-ink-strong)]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
-              )}
 
-              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
-                <div className="flex items-center text-xs font-semibold text-[var(--mz-ink-strong)]">
-                  <span>
-                    {tr('Glycemic & Dietary Pattern Context', 'Contexte glycémique', 'السياق السكري والنمط الغذائي')}
-                  </span>
-                  <ScientificTooltip
-                    term={tr('Glycemic Context', 'Contexte Glycémique', 'السياق السكري')}
-                    explanation={tr(
-                      'Post-prandial glucose response depends on cooking starch gelatinization, co-ingested fiber/protein/fat, and total portion weight.',
-                      'La réponse glycémique dépend de la gélatinisation, des fibres/lipides du repas et de la portion.',
-                      'تعتمد الاستجابة السكرية على درجة الطهي والألياف والدهون المرافقة وحجم الحصة.'
-                    )}
-                  />
-                </div>
-                <p className="mt-1 text-sm text-[var(--mz-ink)]">
-                  {pickText(selectedDishModal.glycemicContext, lang)}
-                </p>
-                <p className="mt-2 text-xs text-[var(--mz-subtle)]">
-                  {tr('Source:', 'Source :', 'المصدر:')} {selectedDishModal.dataSource}
-                </p>
-              </div>
-
-              {/* Sticky Zebra Complete Nutrient Table with Muted Units & Clinical Semantics */}
-              <div>
-                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
-                    {tr('Complete Nutritional Profile', 'Composition nutritionnelle détaillée', 'التركيب الغذائي الكامل')}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = selectedDishModal;
-                      onOpenDishModal(null);
-                      onAddDishToRecipe(target);
-                    }}
-                    className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
-                  >
-                    {t.useInRecipe}
-                  </button>
-                </div>
-                <div className="max-h-80 overflow-auto rounded-xl border border-[var(--mz-border)]">
-                  <table className="mz-table w-full text-left text-sm rtl:text-right">
-                    <thead className="text-xs font-semibold">
-                      <tr>
-                        <th className="px-3.5 py-2.5">{tr('Nutrient', 'Nutriment', 'العنصر')}</th>
-                        <th className="px-3.5 py-2.5 text-end">{t.per100g}</th>
-                        <th className="px-3.5 py-2.5 text-end">
-                          {t.perServing}{' '}
-                          <span className="font-normal text-[var(--mz-subtle)]">
-                            ({selectedDishModal.servingSizeG} g)
-                          </span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--mz-border)] font-mono text-xs tabular-nums sm:text-sm">
-                      {(
-                        [
-                          [tr('Energy', 'Énergie', 'الطاقة'), 'kcal', selectedDishModal.per100g.energyKcal, 0, undefined],
-                          [tr('Protein', 'Protéines', 'البروتين'), 'g', selectedDishModal.per100g.proteinG, 1, undefined],
-                          [tr('Carbohydrates', 'Glucides', 'الكربوهيدرات'), 'g', selectedDishModal.per100g.carbsG, 1, undefined],
-                          [tr('Fiber', 'Fibres', 'الألياف'), 'g', selectedDishModal.per100g.fiberG, 1, undefined],
-                          [tr('Sugars', 'Sucres', 'السكريات'), 'g', selectedDishModal.per100g.sugarG, 1, undefined],
-                          [tr('Total Fat', 'Lipides totaux', 'الدهون الكلية'), 'g', selectedDishModal.per100g.totalFatG, 1, undefined],
-                          [tr('Saturated Fat', 'Acides gras saturés', 'الدهون المشبعة'), 'g', selectedDishModal.per100g.saturatedFatG, 1, undefined],
-                          [tr('Sodium', 'Sodium', 'الصوديوم'), 'mg', selectedDishModal.per100g.sodiumMg, 0, 'sodiumMg'],
-                          [tr('Potassium', 'Potassium', 'البوتاسيوم'), 'mg', selectedDishModal.per100g.potassiumMg, 0, 'potassiumMg'],
-                          [tr('Phosphorus', 'Phosphore', 'الفوسفور'), 'mg', selectedDishModal.per100g.phosphorusMg, 0, 'phosphorusMg'],
-                          [tr('Calcium', 'Calcium', 'الكالسيوم'), 'mg', selectedDishModal.per100g.calciumMg, 0, undefined],
-                          [tr('Iron', 'Fer', 'الحديد'), 'mg', selectedDishModal.per100g.ironMg, 2, undefined],
-                          [tr('Vitamin C', 'Vitamine C', 'فيتامين C'), 'mg', selectedDishModal.per100g.vitaminCMg, 1, undefined],
-                        ] as const
-                      ).map(([label, unit, raw, d, mineralKey]) => {
-                        const srv = scaleNullableNutrient(raw, selectedDishModal.servingSizeG, 'perServing', d);
-                        const tier = mineralKey ? getClinicalMineralTier(mineralKey, raw) : null;
-                        const tone = tier ? getClinicalMineralTextClass(tier) : 'text-[var(--mz-ink)]';
-                        return (
-                          <tr key={label}>
-                            <td className="px-3.5 py-2.5 font-sans font-medium text-[var(--mz-ink-strong)]">
-                              <span>{label}</span>
-                              {tier && (
-                                <span className={`ms-2 text-[11px] font-semibold ${tone}`}>
-                                  · {getClinicalMineralLabel(tier, lang)}
-                                </span>
-                              )}
-                            </td>
-                            <td className={`px-3.5 py-2.5 text-end ${tier ? `font-semibold ${tone}` : 'text-[var(--mz-ink)]'}`}>
-                              {raw === null ? (
-                                <span className="font-sans text-xs font-normal text-[var(--mz-subtle)]">
-                                  {formatNutrientValue(null, d, lang)}
-                                </span>
-                              ) : (
-                                <>
-                                  {formatNutrientValue(raw, d, lang)}{' '}
-                                  <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
-                                </>
-                              )}
-                            </td>
-                            <td className="px-3.5 py-2.5 text-end font-semibold text-[var(--mz-primary)]">
-                              {srv === null ? (
-                                <span className="font-sans text-xs font-normal text-[var(--mz-subtle)]">
-                                  {formatNutrientValue(null, d, lang)}
-                                </span>
-                              ) : (
-                                <>
-                                  {formatNutrientValue(srv, d, lang)}{' '}
-                                  <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
-                                </>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* All 5 Medical Condition Considerations */}
-              <div className="space-y-3">
-                <h3 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
-                  {tr(
-                    'Educational Considerations Across Clinical Contexts',
-                    'Considérations éducatives selon les 5 contextes cliniques',
-                    'الاعتبارات التعليمية للحالات الصحية الخمس'
-                  )}
-                </h3>
-                <p className="text-xs text-[var(--mz-muted)]">{t.clinicalNoticeBody}</p>
-                <div className="space-y-2.5">
-                  {selectedDishModal.conditionNotes.map((cn) => (
-                    <div
-                      key={cn.condition}
-                      className={`rounded-xl border p-3.5 text-xs leading-relaxed ${focusToneClass(
-                        cn.focusLevel
-                      )}`}
-                    >
-                      <div className="font-semibold">
-                        {conditionLabel(cn.condition)} · {focusLabel(cn.focusLevel)}
-                      </div>
-                      <p className="mt-1">{pickText(cn.note, lang)}</p>
-                      <p className="mt-1 font-medium">{pickText(cn.preparationTip, lang)}</p>
+                <div className="mt-5 space-y-6">
+                  {selectedDishModal.originNote && (
+                    <div className="rounded-xl border border-[var(--mz-accent-border)] bg-[var(--mz-accent-soft)] p-3.5 text-xs text-[var(--mz-ink)]">
+                      {pickText(selectedDishModal.originNote, lang)}
                     </div>
-                  ))}
+                  )}
+
+                  {modalWarnings.length > 0 && (
+                    <div
+                      role="status"
+                      className="space-y-2 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs text-[var(--mz-high-text)]"
+                    >
+                      <div className="flex items-center gap-1.5 font-semibold">
+                        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>
+                          {tr(
+                            `Clinical Threshold Alerts (${modalMeasureGrams} g serving)`,
+                            `Alertes de Seuils Cliniques (portion ${modalMeasureGrams} g)`,
+                            `تنبيهات العتبات السريرية (لحصة ${modalMeasureGrams} غ)`
+                          )}
+                        </span>
+                      </div>
+                      <ul className="space-y-1 ps-5 list-disc">
+                        {modalWarnings.map((w) => (
+                          <li key={w.id}>
+                            <strong>{w.label[lang]}:</strong> {w.detail[lang]}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-4 py-3">
+                    <label htmlFor="dish-household-measure" className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+                      {tr(
+                        'Algerian Household Measure Preview:',
+                        'Mesure Ménagère Locale :',
+                        'معاينة المقياس المنزلي الجزائري:'
+                      )}
+                    </label>
+                    <select
+                      id="dish-household-measure"
+                      value={modalMeasureGrams}
+                      onChange={(e) => setModalMeasureGrams(Number(e.target.value))}
+                      className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)]"
+                    >
+                      {dishMeasures.map((m) => (
+                        <option key={m.id} value={m.gramsPerUnit}>
+                          {m.label[lang]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <MacroDistributionChart
+                    profile={selectedDishModal.per100g}
+                    servingSizeG={modalMeasureGrams}
+                    lang={lang}
+                  />
+
+                  <div className="grid grid-cols-1 gap-4 text-sm text-[var(--mz-ink)] sm:grid-cols-2">
+                    <div>
+                      <h3 className="text-xs font-semibold tracking-wide text-[var(--mz-subtle)]">
+                        {tr('Key Ingredients', 'Ingrédients clés', 'المكونات الرئيسية')}
+                      </h3>
+                      <p className="mt-1 leading-relaxed">
+                        {pickText(selectedDishModal.keyIngredients, lang)}
+                      </p>
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-semibold tracking-wide text-[var(--mz-subtle)]">
+                        {tr('Cooking Method', 'Méthode de cuisson', 'طريقة التحضير')}
+                      </h3>
+                      <p className="mt-1 leading-relaxed">
+                        {pickText(selectedDishModal.cookingMethod, lang)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {selectedDishModal.ingredients && selectedDishModal.ingredients.length > 0 && (
+                    <div className="space-y-2.5">
+                      <h3 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
+                        {tr(
+                          `Standardized Recipe Ingredients (per ${selectedDishModal.servingSizeG} g serving)`,
+                          `Ingrédients standardisés de la recette (portion de ${selectedDishModal.servingSizeG} g)`,
+                          `المكونات المعيارية للوصفة (لكل حصة ${selectedDishModal.servingSizeG} غ)`
+                        )}
+                      </h3>
+                      <div className="overflow-x-auto rounded-xl border border-[var(--mz-border)]">
+                        <table className="mz-table w-full text-start text-xs">
+                          <thead className="font-semibold">
+                            <tr>
+                              <th className="px-3.5 py-2">{tr('Ingredient', 'Ingrédient', 'المكون')}</th>
+                              <th className="px-3.5 py-2 text-end">{tr('Weight', 'Poids', 'الوزن')}</th>
+                              <th className="px-3.5 py-2">{tr('Reference Source ID', 'Référence Source', 'معرف المصدر المرجعي')}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--mz-border)]">
+                            {selectedDishModal.ingredients.map((ing, i) => (
+                              <tr key={i}>
+                                <td className="px-3.5 py-2 font-medium text-[var(--mz-ink-strong)]">
+                                  <div>{pickText(ing.name, lang)}</div>
+                                  {ing.proxyNote && (
+                                    <div className="mt-0.5 text-[11px] font-normal text-[var(--mz-muted)]">
+                                      {pickText(ing.proxyNote, lang)}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-3.5 py-2 text-end font-mono tabular-nums text-[var(--mz-ink)]">
+                                  {ing.weightG} g
+                                </td>
+                                <td className="px-3.5 py-2 font-mono text-[11px] text-[var(--mz-subtle)]">
+                                  {ing.fdcId ? `USDA FDC #${ing.fdcId}` : UNVERIFIED_LABEL[lang]}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedDishModal.regionalVariations && selectedDishModal.regionalVariations.length > 0 && (
+                    <div className="space-y-2.5">
+                      <h3 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
+                        {tr(
+                          'Documented Regional & Household Variations',
+                          'Variantes Régionales Documentées',
+                          'التنويعات الجهوية الموثقة'
+                        )}
+                      </h3>
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {selectedDishModal.regionalVariations.map((rv, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5 text-xs"
+                          >
+                            <p className="font-semibold text-[var(--mz-primary)]">
+                              {pickText(rv.region, lang)} · {pickText(rv.variationName, lang)}
+                            </p>
+                            <p className="mt-1 text-[var(--mz-ink)]">{pickText(rv.differences, lang)}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-2 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center text-xs font-semibold text-[var(--mz-ink-strong)]">
+                        <span>
+                          {tr('Glycemic Index, Load & Dietary Context', 'Indice, Charge Glycémique & Contexte', 'المؤشر والحمل السكري والسياق الغذائي')}
+                        </span>
+                        <ScientificTooltip
+                          term={tr('Glycemic Load (GL)', 'Charge Glycémique (CG)', 'الحمل السكري (GL)')}
+                          explanation={tr(
+                            'GL per serving = (GI × available carbohydrates per serving in g) ÷ 100. Low ≤10, Moderate 11–19, High ≥20. Never inferred without a cited GI.',
+                            'CG par portion = (IG × glucides disponibles par portion en g) ÷ 100. Basse ≤10, Modérée 11–19, Élevée ≥20.',
+                            'الحمل السكري للحصة = (المؤشر السكري × الكربوهيدرات المتاحة بالغرام) ÷ 100. منخفض ≤10، متوسط 11–19، مرتفع ≥20.'
+                          )}
+                        />
+                      </div>
+                      {modalGl ? (
+                        <span
+                          className={`font-mono text-xs font-semibold tabular-nums ${
+                            modalGl.tier === 'high'
+                              ? 'text-[var(--mz-high-text)]'
+                              : modalGl.tier === 'moderate'
+                              ? 'text-[var(--mz-mod-text)]'
+                              : 'text-[var(--mz-good-text)]'
+                          }`}
+                        >
+                          GI {modalGl.gi} · GL {modalGl.gl} ({getGlycemicLoadLabel(modalGl.tier, lang)})
+                        </span>
+                      ) : (
+                        <span className="font-mono text-xs font-semibold text-[var(--mz-muted)]">
+                          {tr('GI / GL:', 'IG / CG :', 'المؤشر والحمل السكري:')}{' '}
+                          {UNVERIFIED_LABEL[lang]}
+                        </span>
+                      )}
+                    </div>
+
+                    {modalGl ? (
+                      <p className="text-xs text-[var(--mz-muted)]">
+                        {tr(
+                          `Calculated for 1 serving (${selectedDishModal.servingSizeG} g): available carbs ${modalGl.availableCarbsPerServingG} g × GI ${modalGl.gi} ÷ 100 = GL ${modalGl.gl} (${getGlycemicLoadLabel(modalGl.tier, lang)}). Reference: ${modalGl.citation}.`,
+                          `Calculé pour 1 portion (${selectedDishModal.servingSizeG} g) : glucides disponibles ${modalGl.availableCarbsPerServingG} g × IG ${modalGl.gi} ÷ 100 = CG ${modalGl.gl} (${getGlycemicLoadLabel(modalGl.tier, lang)}). Source : ${modalGl.citation}.`,
+                          `محسوب لحصة واحدة (${selectedDishModal.servingSizeG} غ): الكربوهيدرات المتاحة ${modalGl.availableCarbsPerServingG} غ × المؤشر ${modalGl.gi} ÷ 100 = الحمل السكري ${modalGl.gl} (${getGlycemicLoadLabel(modalGl.tier, lang)}). المرجع: ${modalGl.citation}.`
+                        )}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-[var(--mz-muted)]">
+                        {tr(
+                          'No published human GI measurement exists for this composite dish; therefore no Glycemic Load tier is assigned.',
+                          'Aucune mesure publiée d’indice glycémique n’existe pour ce plat composé ; aucun niveau de charge glycémique n’est donc avancé.',
+                          'لا توجد دراسة منشورة للمؤشر السكري لهذا الطبق المركب، لذلك لا يتم افتراض مستوى للحمل السكري.'
+                        )}
+                      </p>
+                    )}
+
+                    <p className="text-sm text-[var(--mz-ink)]">
+                      {pickText(selectedDishModal.glycemicContext, lang)}
+                    </p>
+                    <p className="pt-1 text-xs text-[var(--mz-subtle)]">
+                      {tr('Source:', 'Source :', 'المصدر:')} {selectedDishModal.dataSource}
+                    </p>
+                    <ReviewProvenanceBadge
+                      reviewedAt={selectedDishModal.reviewedAt}
+                      reviewedBy={selectedDishModal.reviewedBy}
+                      sourceUrl={selectedDishModal.sourceUrl}
+                      lang={lang}
+                    />
+                  </div>
+
+                  <ExtendedMicronutrientsGrid
+                    extendedNutrients={selectedDishModal.extendedNutrients}
+                    nutrientRanges={selectedDishModal.nutrientRanges}
+                    lang={lang}
+                  />
+
+                  {/* Complete Nutrient Table (No Nested Vertical Scrollbar) */}
+                  <div>
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
+                        {tr('Complete Nutritional Profile', 'Composition nutritionnelle détaillée', 'التركيب الغذائي الكامل')}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = selectedDishModal;
+                          onOpenDishModal(null);
+                          onAddDishToRecipe(target);
+                        }}
+                        className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+                      >
+                        {t.useInRecipe}
+                      </button>
+                    </div>
+                    <div className="overflow-x-auto rounded-xl border border-[var(--mz-border)]">
+                      <table className="mz-table w-full text-left text-sm rtl:text-right">
+                        <thead className="text-xs font-semibold">
+                          <tr>
+                            <th className="px-3.5 py-2.5">{tr('Nutrient', 'Nutriment', 'العنصر')}</th>
+                            <th className="px-3.5 py-2.5 text-end">{t.per100g}</th>
+                            <th className="px-3.5 py-2.5 text-end">
+                              {t.perServing}{' '}
+                              <span className="font-normal text-[var(--mz-subtle)]">
+                                ({modalMeasureGrams} g)
+                              </span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--mz-border)] font-mono text-xs tabular-nums sm:text-sm">
+                          {(
+                            [
+                              [tr('Energy', 'Énergie', 'الطاقة'), 'kcal', selectedDishModal.per100g.energyKcal, 0, undefined],
+                              [tr('Protein', 'Protéines', 'البروتين'), 'g', selectedDishModal.per100g.proteinG, 1, undefined],
+                              [tr('Carbohydrates', 'Glucides', 'الكربوهيدرات'), 'g', selectedDishModal.per100g.carbsG, 1, undefined],
+                              [tr('Fiber', 'Fibres', 'الألياف'), 'g', selectedDishModal.per100g.fiberG, 1, undefined],
+                              [tr('Sugars', 'Sucres', 'السكريات'), 'g', selectedDishModal.per100g.sugarG, 1, undefined],
+                              [tr('Total Fat', 'Lipides totaux', 'الدهون الكلية'), 'g', selectedDishModal.per100g.totalFatG, 1, undefined],
+                              [tr('Saturated Fat', 'Acides gras saturés', 'الدهون المشبعة'), 'g', selectedDishModal.per100g.saturatedFatG, 1, undefined],
+                              [tr('Sodium', 'Sodium', 'الصوديوم'), 'mg', selectedDishModal.per100g.sodiumMg, 0, 'sodiumMg'],
+                              [tr('Potassium', 'Potassium', 'البوتاسيوم'), 'mg', selectedDishModal.per100g.potassiumMg, 0, 'potassiumMg'],
+                              [tr('Phosphorus', 'Phosphore', 'الفوسفور'), 'mg', selectedDishModal.per100g.phosphorusMg, 0, 'phosphorusMg'],
+                              [tr('Calcium', 'Calcium', 'الكالسيوم'), 'mg', selectedDishModal.per100g.calciumMg, 0, undefined],
+                              [tr('Iron', 'Fer', 'الحديد'), 'mg', selectedDishModal.per100g.ironMg, 2, undefined],
+                              [tr('Vitamin C', 'Vitamine C', 'فيتامين C'), 'mg', selectedDishModal.per100g.vitaminCMg, 1, undefined],
+                            ] as const
+                          ).map(([label, unit, raw, d, mineralKey]) => {
+                            const srv = scaleNullableNutrient(raw, modalMeasureGrams, 'perServing', d);
+                            const tier = mineralKey
+                              ? getClinicalMineralTierForServing(mineralKey, raw, modalMeasureGrams)
+                              : null;
+                            const tone = tier ? getClinicalMineralTextClass(tier) : 'text-[var(--mz-ink)]';
+                            const whoNaPct =
+                              mineralKey === 'sodiumMg'
+                                ? calculateWhoSodiumPercentPerServing(raw, modalMeasureGrams)
+                                : null;
+                            return (
+                              <tr key={label}>
+                                <td className="px-3.5 py-2.5 font-sans font-medium text-[var(--mz-ink-strong)]">
+                                  <span>{label}</span>
+                                  {tier && (
+                                    <span className={`ms-2 text-[11px] font-semibold ${tone}`}>
+                                      · {getClinicalMineralLabel(tier, lang)}{' '}
+                                      {tr(
+                                        `(per ${modalMeasureGrams} g serving)`,
+                                        `(par portion de ${modalMeasureGrams} g)`,
+                                        `(لكل حصة ${modalMeasureGrams} غ)`
+                                      )}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-3.5 py-2.5 text-end text-[var(--mz-ink)]">
+                                  {raw === null ? (
+                                    <span className="font-sans text-xs font-normal text-[var(--mz-subtle)]">
+                                      {formatNutrientValue(null, d, lang)}
+                                    </span>
+                                  ) : (
+                                    <>
+                                      {formatNutrientValue(raw, d, lang)}{' '}
+                                      <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
+                                    </>
+                                  )}
+                                </td>
+                                <td className={`px-3.5 py-2.5 text-end font-semibold ${tier ? tone : 'text-[var(--mz-primary)]'}`}>
+                                  {srv === null ? (
+                                    <span className="font-sans text-xs font-normal text-[var(--mz-subtle)]">
+                                      {formatNutrientValue(null, d, lang)}
+                                    </span>
+                                  ) : (
+                                    <div>
+                                      <span>
+                                        {formatNutrientValue(srv, d, lang)}{' '}
+                                        <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
+                                      </span>
+                                      {whoNaPct !== null && (
+                                        <div className="mt-0.5 font-sans text-[11px] font-normal text-[var(--mz-muted)]">
+                                          {whoNaPct}% {tr(
+                                            `of WHO daily limit (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString()} mg)`,
+                                            `de la limite OMS (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString('fr-FR')} mg/j)`,
+                                            `من الحد اليومي لمنظمة الصحة العالمية (${WHO_SODIUM_DAILY_LIMIT_MG} مغ)`
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* All 5 Medical Condition Considerations */}
+                  <div className="space-y-3">
+                    <h3 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
+                      {tr(
+                        'Educational Considerations Across Clinical Contexts',
+                        'Considérations éducatives selon les 5 contextes cliniques',
+                        'الاعتبارات التعليمية للحالات الصحية الخمس'
+                      )}
+                    </h3>
+                    <p className="text-xs text-[var(--mz-muted)]">{t.clinicalNoticeBody}</p>
+                    <div className="space-y-2.5">
+                      {selectedDishModal.conditionNotes.map((cn) => (
+                        <div
+                          key={cn.condition}
+                          className={`rounded-xl border p-3.5 text-xs leading-relaxed ${focusToneClass(
+                            cn.focusLevel
+                          )}`}
+                        >
+                          <div className="font-semibold">
+                            {conditionLabel(cn.condition)} · {focusLabel(cn.focusLevel)}
+                          </div>
+                          <p className="mt-1">{pickText(cn.note, lang)}</p>
+                          <p className="mt-1 font-medium">{pickText(cn.preparationTip, lang)}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <MedicalDisclaimerBanner lang={lang} compact />
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

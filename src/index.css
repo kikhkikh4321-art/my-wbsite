@@ -44,7 +44,7 @@
   --mz-ink: #1E293B;
   --mz-ink-strong: #0F172A;
   --mz-muted: #475569;
-  --mz-subtle: #64748B;
+  --mz-subtle: #526071;
 
   /* Hairline Borders */
   --mz-border: #E2E7E4;
@@ -87,7 +87,7 @@
   --mz-primary: #34B3A4;
   --mz-primary-hover: #4CC7B8;
   --mz-btn-primary: #146E64;
-  --mz-btn-primary-hover: #198579;
+  --mz-btn-primary-hover: #177B6F;
   --mz-btn-dark: #1E2E2B;
   --mz-btn-dark-hover: #146E64;
   --mz-primary-soft: rgba(52, 179, 164, 0.14);
@@ -111,8 +111,8 @@
   /* Typography */
   --mz-ink: #E5ECEA;
   --mz-ink-strong: #F8FAFC;
-  --mz-muted: #A3B4AF;
-  --mz-subtle: #839791;
+  --mz-muted: #BCCBC6;
+  --mz-subtle: #9BB0AA;
 
   /* Hairline Borders */
   --mz-border: #22332F;
@@ -382,6 +382,18 @@
     margin: 0 !important;
     padding: 0 !important;
     max-width: 100% !important;
+  }
+  .mz-print-dialog-overlay {
+    position: static !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  .mz-print-dialog-card {
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
   }
   section,
   table,

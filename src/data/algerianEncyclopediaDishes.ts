@@ -1,4 +1,4 @@
-import {
+import type {
   AlgerianDish,
   ConditionConsideration,
   DishCategory,
@@ -6,7 +6,7 @@ import {
   NullableNutrientProfile,
   NutritionDataOrigin,
   RegionalVariation,
-} from '../types/nutrition';
+} from '../types/nutrition.ts';
 
 function lt(en: string, fr: string, ar: string): LocalizedText {
   return { en, fr, ar };

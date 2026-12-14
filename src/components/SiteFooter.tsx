@@ -3,6 +3,7 @@ import { pickText, UI_TEXT } from '../i18n/translations';
 import { ActiveTab, Language } from '../types/nutrition';
 import { ONBOARDING_COPY } from '../utils/onboarding';
 import { MizanLogoMark } from './MizanLogoMark';
+import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 
 interface SiteFooterProps {
   lang: Language;
@@ -13,6 +14,8 @@ interface SiteFooterProps {
       databaseSubMode?: 'table' | 'admin';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
+      authMode?: 'login' | 'signup';
+      legalTab?: 'privacy' | 'terms';
     }
   ) => void;
   experienceLabel?: string;
@@ -110,6 +113,24 @@ export function SiteFooter({
                   <span>{tr('Comparison Lab', 'Comparateur', 'مختبر المقارنة')}</span>
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('diary')}
+                  className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
+                >
+                  <span>{tr('Daily Meal Diary', 'Journal Alimentaire', 'مفكرة الوجبات')}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('ramadan')}
+                  className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
+                >
+                  <span>{tr('Ramadan Clinical Guide', 'Guide Ramadan', 'تغذية رمضان')}</span>
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -147,7 +168,16 @@ export function SiteFooter({
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('database', { databaseSubMode: 'admin' })}
+                  onClick={() => onNavigate('login', { authMode: 'login' })}
+                  className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
+                >
+                  <span>{tr('Member Sign In / Sign Up', 'Connexion / Inscription', 'تسجيل الدخول / إنشاء حساب')}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admin')}
                   className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
                 >
                   <span>{t.openEncyclopediaAdmin}</span>
@@ -161,6 +191,24 @@ export function SiteFooter({
                 >
                   <Info className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
                   <span>{tr('About MIZANUTRA', 'À propos de MIZANUTRA', 'حول MIZANUTRA')}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('privacy', { legalTab: 'privacy' })}
+                  className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
+                >
+                  <span>{tr('Privacy Policy (Law 18-07)', 'Confidentialité (Loi 18-07)', 'سياسة الخصوصية (قانون 18-07)')}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('privacy', { legalTab: 'terms' })}
+                  className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
+                >
+                  <span>{tr('Terms & Clinical Scope', 'Conditions & Cadre Clinique', 'شروط الاستخدام والضوابط')}</span>
                 </button>
               </li>
             </ul>
@@ -242,6 +290,9 @@ export function SiteFooter({
               </div>
             )}
           </div>
+        </div>
+        <div className="mt-8">
+          <MedicalDisclaimerBanner lang={lang} compact />
         </div>
       </div>
 

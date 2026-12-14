@@ -1,4 +1,4 @@
-import { FoodItem } from '../types/nutrition';
+import type { FoodItem } from '../types/nutrition.ts';
 
 export const FOOD_COMPOSITION_DB: FoodItem[] = [
   // CEREALS (RAW vs COOKED PAIRS)
@@ -332,26 +332,39 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: { en: '150 g cooked', fr: '150 g cuite', ar: '150 غ مطبوخة' },
     sourceRef: 'USDA FoodData Central #169292',
+    sourceUrl: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169292/nutrients',
+    dataOrigin: 'laboratory_measured',
+    reviewedAt: '2026-03-15',
+    reviewedBy: 'MIZANUTRA Scientific Editorial Board',
     rawCookedPairId: 'zucchini-raw',
     moistureYieldNote: {
-      en: 'Boiling retains ~80% of potassium if broth is discarded, while Vitamin C drops from heat.',
-      fr: 'La cuisson à l’eau réduit le potassium si l’eau est jetée, ainsi que la vitamine C.',
+      en: 'Boiling retains ~80% of potassium if broth is discarded, while Vitamin C drops from heat. USDA #169292 energy uses vegetable-specific Merrill-Watt factors (2.44/3.57/8.37).',
+      fr: 'La cuisson à l’eau réduit le potassium si l’eau est jetée, ainsi que la vitamine C (facteurs spécifiques USDA #169292).',
       ar: 'السلق يخفض جزءاً من البوتاسيوم عند التخلص من الماء، كما ينخفض فيتامين C بالحرارة.',
     },
     per100g: {
       energyKcal: 15,
-      proteinG: 1.1,
-      carbsG: 2.7,
+      proteinG: 1.14,
+      carbsG: 2.69,
       fiberG: 1.0,
-      sugarG: 1.7,
-      totalFatG: 0.4,
+      sugarG: 1.71,
+      totalFatG: 0.36,
       saturatedFatG: 0.07,
       sodiumMg: 3,
       potassiumMg: 264,
       phosphorusMg: 37,
       calciumMg: 18,
-      ironMg: 0.4,
+      ironMg: 0.37,
       vitaminCMg: 12.9,
+    },
+    extendedNutrients: {
+      vitaminAUg: 56,
+      vitaminB12Ug: 0,
+      folateUg: 28,
+      zincMg: 0.33,
+      magnesiumMg: 19,
+      cholesterolMg: 0,
+      addedSugarG: 0,
     },
   },
   {

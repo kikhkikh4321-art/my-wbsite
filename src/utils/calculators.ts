@@ -16,15 +16,43 @@ const ACTIVITY_FACTORS: Record<ActivityLevel, number> = {
   very_active: 1.9,
 };
 
+export const SAFE_MIN_KCAL_BY_SEX: Record<SexOption, number> = {
+  female: 1200,
+  male: 1500,
+};
+
+const PEDIATRIC_GUIDANCE_ERROR: LocalizedText = {
+  en: 'Under 18 years: adult BMI categories, BMR, TDEE, and calorie equations do not apply. Please consult a pediatrician and use WHO BMI-for-age growth charts.',
+  fr: 'Moins de 18 ans : les seuils IMC adultes et équations BMR/TDEE/calories ne s’appliquent pas. Veuillez consulter un pédiatre et utiliser les courbes OMS IMC-pour-l’âge.',
+  ar: 'أقل من 18 سنة: تصنيفات السمنة ومعادلات الأيض والسعرات للبالغين لا تنطبق. يُرجى استشارة طبيب أطفال واستخدام منحنيات النمو المعيارية لمنظمة الصحة العالمية.',
+};
+
 function isFinitePositive(val: number, min: number, max: number): boolean {
   return Number.isFinite(val) && val >= min && val <= max;
 }
 
-// 1. BMI Calculator
-export function calculateBMI(weightKg: number, heightCm: number): ValidationResult<{
+// 1. BMI Calculator (adults 18+)
+export function calculateBMI(
+  weightKg: number,
+  heightCm: number,
+  ageYears = 25
+): ValidationResult<{
   bmi: number;
   category: LocalizedText;
 }> {
+  if (!isFinitePositive(ageYears, 1, 110)) {
+    return {
+      ok: false,
+      error: {
+        en: 'Age must be between 1 and 110 years.',
+        fr: 'L’âge doit être compris entre 1 et 110 ans.',
+        ar: 'يجب أن يكون العمر بين 1 و 110 سنوات.',
+      },
+    };
+  }
+  if (ageYears < 18) {
+    return { ok: false, error: PEDIATRIC_GUIDANCE_ERROR };
+  }
   if (!isFinitePositive(weightKg, 20, 350)) {
     return {
       ok: false,
@@ -60,7 +88,7 @@ export function calculateBMI(weightKg: number, heightCm: number): ValidationResu
   return { ok: true, data: { bmi, category } };
 }
 
-// 2. BMR Calculator (Mifflin-St Jeor + Revised Harris-Benedict comparison)
+// 2. BMR Calculator (adults 18+: Mifflin-St Jeor + Revised Harris-Benedict comparison)
 export function calculateBMR(
   weightKg: number,
   heightCm: number,
@@ -70,6 +98,19 @@ export function calculateBMR(
   mifflinKcal: number;
   harrisBenedictKcal: number;
 }> {
+  if (!isFinitePositive(ageYears, 1, 110)) {
+    return {
+      ok: false,
+      error: {
+        en: 'Age must be between 1 and 110 years.',
+        fr: 'L’âge doit être compris entre 1 et 110 ans.',
+        ar: 'يجب أن يكون العمر بين 1 و 110 سنوات.',
+      },
+    };
+  }
+  if (ageYears < 18) {
+    return { ok: false, error: PEDIATRIC_GUIDANCE_ERROR };
+  }
   if (!isFinitePositive(weightKg, 20, 350)) {
     return {
       ok: false,
@@ -90,16 +131,6 @@ export function calculateBMR(
       },
     };
   }
-  if (!isFinitePositive(ageYears, 10, 110)) {
-    return {
-      ok: false,
-      error: {
-        en: 'Age must be between 10 and 110 years.',
-        fr: 'L’âge doit être compris entre 10 et 110 ans.',
-        ar: 'يجب أن يكون العمر بين 10 و 110 سنوات.',
-      },
-    };
-  }
   const mifflinRaw =
     sex === 'male'
       ? 10 * weightKg + 6.25 * heightCm - 5 * ageYears + 5
@@ -117,7 +148,7 @@ export function calculateBMR(
   };
 }
 
-// 3. TDEE Calculator
+// 3. TDEE Calculator (adults 18+)
 export function calculateTDEE(
   weightKg: number,
   heightCm: number,
@@ -138,11 +169,32 @@ export function calculateTDEE(
   };
 }
 
-// 4. Calorie Requirements Calculator
+// 4. Calorie Requirements Calculator (sex-specific clinical energy floor: 1200 F / 1500 M, adults 18+)
 export function calculateCalorieTarget(
   tdeeKcal: number,
-  goal: CalorieGoal
-): ValidationResult<{ targetKcal: number; deltaKcal: number }> {
+  goal: CalorieGoal,
+  sex: SexOption = 'female',
+  ageYears = 25
+): ValidationResult<{
+  targetKcal: number;
+  deltaKcal: number;
+  floorApplied: boolean;
+  minSafeKcal: number;
+  floorNotice?: LocalizedText;
+}> {
+  if (!isFinitePositive(ageYears, 1, 110)) {
+    return {
+      ok: false,
+      error: {
+        en: 'Age must be between 1 and 110 years.',
+        fr: 'L’âge doit être compris entre 1 et 110 ans.',
+        ar: 'يجب أن يكون العمر بين 1 و 110 سنوات.',
+      },
+    };
+  }
+  if (ageYears < 18) {
+    return { ok: false, error: PEDIATRIC_GUIDANCE_ERROR };
+  }
   if (!isFinitePositive(tdeeKcal, 700, 7500)) {
     return {
       ok: false,
@@ -160,11 +212,31 @@ export function calculateCalorieTarget(
     gain_lean: 300,
   };
   const deltaKcal = deltas[goal];
+  const minSafeKcal = SAFE_MIN_KCAL_BY_SEX[sex];
+  const rawTarget = Math.round(tdeeKcal + deltaKcal);
+  const floorApplied = rawTarget < minSafeKcal;
+  const targetKcal = floorApplied ? minSafeKcal : rawTarget;
+
   return {
     ok: true,
     data: {
-      targetKcal: Math.max(1100, Math.round(tdeeKcal + deltaKcal)),
+      targetKcal,
       deltaKcal,
+      floorApplied,
+      minSafeKcal,
+      floorNotice: floorApplied
+        ? {
+            en: `Clinical safety floor applied (${minSafeKcal} kcal/day minimum for adult ${
+              sex === 'male' ? 'men' : 'women'
+            }). Going below ${minSafeKcal} kcal/day increases nutrient deficiency risk without medical supervision.`,
+            fr: `Plancher de sécurité clinique appliqué (${minSafeKcal} kcal/jour minimum pour ${
+              sex === 'male' ? 'l’homme' : 'la femme'
+            } adulte). Descendre sous ce seuil expose à des carences sans suivi médical.`,
+            ar: `تم تطبيق الحد الأدنى الآمن للسعرات (${minSafeKcal} سعرة/يوم لـ${
+              sex === 'male' ? 'لرجال' : 'لنساء'
+            } البالغين). النزول دون هذا الحد دون إشراف طبي قد يسبب نقصاً غذائياً.`,
+          }
+        : undefined,
     },
   };
 }
@@ -172,8 +244,14 @@ export function calculateCalorieTarget(
 // 5. Protein Requirements Calculator
 export function calculateProteinRequirement(
   weightKg: number,
-  factorGPerKg: number
-): ValidationResult<{ gramsPerDay: number; kcalFromProtein: number }> {
+  factorGPerKg: number,
+  options: { hasCkd?: boolean } = {}
+): ValidationResult<{
+  gramsPerDay: number;
+  kcalFromProtein: number;
+  highIntakeWarning?: LocalizedText;
+  ckdNotice?: LocalizedText;
+}> {
   if (!isFinitePositive(weightKg, 20, 350)) {
     return {
       ok: false,
@@ -195,11 +273,39 @@ export function calculateProteinRequirement(
     };
   }
   const gramsPerDay = Number((weightKg * factorGPerKg).toFixed(1));
+  const highIntakeWarning: LocalizedText | undefined =
+    factorGPerKg > 2.0
+      ? {
+          en: `High protein target (${factorGPerKg} g/kg > 2.0 g/kg/day): ensure adequate hydration and clinical clearance, especially if any renal or hepatic impairment is present.`,
+          fr: `Apport protéique élevé (${factorGPerKg} g/kg > 2,0 g/kg/j) : nécessite une hydratation suffisante et l’exclusion préalable d’une atteinte rénale ou hépatique.`,
+          ar: `هدف بروتين مرتفع (${factorGPerKg} غ/كغ > 2.0 غ/كغ/يوم): يتطلب شرب كمية كافية من الماء والتأكد طبياً من سلامة وظائف الكلى والكبد.`,
+        }
+      : undefined;
+
+  const ckdNotice: LocalizedText | undefined = options.hasCkd
+    ? {
+        en:
+          factorGPerKg > 1.0
+            ? 'CKD Alert: High protein targets (>1.0 g/kg) may accelerate kidney workload in non-dialysis CKD (KDIGO G3–G5 generally targets 0.6–0.8 g/kg unless on dialysis). Consult a nephrologist.'
+            : 'CKD Context: Protein requirements differ between conservative CKD (typically 0.6–0.8 g/kg) and dialysis (1.0–1.2 g/kg). Follow nephrology guidance.',
+        fr:
+          factorGPerKg > 1.0
+            ? 'Alerte MRC : Un apport > 1,0 g/kg peut surcharger les reins hors dialyse (KDIGO G3–G5 vise souvent 0,6–0,8 g/kg). Consultez un néphrologue.'
+            : 'Contexte MRC : Les cibles diffèrent entre MRC conservatrice (0,6–0,8 g/kg) et dialyse (1,0–1,2 g/kg). Suivez l’avis néphrologique.',
+        ar:
+          factorGPerKg > 1.0
+            ? 'تنبيه أمراض الكلى المزمنة: تجاوز 1.0 غ/كغ قد يزيد العبء على الكلى في المراحل غير الخاضعة للغسيل (إرشادات KDIGO توصي عادة بـ 0.6–0.8 غ/كغ). استشر طبيب الكلى.'
+            : 'سياق أمراض الكلى المزمنة: تختلف الحاجة بين المرحلة التحفظية (0.6–0.8 غ/كغ) والغسيل الكلوي (1.0–1.2 غ/كغ). التزم بخطة طبيب الكلى.',
+      }
+    : undefined;
+
   return {
     ok: true,
     data: {
       gramsPerDay,
       kcalFromProtein: Math.round(gramsPerDay * 4),
+      highIntakeWarning,
+      ckdNotice,
     },
   };
 }
@@ -333,11 +439,17 @@ export function calculateMacroDistribution(
   };
 }
 
-// 9. Estimated Water Requirements
+// 9. Estimated Water Requirements (approximate heuristic: ~30–35 mL/kg + activity estimate)
 export function calculateWaterRequirement(
   weightKg: number,
   exerciseMinutesPerDay: number
-): ValidationResult<{ baseMl: number; activityMl: number; totalMl: number; totalLiters: number }> {
+): ValidationResult<{
+  baseMl: number;
+  activityMl: number;
+  totalMl: number;
+  totalLiters: number;
+  heuristicNote: LocalizedText;
+}> {
   if (!isFinitePositive(weightKg, 15, 350)) {
     return {
       ok: false,
@@ -368,6 +480,11 @@ export function calculateWaterRequirement(
       activityMl,
       totalMl,
       totalLiters: Number((totalMl / 1000).toFixed(2)),
+      heuristicNote: {
+        en: 'Approximate heuristic (~30–35 mL/kg baseline + sweat replacement). Includes water from soups, fruits, and beverages; not valid for fluid-restricted conditions.',
+        fr: 'Heuristique approximative (~30–35 mL/kg de base + exercice). Inclut l’eau des soupes, fruits et boissons ; non applicable en restriction hydrique.',
+        ar: 'تقدير تقريبي (~30–35 مل/كغ كقاعدة + تعويض النشاط). يشمل السوائل من الشربة والفواكه والمشروبات؛ ولا يصلح لمن لديهم تقييد للسوائل.',
+      },
     },
   };
 }

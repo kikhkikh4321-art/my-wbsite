@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { BookOpen, Database, FlaskConical, Globe, GraduationCap, Mail, Scale, Send, ShieldCheck, Users } from 'lucide-react';
 import { UI_TEXT } from '../i18n/translations';
 import { ActiveTab, EncyclopediaStats, Language } from '../types/nutrition';
+import { MEDICAL_CONDITION_COUNT } from './AlgerianDishesView';
+import { CALCULATOR_COUNT } from './CalculatorsView';
 
 interface AboutViewProps {
   lang: Language;
@@ -86,11 +88,11 @@ export function AboutView({ lang, stats, onNavigate, onNotify }: AboutViewProps)
             </div>
             <div>
               <dt className="text-xs text-[var(--mz-subtle)]">{tr('Clinical Calculators', 'Calculateurs cliniques', 'الحاسبات السريرية')}</dt>
-              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">12</dd>
+              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">{CALCULATOR_COUNT}</dd>
             </div>
             <div>
               <dt className="text-xs text-[var(--mz-subtle)]">{tr('Condition Contexts', 'Contextes pathologiques', 'السياقات المرضية')}</dt>
-              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">5</dd>
+              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">{MEDICAL_CONDITION_COUNT}</dd>
             </div>
             <div>
               <dt className="text-xs text-[var(--mz-subtle)]">{tr('Languages', 'Langues', 'اللغات')}</dt>

@@ -5,10 +5,12 @@ import {
   Calculator,
   CheckCircle2,
   Cookie,
+  ExternalLink,
   FlaskConical,
   HelpCircle,
   Info,
   SearchCheck,
+  ShieldCheck,
   Soup,
   Sprout,
   Utensils,
@@ -16,11 +18,16 @@ import {
   X,
 } from 'lucide-react';
 import { pickText } from '../i18n/translations';
+import type { ResponsiveFoodMedia } from '../data/foodMedia';
 import {
   AlgerianDish,
   DishCategory,
+  ExtendedNutrientKey,
+  ExtendedNutrientProfile,
   Language,
   NullableNutrientProfile,
+  NutrientKey,
+  NutrientRangeMap,
   NutritionDataOrigin,
 } from '../types/nutrition';
 import { formatNutrientValue, getDataOriginLabel, getDataOriginToneClass } from '../utils/formatters';
@@ -108,15 +115,183 @@ export function DataQualityBadge({
   );
 }
 
+export function ReviewProvenanceBadge({
+  reviewedAt,
+  reviewedBy,
+  sourceUrl,
+  lang,
+}: {
+  reviewedAt?: string;
+  reviewedBy?: string;
+  sourceUrl?: string;
+  lang: Language;
+}) {
+  if (!reviewedAt && !reviewedBy && !sourceUrl) return null;
+  const safeHref = sourceUrl && /^https?:\/\//i.test(sourceUrl) ? sourceUrl : null;
+  const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--mz-muted)]">
+      {(reviewedAt || reviewedBy) && (
+        <span className="inline-flex items-center gap-1 font-medium text-[var(--mz-ink)]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+          <span>
+            {tr('Reviewed', 'Révisé', 'تمت المراجعة')}
+            {reviewedAt ? ` ${reviewedAt}` : ''}
+            {reviewedBy ? ` · ${reviewedBy}` : ''}
+          </span>
+        </span>
+      )}
+      {safeHref && (
+        <a
+          href={safeHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-semibold text-[var(--mz-primary)] underline underline-offset-2 hover:text-[var(--mz-btn-primary-hover)]"
+        >
+          <span>{tr('Reference Database Source', 'Source de référence', 'رابط المصدر العلمي')}</span>
+          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+        </a>
+      )}
+    </div>
+  );
+}
+
+const EXTENDED_META: {
+  key: ExtendedNutrientKey;
+  unit: string;
+  decimals: number;
+  label: { en: string; fr: string; ar: string };
+}[] = [
+  { key: 'vitaminAUg', unit: 'µg', decimals: 1, label: { en: 'Vitamin A', fr: 'Vitamine A', ar: 'فيتامين A' } },
+  { key: 'vitaminB12Ug', unit: 'µg', decimals: 2, label: { en: 'Vitamin B12', fr: 'Vitamine B12', ar: 'فيتامين B12' } },
+  { key: 'folateUg', unit: 'µg', decimals: 0, label: { en: 'Folate', fr: 'Folates', ar: 'حمض الفوليك' } },
+  { key: 'zincMg', unit: 'mg', decimals: 2, label: { en: 'Zinc', fr: 'Zinc', ar: 'الزنك' } },
+  { key: 'magnesiumMg', unit: 'mg', decimals: 0, label: { en: 'Magnesium', fr: 'Magnésium', ar: 'المغنيسيوم' } },
+  { key: 'cholesterolMg', unit: 'mg', decimals: 0, label: { en: 'Cholesterol', fr: 'Cholestérol', ar: 'الكوليسترول' } },
+  { key: 'addedSugarG', unit: 'g', decimals: 1, label: { en: 'Added Sugar', fr: 'Sucres ajoutés', ar: 'السكريات المضافة' } },
+];
+
+const RANGE_META: Record<NutrientKey, { unit: string; label: { en: string; fr: string; ar: string } }> = {
+  energyKcal: { unit: 'kcal', label: { en: 'Energy', fr: 'Énergie', ar: 'الطاقة' } },
+  proteinG: { unit: 'g', label: { en: 'Protein', fr: 'Protéines', ar: 'البروتين' } },
+  carbsG: { unit: 'g', label: { en: 'Carbs', fr: 'Glucides', ar: 'الكربوهيدرات' } },
+  fiberG: { unit: 'g', label: { en: 'Fiber', fr: 'Fibres', ar: 'الألياف' } },
+  sugarG: { unit: 'g', label: { en: 'Sugars', fr: 'Sucres', ar: 'السكريات' } },
+  totalFatG: { unit: 'g', label: { en: 'Total Fat', fr: 'Lipides', ar: 'الدهون' } },
+  saturatedFatG: { unit: 'g', label: { en: 'Saturated Fat', fr: 'Saturés', ar: 'الدهون المشبعة' } },
+  sodiumMg: { unit: 'mg', label: { en: 'Sodium', fr: 'Sodium', ar: 'الصوديوم' } },
+  potassiumMg: { unit: 'mg', label: { en: 'Potassium', fr: 'Potassium', ar: 'البوتاسيوم' } },
+  phosphorusMg: { unit: 'mg', label: { en: 'Phosphorus', fr: 'Phosphore', ar: 'الفوسفور' } },
+  calciumMg: { unit: 'mg', label: { en: 'Calcium', fr: 'Calcium', ar: 'الكالسيوم' } },
+  ironMg: { unit: 'mg', label: { en: 'Iron', fr: 'Fer', ar: 'الحديد' } },
+  vitaminCMg: { unit: 'mg', label: { en: 'Vitamin C', fr: 'Vitamine C', ar: 'فيتامين C' } },
+};
+
+export function ExtendedMicronutrientsGrid({
+  extendedNutrients,
+  nutrientRanges,
+  lang,
+}: {
+  extendedNutrients?: Partial<ExtendedNutrientProfile>;
+  nutrientRanges?: NutrientRangeMap;
+  lang: Language;
+}) {
+  const hasExtended = extendedNutrients && Object.keys(extendedNutrients).length > 0;
+  const rangeEntries = nutrientRanges
+    ? (Object.entries(nutrientRanges) as [NutrientKey, { min: number; max: number } | undefined][]).filter(
+        ([, r]) => Boolean(r)
+      )
+    : [];
+
+  if (!hasExtended && rangeEntries.length === 0) return null;
+
+  const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+
+  return (
+    <div className="space-y-4 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+      {rangeEntries.length > 0 && (
+        <div>
+          <h4 className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+            {tr(
+              'Documented Preparation Variance (per 100 g)',
+              'Plage de variation documentée (pour 100 g)',
+              'نطاق التباين الموثق حسب التحضير (لكل 100 غ)'
+            )}
+          </h4>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {rangeEntries.map(([key, range]) => {
+              if (!range) return null;
+              const meta = RANGE_META[key];
+              return (
+                <div
+                  key={key}
+                  className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--mz-ink)]"
+                >
+                  <span className="font-sans font-medium text-[var(--mz-muted)]">{meta.label[lang]}: </span>
+                  <span className="font-semibold text-[var(--mz-ink-strong)]">
+                    {range.min}–{range.max} {meta.unit}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {hasExtended && (
+        <div>
+          <h4 className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+            {tr(
+              'Extended Micronutrients & Sterols (per 100 g — unmeasured fields remain Unavailable)',
+              'Micronutriments étendus & stérols (pour 100 g — données manquantes non imputées)',
+              'المغذيات الدقيقة الإضافية (لكل 100 غ — الحقول غير المقاسة تبقى غير متوفرة)'
+            )}
+          </h4>
+          <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {EXTENDED_META.map((item) => {
+              const rawVal = extendedNutrients?.[item.key] ?? null;
+              return (
+                <div
+                  key={item.key}
+                  className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1.5 text-xs"
+                >
+                  <dt className="text-[11px] font-medium text-[var(--mz-muted)]">{item.label[lang]}</dt>
+                  <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[var(--mz-ink-strong)]">
+                    {rawVal === null ? (
+                      <span className="font-sans font-normal text-[var(--mz-subtle)]">
+                        {formatNutrientValue(null, item.decimals, lang)}
+                      </span>
+                    ) : (
+                      <>
+                        {formatNutrientValue(rawVal, item.decimals, lang)}{' '}
+                        <span className="font-normal text-[var(--mz-subtle)]">{item.unit}</span>
+                      </>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* 3. Macronutrient Energy Distribution Chart                                 */
 /* -------------------------------------------------------------------------- */
 export function MacroDistributionChart({
   profile,
   lang,
+  servingSizeG,
+  basis = 'per100g',
 }: {
   profile: NullableNutrientProfile;
   lang: Language;
+  servingSizeG?: number;
+  basis?: 'per100g' | 'perServing';
 }) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
   const breakdown = calculateMacroEnergyBreakdown(profile);
@@ -132,6 +307,15 @@ export function MacroDistributionChart({
       </div>
     );
   }
+
+  const totalPerServingKcal =
+    basis === 'perServing'
+      ? profile.energyKcal !== null
+        ? Math.round(profile.energyKcal)
+        : breakdown.totalMacroKcal
+      : servingSizeG && profile.energyKcal !== null
+      ? Math.round((profile.energyKcal * servingSizeG) / 100)
+      : null;
 
   return (
     <div className="space-y-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
@@ -153,9 +337,24 @@ export function MacroDistributionChart({
             )}
           />
         </div>
-        <span className="font-mono text-[11px] tabular-nums text-[var(--mz-subtle)]">
-          {breakdown.totalMacroKcal} kcal {tr('from macros', 'des macros', 'من المغذيات')}
-        </span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--mz-muted)]">
+          <span>
+            {basis === 'perServing'
+              ? `${breakdown.totalMacroKcal} kcal ${tr('from macros per serving', 'des macros par portion', 'من المغذيات لكل حصة')}`
+              : `${breakdown.totalMacroKcal} ${tr('kcal per 100 g (macros)', 'kcal pour 100 g (macros)', 'سعرة لكل 100 غ (مغذيات)')}`}
+          </span>
+          {totalPerServingKcal !== null && (
+            <span className="font-semibold text-[var(--mz-primary)]">
+              {basis === 'perServing'
+                ? `${tr('Total per serving:', 'Total par portion :', 'الإجمالي لكل حصة:')} ${totalPerServingKcal} kcal`
+                : `${tr(
+                    `Total per serving (${servingSizeG} g):`,
+                    `Total par portion (${servingSizeG} g) :`,
+                    `الإجمالي لكل حصة (${servingSizeG} غ):`
+                  )} ${totalPerServingKcal} kcal`}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Crisp Stacked Proportional Bar */}
@@ -397,5 +596,65 @@ export function CatalogSkeleton({ rows = 3 }: { rows?: number }) {
         />
       ))}
     </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 8. Responsive Multi-Format <picture> Element (AVIF + WebP + Sizes)         */
+/* -------------------------------------------------------------------------- */
+export function FoodResponsivePicture({
+  media,
+  alt,
+  sizes,
+  className,
+  priority = false,
+  onError,
+}: {
+  media: ResponsiveFoodMedia | string;
+  alt: string;
+  sizes: string;
+  className?: string;
+  priority?: boolean;
+  onError?: () => void;
+}) {
+  if (typeof media === 'string') {
+    return (
+      <img
+        src={media}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        decoding="async"
+        onError={onError}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <picture className="block h-full w-full">
+      <source
+        type="image/avif"
+        srcSet={`${media.avif480} 480w, ${media.avif960} 960w`}
+        sizes={sizes}
+      />
+      <source
+        type="image/webp"
+        srcSet={`${media.webp480} 480w, ${media.webp960} 960w`}
+        sizes={sizes}
+      />
+      <img
+        src={media.webp960}
+        alt={alt}
+        width={media.width}
+        height={media.height}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        decoding="async"
+        onError={onError}
+        className={className}
+      />
+    </picture>
   );
 }

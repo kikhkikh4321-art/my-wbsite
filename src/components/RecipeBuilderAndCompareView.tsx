@@ -22,6 +22,7 @@ import {
 } from '../utils/recipeMath';
 import { loadSavedRecipes, saveSavedRecipes } from '../utils/storage';
 import { MacroDistributionChart, ScientificTooltip } from './ScientificComponents';
+import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 
 interface RecipeBuilderAndCompareViewProps {
   lang: Language;
@@ -592,7 +593,7 @@ export function RecipeBuilderAndCompareView({
                 </p>
               ) : (
                 <div className="space-y-4">
-                  <MacroDistributionChart profile={recipeCalc.perServing} lang={lang} />
+                  <MacroDistributionChart profile={recipeCalc.perServing} basis="perServing" lang={lang} />
 
                   <div className="overflow-x-auto">
                     {recipeCalc.incompleteNutrients.length > 0 && (
@@ -689,6 +690,7 @@ export function RecipeBuilderAndCompareView({
                   {t.exportJson}
                 </button>
               </div>
+              <MedicalDisclaimerBanner lang={lang} compact />
             </section>
           </div>
         </div>

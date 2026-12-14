@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { pickText } from '../i18n/translations';
 import { AlgerianDish, FoodItem, Language, LocalizedText } from '../types/nutrition';
 import { formatNutrientValue } from '../utils/formatters';
+import { ALGERIAN_HOUSEHOLD_UNITS } from '../utils/householdMeasures';
 import {
   ActivityLevel,
   calculateBMI,
@@ -20,6 +21,7 @@ import {
   SexOption,
 } from '../utils/calculators';
 import { ScientificTooltip } from './ScientificComponents';
+import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 
 export type CalculatorId =
   | 'bmi'
@@ -108,14 +110,14 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     title: { en: 'Calorie Requirements', fr: 'Besoins Caloriques Quotidiens', ar: 'حاسبة الاحتياج اليومي من السعرات' },
     formula: 'Target Energy = TDEE + Goal Delta (−500 / −300 / 0 / +300 kcal/day)',
     assumptions: {
-      en: 'Uses a gradual ±300 to 500 kcal/day adjustment around estimated TDEE, floored at 1100 kcal/day for safety.',
-      fr: 'Applique un ajustement progressif de ±300 à 500 kcal/jour avec plancher de sécurité.',
-      ar: 'يطبّق تعديلاً تدريجياً (±300 إلى 500 سعرة/يوم) حول التقدير اليومي.',
+      en: 'Uses a gradual ±300 to 500 kcal/day adjustment around estimated TDEE, with sex-specific safety floors (1200 kcal/day women, 1500 kcal/day men) for adults 18+.',
+      fr: 'Applique un ajustement progressif de ±300 à 500 kcal/jour avec plancher clinique (1200 kcal femme, 1500 kcal homme) pour adultes 18+.',
+      ar: 'يطبّق تعديلاً تدريجياً (±300 إلى 500 سعرة/يوم) مع حد أدنى سريري آمن (1200 للنساء / 1500 للرجال) للبالغين فوق 18 سنة.',
     },
     limitations: {
-      en: 'Metabolic adaptation occurs during prolonged energy deficits; clinical supervision is advised for chronic conditions.',
-      fr: 'Une adaptation métabolique survient lors de déficits prolongés ; suivi médical conseillé en cas de pathologie.',
-      ar: 'يحدث تكيّف استقلابي مع الاستمرار في العجز السعري؛ ويُوصى بالمتابعة الطبية في الأمراض المزمنة.',
+      en: 'Metabolic adaptation occurs during prolonged energy deficits; clinical supervision is advised for chronic conditions, pregnancy, or lactation.',
+      fr: 'Une adaptation métabolique survient lors de déficits prolongés ; suivi médical conseillé en cas de pathologie, grossesse ou allaitement.',
+      ar: 'يحدث تكيّف استقلابي مع العجز المستمر؛ ويُوصى بالمتابعة الطبية في الأمراض المزمنة والحمل والرضاعة.',
     },
   },
   {
@@ -188,9 +190,9 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     title: { en: 'Estimated Water Requirements', fr: 'Besoins Hydriques Estimés', ar: 'حاسبة الاحتياج التقديري للماء' },
     formula: 'Water (mL/day) = (Weight kg × 32.5 mL) + (Exercise min / 30 × 350 mL)',
     assumptions: {
-      en: 'Estimates total fluid need in temperate climate (~30–35 mL/kg baseline plus sweat replacement).',
-      fr: 'Estime les besoins hydriques en climat tempéré (~30–35 mL/kg + activité).',
-      ar: 'يقدّر الاحتياج اليومي في المناخ المعتدل (~30–35 مل/كغ مضافاً إليه تعويض النشاط).',
+      en: 'Approximate heuristic (~30–35 mL/kg baseline + sweat estimate) in temperate climate, NOT a clinical hydration measurement.',
+      fr: 'Heuristique approximative (~30–35 mL/kg + activité) en climat tempéré, et NON une mesure clinique exacte.',
+      ar: 'معادلة تقديرية تقريبية (~30–35 مل/كغ + النشاط) في المناخ المعتدل وليست قياساً سريرياً دقيقاً.',
     },
     limitations: {
       en: 'NOT valid for patients under fluid restriction (advanced CKD, heart failure, ascites) or extreme Saharan heat; follow clinician fluid limits.',
@@ -248,6 +250,8 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
   },
 ];
 
+export const CALCULATOR_COUNT = CALCULATOR_CATALOG.length;
+
 export function CalculatorsView({
   lang,
   dishes,
@@ -280,6 +284,11 @@ export function CalculatorsView({
   const [exerciseMinStr, setExerciseMinStr] = useState('30');
   const [initWeightStr, setInitWeightStr] = useState('88');
   const [currWeightStr, setCurrWeightStr] = useState('82');
+
+  // Optional clinical safety flags (pregnancy/lactation, CKD, diabetes)
+  const [flagPregnantOrLactating, setFlagPregnantOrLactating] = useState(false);
+  const [flagCkd, setFlagCkd] = useState(false);
+  const [flagDiabetes, setFlagDiabetes] = useState(false);
 
   // Portion calculator states
   const portionItems = useMemo(() => {
@@ -318,11 +327,14 @@ export function CalculatorsView({
   const meta = CALCULATOR_CATALOG.find((c) => c.id === activeId)!;
 
   // Evaluate active calculator
-  const bmiRes = calculateBMI(parseInput(weightStr), parseInput(heightStr));
-  const bmrRes = calculateBMR(parseInput(weightStr), parseInput(heightStr), parseInput(ageStr), sex);
-  const tdeeRes = calculateTDEE(parseInput(weightStr), parseInput(heightStr), parseInput(ageStr), sex, activity);
-  const calRes = calculateCalorieTarget(parseInput(tdeeOverrideStr), goal);
-  const protRes = calculateProteinRequirement(parseInput(weightStr), parseInput(proteinFactorStr));
+  const ageNum = parseInput(ageStr);
+  const bmiRes = calculateBMI(parseInput(weightStr), parseInput(heightStr), ageNum);
+  const bmrRes = calculateBMR(parseInput(weightStr), parseInput(heightStr), ageNum, sex);
+  const tdeeRes = calculateTDEE(parseInput(weightStr), parseInput(heightStr), ageNum, sex, activity);
+  const calRes = calculateCalorieTarget(parseInput(tdeeOverrideStr), goal, sex, ageNum);
+  const protRes = calculateProteinRequirement(parseInput(weightStr), parseInput(proteinFactorStr), {
+    hasCkd: flagCkd,
+  });
   const carbRes = calculateCarbRequirement(parseInput(targetKcalStr), parseInput(carbPctStr));
   const fatRes = calculateFatRequirement(parseInput(targetKcalStr), parseInput(fatPctStr));
   const macroRes = calculateMacroDistribution(
@@ -376,6 +388,84 @@ export function CalculatorsView({
         </button>
       </div>
 
+      <MedicalDisclaimerBanner lang={lang} />
+
+      {/* Optional Clinical Condition Caution Flags */}
+      <div className="no-print mz-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+            {tr(
+              'Clinical Context Flags (check if applicable for safety notices)',
+              'Contexte clinique particulier (cocher pour afficher les précautions)',
+              'سياقات سريرية خاصة (حدّد ما ينطبق لعرض تنبيهات السلامة)'
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-4 text-xs font-medium text-[var(--mz-ink)]">
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={flagPregnantOrLactating}
+              onChange={(e) => setFlagPregnantOrLactating(e.target.checked)}
+              className="rounded border-[var(--mz-border)]"
+            />
+            <span>{tr('Pregnancy / Lactation', 'Grossesse / Allaitement', 'الحمل / الرضاعة')}</span>
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={flagCkd}
+              onChange={(e) => setFlagCkd(e.target.checked)}
+              className="rounded border-[var(--mz-border)]"
+            />
+            <span>{tr('Chronic Kidney Disease (CKD)', 'Maladie Rénale Chronique (MRC)', 'مرض الكلى المزمن (CKD)')}</span>
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={flagDiabetes}
+              onChange={(e) => setFlagDiabetes(e.target.checked)}
+              className="rounded border-[var(--mz-border)]"
+            />
+            <span>{tr('Diabetes / Glucose Monitoring', 'Diabète', 'السكري')}</span>
+          </label>
+        </div>
+        {(flagPregnantOrLactating || flagCkd || flagDiabetes) && (
+          <div className="space-y-1.5 rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs text-[var(--mz-high-text)]">
+            {flagPregnantOrLactating && (
+              <p>
+                •{' '}
+                {tr(
+                  'Pregnancy / Lactation: Standard adult deficit equations and BMI cutoffs do not apply; extra energy (+300–500 kcal), folate, iron, and obstetric nutrition supervision are required.',
+                  'Grossesse / Allaitement : Les déficits énergétiques et seuils IMC standards ne s’appliquent pas ; suivi obstétrical et apports accrus requis.',
+                  'الحمل والرضاعة: لا تُطبق معادلات خفض الوزن أو تصنيف مؤشر كتلة الجسم القياسي؛ يجب المتابعة مع الطبيب لضمان زيادة الطاقة والحديد والفولات.'
+                )}
+              </p>
+            )}
+            {flagCkd && (
+              <p>
+                •{' '}
+                {tr(
+                  'Chronic Kidney Disease (CKD): Protein, sodium, potassium, phosphorus, and fluid limits vary strictly by CKD stage (conservative G3–G5 vs. dialysis). Use nephrologist prescriptions rather than general formulas.',
+                  'Maladie Rénale Chronique (MRC) : Protéines, sodium, potassium, phosphore et liquides dépendent du stade (G3–G5 vs dialyse). Suivez les cibles néphrologiques.',
+                  'مرض الكلى المزمن: تختلف حدود البروتين والصوديوم والبوتاسيوم والفوسفور والسوائل بدقة حسب مرحلة المرض (ما قبل الغسيل أو أثناءه). التزم بوصفة طبيب الكلى.'
+                )}
+              </p>
+            )}
+            {flagDiabetes && (
+              <p>
+                •{' '}
+                {tr(
+                  'Diabetes: Carbohydrate percentage, meal timing, and caloric deficit interact directly with insulin/hypoglycemic medication; align adjustments with glycemic logs.',
+                  'Diabète : La part glucidique et le déficit calorique interagissent avec l’insuline et les antidiabétiques ; adaptez selon votre surveillance glycémique.',
+                  'السكري: تتفاعل نسبة الكربوهيدرات وعجز السعرات مباشرة مع الأنسولين وأدوية السكر؛ طابق التعديلات مع قياسات السكر والطبيب.'
+                )}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Navigation List of all 12 Calculators */}
         <aside className="no-print lg:col-span-4">
@@ -398,7 +488,7 @@ export function CalculatorsView({
                   >
                     <span
                       className={`font-mono text-xs tabular-nums ${
-                        active ? 'text-white/80' : 'text-[var(--mz-subtle)]'
+                        active ? 'text-white' : 'text-[var(--mz-subtle)]'
                       }`}
                     >
                       {c.num}.
@@ -433,7 +523,7 @@ export function CalculatorsView({
               {/* 1. BMI */}
               {activeId === 'bmi' && (
                 <>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label htmlFor="calc-weight" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'الوزن (كغ)' : lang === 'fr' ? 'Poids (kg)' : 'Weight (kg)'}
@@ -457,6 +547,19 @@ export function CalculatorsView({
                         step="0.5"
                         value={heightStr}
                         onChange={(e) => setHeightStr(e.target.value)}
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="calc-age-bmi" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                        {tr('Age (years · ≥18)', 'Âge (ans · ≥18)', 'العمر (سنة · ≥18)')}
+                      </label>
+                      <input
+                        id="calc-age-bmi"
+                        type="number"
+                        step="1"
+                        value={ageStr}
+                        onChange={(e) => setAgeStr(e.target.value)}
                         className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                       />
                     </div>
@@ -607,12 +710,21 @@ export function CalculatorsView({
               {/* 4. Calorie Requirements */}
               {activeId === 'calories' && (
                 <>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label htmlFor="cal-tdee" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {lang === 'ar' ? 'إجمالي الطاقة اليومية TDEE (سعرة)' : 'Estimated TDEE (kcal/day)'}
                       </label>
                       <input id="cal-tdee" type="number" value={tdeeOverrideStr} onChange={(e) => setTdeeOverrideStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
+                    </div>
+                    <div>
+                      <label htmlFor="cal-sex" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                        {tr('Sex (floor: 1200 F / 1500 M)', 'Sexe (plancher 1200 F / 1500 H)', 'الجنس (الحد 1200 أ / 1500 ذ)')}
+                      </label>
+                      <select id="cal-sex" value={sex} onChange={(e) => setSex(e.target.value as SexOption)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm">
+                        <option value="male">{tr('Male (min 1500 kcal)', 'Homme (min 1500 kcal)', 'ذكر (الحد 1500)')}</option>
+                        <option value="female">{tr('Female (min 1200 kcal)', 'Femme (min 1200 kcal)', 'أنثى (الحد 1200)')}</option>
+                      </select>
                     </div>
                     <div>
                       <label htmlFor="cal-goal" className="block text-xs font-semibold text-[var(--mz-muted)]">
@@ -629,13 +741,20 @@ export function CalculatorsView({
                   {!calRes.ok ? (
                     renderError(calRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
-                      <p className="text-xs font-semibold text-[var(--mz-muted)]">
-                        Delta: {calRes.data.deltaKcal >= 0 ? `+${calRes.data.deltaKcal}` : calRes.data.deltaKcal} kcal/day
-                      </p>
-                      <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                        {calRes.data.targetKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
-                      </p>
+                    <div className="space-y-3">
+                      <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                        <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                          Delta: {calRes.data.deltaKcal >= 0 ? `+${calRes.data.deltaKcal}` : calRes.data.deltaKcal} kcal/day · {tr(`Minimum floor: ${calRes.data.minSafeKcal} kcal`, `Plancher : ${calRes.data.minSafeKcal} kcal`, `الحد الأدنى الآمن: ${calRes.data.minSafeKcal} سعرة`)}
+                        </p>
+                        <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                          {calRes.data.targetKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
+                        </p>
+                      </div>
+                      {calRes.data.floorNotice && (
+                        <div role="status" className="rounded-lg border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] p-3.5 text-xs font-medium text-[var(--mz-mod-text)]">
+                          {pickText(calRes.data.floorNotice, lang)}
+                        </div>
+                      )}
                     </div>
                   )}
                 </>
@@ -659,10 +778,22 @@ export function CalculatorsView({
                   {!protRes.ok ? (
                     renderError(protRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
-                      <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                        {protRes.data.gramsPerDay} <span className="text-sm font-normal text-[var(--mz-muted)]">g/day ({protRes.data.kcalFromProtein} kcal)</span>
-                      </p>
+                    <div className="space-y-3">
+                      <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                        <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                          {protRes.data.gramsPerDay} <span className="text-sm font-normal text-[var(--mz-muted)]">g/day ({protRes.data.kcalFromProtein} kcal)</span>
+                        </p>
+                      </div>
+                      {protRes.data.highIntakeWarning && (
+                        <div role="alert" className="rounded-lg border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] p-3.5 text-xs font-medium text-[var(--mz-mod-text)]">
+                          {pickText(protRes.data.highIntakeWarning, lang)}
+                        </div>
+                      )}
+                      {protRes.data.ckdNotice && (
+                        <div role="alert" className="rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs font-medium text-[var(--mz-high-text)]">
+                          {pickText(protRes.data.ckdNotice, lang)}
+                        </div>
+                      )}
                     </div>
                   )}
                 </>
@@ -806,13 +937,16 @@ export function CalculatorsView({
                   {!waterRes.ok ? (
                     renderError(waterRes.error)
                   ) : (
-                    <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
-                      <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                        {waterRes.data.totalLiters} <span className="text-sm font-normal text-[var(--mz-muted)]">L/day ({waterRes.data.totalMl} mL)</span>
-                      </p>
-                      <p className="mt-1 font-mono text-xs text-[var(--mz-muted)]">
-                        {tr('Baseline:', 'Base :', 'الأساس:')} {waterRes.data.baseMl} mL + {tr('Activity:', 'Activité :', 'النشاط:')} {waterRes.data.activityMl} mL
-                      </p>
+                    <div className="space-y-3">
+                      <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
+                        <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
+                          {waterRes.data.totalLiters} <span className="text-sm font-normal text-[var(--mz-muted)]">L/day ({waterRes.data.totalMl} mL)</span>
+                        </p>
+                        <p className="mt-1 font-mono text-xs text-[var(--mz-muted)]">
+                          {tr('Baseline:', 'Base :', 'الأساس:')} {waterRes.data.baseMl} mL + {tr('Activity:', 'Activité :', 'النشاط:')} {waterRes.data.activityMl} mL
+                        </p>
+                      </div>
+                      <p className="text-xs text-[var(--mz-muted)]">{pickText(waterRes.data.heuristicNote, lang)}</p>
                     </div>
                   )}
                 </>
@@ -901,6 +1035,21 @@ export function CalculatorsView({
                         className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
                       />
                     </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-[var(--mz-subtle)]">
+                      {tr('Household measures:', 'Mesures locales :', 'المقاييس المنزلية:')}
+                    </span>
+                    {Object.values(ALGERIAN_HOUSEHOLD_UNITS).map((unit) => (
+                      <button
+                        key={unit.id}
+                        type="button"
+                        onClick={() => setPortionGramsStr(String(unit.grams))}
+                        className="cursor-pointer rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-[11px] font-medium text-[var(--mz-ink)] hover:border-[var(--mz-primary)] hover:text-[var(--mz-primary)]"
+                      >
+                        {unit.label[lang]}
+                      </button>
+                    ))}
                   </div>
                   <p className="text-xs text-[var(--mz-muted)]">{activePortionItem.note}</p>
                   {!portionRes.ok ? (

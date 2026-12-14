@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Calculator, Search, Utensils, Database, X, ArrowRight } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { SCIENTIFIC_LIBRARY } from '../data/scientificLibrary';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import { AlgerianDish, FoodItem, Language } from '../types/nutrition';
-import { formatNutrientValue, normalizeFoodTerm } from '../utils/formatters';
+import { formatNutrientValue, matchesMultilingualSearch } from '../utils/formatters';
 
 interface GlobalSearchModalProps {
   open: boolean;
@@ -32,27 +33,18 @@ export function GlobalSearchModal({
   const t = UI_TEXT[lang];
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
       setQuery('');
-      const id = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(id);
     }
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useDialogAccessibility(open, modalRef, onClose, inputRef);
 
   const results = useMemo(() => {
     const qRaw = query.trim().toLowerCase();
-    const qNorm = normalizeFoodTerm(query);
 
     if (!qRaw) {
       return {
@@ -63,8 +55,8 @@ export function GlobalSearchModal({
     }
 
     const matchDish = dishes
-      .filter((d) => {
-        const hay = [
+      .filter((d) =>
+        matchesMultilingualSearch(query, [
           d.name.en,
           d.name.fr,
           d.name.ar,
@@ -72,35 +64,26 @@ export function GlobalSearchModal({
           d.region.fr,
           d.region.ar,
           ...(d.alternativeNames ?? []),
-        ]
-          .join(' ')
-          .toLowerCase();
-        return hay.includes(qRaw) || (qNorm && normalizeFoodTerm(hay).includes(qNorm));
-      })
+        ])
+      )
       .slice(0, 6);
 
     const matchFood = foods
-      .filter((f) => {
-        const hay = [
+      .filter((f) =>
+        matchesMultilingualSearch(query, [
           f.name.en,
           f.name.fr,
           f.name.ar,
-          f.brand ?? '',
+          f.brand,
           f.category,
           ...(f.alternativeNames ?? []),
-        ]
-          .join(' ')
-          .toLowerCase();
-        return hay.includes(qRaw) || (qNorm && normalizeFoodTerm(hay).includes(qNorm));
-      })
+        ])
+      )
       .slice(0, 6);
 
-    const matchRefs = SCIENTIFIC_LIBRARY.filter((r) => {
-      const hay = [r.title, r.organization, r.authors, pickText(r.clinicalTopic, lang)]
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(qRaw);
-    }).slice(0, 3);
+    const matchRefs = SCIENTIFIC_LIBRARY.filter((r) =>
+      matchesMultilingualSearch(query, [r.title, r.organization, r.authors, pickText(r.clinicalTopic, lang)])
+    ).slice(0, 3);
 
     return { dishes: matchDish, foods: matchFood, refs: matchRefs };
   }, [query, dishes, foods, lang]);
@@ -118,6 +101,8 @@ export function GlobalSearchModal({
       onClick={onClose}
     >
       <div
+        ref={modalRef}
+        tabIndex={-1}
         className="mz-animate-in w-full max-w-2xl overflow-hidden mz-card shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >

@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
+import { Archive, LogOut, Pencil, ShieldCheck, X } from 'lucide-react';
 import { pickText } from '../i18n/translations';
-import {
+import type {
+  AdminAuditEntry,
   AlgerianDish,
   ApprovalStatus,
+  AuthUser,
   DishCategory,
   EncyclopediaStats,
   FoodCategory,
@@ -10,13 +13,12 @@ import {
   FoodState,
   Language,
   NullableNutrientProfile,
+  NutrientKey,
   NutritionDataOrigin,
 } from '../types/nutrition';
 import {
   detectDuplicateFood,
-  exportEncyclopediaCsv,
   getBlankEncyclopediaCsvTemplate,
-  parseEncyclopediaCsv,
 } from '../utils/encyclopediaEngine';
 import { getDataOriginLabel, getDataOriginToneClass } from '../utils/formatters';
 
@@ -25,11 +27,31 @@ interface EncyclopediaAdminPanelProps {
   stats: EncyclopediaStats;
   allDishes: AlgerianDish[];
   allFoods: FoodItem[];
-  onAddCustomDish: (dish: AlgerianDish) => void;
-  onAddCustomFood: (food: FoodItem) => void;
-  onBatchImportFoods: (foods: FoodItem[]) => void;
-  onSetApprovalStatus: (key: string, status: ApprovalStatus) => void;
-  onDeleteCustomRecord: (kind: 'dish' | 'food', id: string) => void;
+  adminUser: AuthUser;
+  auditLog: AdminAuditEntry[];
+  onAddCustomDish: (dish: AlgerianDish) => Promise<void>;
+  onAddCustomFood: (food: FoodItem) => Promise<void>;
+  onImportCsvText: (csvText: string) => Promise<{
+    importedCount: number;
+    skippedDuplicates: { name: string; reason: string }[];
+    errors: string[];
+  }>;
+  onUpdateRecordNutrition: (
+    kind: 'dish' | 'food',
+    id: string,
+    payload: {
+      per100g?: Partial<NullableNutrientProfile>;
+      servingSizeG?: number;
+      sourceRef?: string;
+      dataOrigin?: NutritionDataOrigin;
+    }
+  ) => Promise<void>;
+  onSetApprovalStatus: (key: string, status: ApprovalStatus) => Promise<void>;
+  onDeleteCustomRecord: (kind: 'dish' | 'food', id: string) => Promise<void>;
+  onExportAdminCsv: () => Promise<void>;
+  onCreateBackup: () => Promise<void>;
+  onSignOut: () => void;
+  authToken?: string | null;
 }
 
 const DISH_CATEGORIES: { id: DishCategory; en: string; fr: string; ar: string }[] = [
@@ -64,11 +86,18 @@ export function EncyclopediaAdminPanel({
   stats,
   allDishes,
   allFoods,
+  adminUser,
+  auditLog,
   onAddCustomDish,
   onAddCustomFood,
-  onBatchImportFoods,
+  onImportCsvText,
+  onUpdateRecordNutrition,
   onSetApprovalStatus,
   onDeleteCustomRecord,
+  onExportAdminCsv,
+  onCreateBackup,
+  onSignOut,
+  authToken,
 }: EncyclopediaAdminPanelProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
@@ -108,13 +137,27 @@ export function EncyclopediaAdminPanel({
   const [nVitC, setNVitC] = useState('');
 
   const [formMsg, setFormMsg] = useState<{ tone: 'error' | 'ok'; text: string } | null>(null);
+  const [submittingRecord, setSubmittingRecord] = useState(false);
 
   // CSV Import State
   const [csvInput, setCsvInput] = useState('');
   const [csvFeedback, setCsvFeedback] = useState<string | null>(null);
+  const [importingCsv, setImportingCsv] = useState(false);
 
   // Queue filter
-  const [queueFilter, setQueueFilter] = useState<'pending' | 'research' | 'custom'>('pending');
+  const [queueFilter, setQueueFilter] = useState<'pending' | 'research' | 'custom' | 'all'>('pending');
+
+  // Edit Nutritional Values Modal State
+  const [editingTarget, setEditingTarget] = useState<{
+    kind: 'dish' | 'food';
+    id: string;
+    name: string;
+    sourceRef: string;
+    servingSizeG: string;
+    dataOrigin: NutritionDataOrigin;
+    nutrients: Record<NutrientKey, string>;
+  } | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const duplicateCheck = useMemo(() => {
     if (!nameEn.trim() && !nameFr.trim() && !nameAr.trim() && !aliasesRaw.trim()) {
@@ -169,7 +212,7 @@ export function EncyclopediaAdminPanel({
     setNVitC('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nameEn.trim() || !sourceRef.trim()) {
       setFormMsg({
@@ -367,7 +410,18 @@ export function EncyclopediaAdminPanel({
         requiresResearch: hasMissing || resolvedOrigin === 'research_needed',
         isBaseline: false,
       };
-      onAddCustomDish(dish);
+      setSubmittingRecord(true);
+      try {
+        await onAddCustomDish(dish);
+      } catch (err) {
+        setFormMsg({
+          tone: 'error',
+          text: err instanceof Error ? err.message : 'Failed to save dish.',
+        });
+        setSubmittingRecord(false);
+        return;
+      }
+      setSubmittingRecord(false);
     } else {
       const id = `admin-food-${slug}-${Date.now().toString(36)}`;
       const food: FoodItem = {
@@ -409,7 +463,18 @@ export function EncyclopediaAdminPanel({
             'أضيف عبر لوحة الإدارة؛ القيم غير المتوفرة تبقى غير متوفرة.',
         },
       };
-      onAddCustomFood(food);
+      setSubmittingRecord(true);
+      try {
+        await onAddCustomFood(food);
+      } catch (err) {
+        setFormMsg({
+          tone: 'error',
+          text: err instanceof Error ? err.message : 'Failed to save food.',
+        });
+        setSubmittingRecord(false);
+        return;
+      }
+      setSubmittingRecord(false);
     }
 
     resetForm();
@@ -439,34 +504,90 @@ export function EncyclopediaAdminPanel({
     URL.revokeObjectURL(url);
   };
 
-  const handleImportCsv = () => {
-    if (!csvInput.trim()) return;
-    const result = parseEncyclopediaCsv(csvInput, allDishes, allFoods);
-    if (result.foodsToAdd.length > 0) {
-      onBatchImportFoods(result.foodsToAdd);
-    }
-    const parts: string[] = [];
-    parts.push(
-      tr(
-        `Imported ${result.foodsToAdd.length} record(s) into Pending Approval Queue.`,
-        `${result.foodsToAdd.length} enregistrement(s) importé(s) en attente d’approbation.`,
-        `تم استيراد ${result.foodsToAdd.length} سجل إلى قائمة المراجعة.`
-      )
-    );
-    if (result.skippedDuplicates.length > 0) {
+  const handleImportCsv = async () => {
+    if (!csvInput.trim() || importingCsv) return;
+    setImportingCsv(true);
+    try {
+      const result = await onImportCsvText(csvInput);
+      const parts: string[] = [];
       parts.push(
         tr(
-          `Skipped ${result.skippedDuplicates.length} duplicate(s): ${result.skippedDuplicates.map((d) => d.name).join(', ')}.`,
-          `${result.skippedDuplicates.length} doublon(s) ignoré(s).`,
-          `تم تجاهل ${result.skippedDuplicates.length} تكرارات.`
+          `Imported ${result.importedCount} record(s) into Pending Approval Queue.`,
+          `${result.importedCount} enregistrement(s) importé(s) en attente d’approbation.`,
+          `تم استيراد ${result.importedCount} سجل إلى قائمة المراجعة.`
         )
       );
+      if (result.skippedDuplicates.length > 0) {
+        parts.push(
+          tr(
+            `Skipped ${result.skippedDuplicates.length} duplicate(s): ${result.skippedDuplicates.map((d) => d.name).join(', ')}.`,
+            `${result.skippedDuplicates.length} doublon(s) ignoré(s).`,
+            `تم تجاهل ${result.skippedDuplicates.length} تكرارات.`
+          )
+        );
+      }
+      if (result.errors.length > 0) {
+        parts.push(`Warnings: ${result.errors.join(' ')}`);
+      }
+      setCsvFeedback(parts.join(' '));
+      setCsvInput('');
+    } catch (err) {
+      setCsvFeedback(err instanceof Error ? err.message : 'CSV import failed.');
+    } finally {
+      setImportingCsv(false);
     }
-    if (result.errors.length > 0) {
-      parts.push(`Warnings: ${result.errors.join(' ')}`);
+  };
+
+  const openEditorForRecord = (kind: 'dish' | 'food', id: string) => {
+    const record =
+      kind === 'dish' ? allDishes.find((d) => d.id === id) : allFoods.find((f) => f.id === id);
+    if (!record) return;
+    const toStr = (v: number | null) => (v === null ? '' : String(v));
+    setEditingTarget({
+      kind,
+      id,
+      name: pickText(record.name, lang),
+      sourceRef: 'dataSource' in record ? record.dataSource : record.sourceRef,
+      servingSizeG: String('servingSizeG' in record ? record.servingSizeG : record.defaultServingG),
+      dataOrigin:
+        record.dataOrigin ?? (kind === 'dish' ? 'ingredient_calculated' : 'laboratory_measured'),
+      nutrients: {
+        energyKcal: toStr(record.per100g.energyKcal),
+        proteinG: toStr(record.per100g.proteinG),
+        carbsG: toStr(record.per100g.carbsG),
+        fiberG: toStr(record.per100g.fiberG),
+        sugarG: toStr(record.per100g.sugarG),
+        totalFatG: toStr(record.per100g.totalFatG),
+        saturatedFatG: toStr(record.per100g.saturatedFatG),
+        sodiumMg: toStr(record.per100g.sodiumMg),
+        potassiumMg: toStr(record.per100g.potassiumMg),
+        phosphorusMg: toStr(record.per100g.phosphorusMg),
+        calciumMg: toStr(record.per100g.calciumMg),
+        ironMg: toStr(record.per100g.ironMg),
+        vitaminCMg: toStr(record.per100g.vitaminCMg),
+      },
+    });
+  };
+
+  const handleSaveEditedNutrition = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTarget) return;
+    setSavingEdit(true);
+    try {
+      const per100g: Partial<NullableNutrientProfile> = {};
+      (Object.keys(editingTarget.nutrients) as NutrientKey[]).forEach((k) => {
+        per100g[k] = toNullNum(editingTarget.nutrients[k]);
+      });
+      await onUpdateRecordNutrition(editingTarget.kind, editingTarget.id, {
+        per100g,
+        servingSizeG: Math.max(1, Number(editingTarget.servingSizeG) || 100),
+        sourceRef: editingTarget.sourceRef.trim(),
+        dataOrigin: editingTarget.dataOrigin,
+      });
+      setEditingTarget(null);
+    } finally {
+      setSavingEdit(false);
     }
-    setCsvFeedback(parts.join(' '));
-    setCsvInput('');
   };
 
   const queueItems = useMemo(() => {
@@ -503,11 +624,55 @@ export function EncyclopediaAdminPanel({
     if (queueFilter === 'research') {
       return combined.filter((i) => i.requiresResearch || i.origin === 'research_needed');
     }
-    return combined.filter((i) => !i.isBaseline);
+    if (queueFilter === 'custom') {
+      return combined.filter((i) => !i.isBaseline);
+    }
+    return combined;
   }, [allDishes, allFoods, lang, queueFilter]);
 
   return (
-    <div className="space-y-8">
+    <div data-testid="admin-workspace" className="space-y-8">
+      {/* Verified Administrator Session Bar */}
+      <section className="mz-card flex flex-col gap-3 border-[var(--mz-primary-border)] bg-[var(--mz-primary-soft)]/35 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--mz-btn-primary)] text-white">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="font-semibold text-[var(--mz-ink-strong)]">
+              {tr('Authorized Administrator Session', 'Session Administrateur Autorisée', 'جلسة مشرف مخوّل')}{' '}
+              · <span className="font-mono text-[var(--mz-primary)]">{adminUser.email}</span>
+            </p>
+            <p className="text-[11px] text-[var(--mz-muted)]">
+              {tr(
+                'All mutations, CSV imports, and status approvals are verified and persisted on the server.',
+                'Toutes les modifications, imports CSV et validations sont vérifiés et persistés sur le serveur.',
+                'جميع التعديلات واستيراد CSV وحالات الاعتماد يتم التحقق منها وحفظها على الخادم.'
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void onCreateBackup()}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
+          >
+            <Archive className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+            <span>{tr('Backup DB', 'Sauvegarde JSON', 'نسخة احتياطية')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="admin-sign-out"
+            onClick={onSignOut}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-high-border)] hover:text-[var(--mz-high-text)]"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{tr('Sign Out', 'Déconnexion', 'تسجيل الخروج')}</span>
+          </button>
+        </div>
+      </section>
+
       {/* Live Encyclopedia Inventory Summary */}
       <section className="mz-card p-6 space-y-4">
         <div className="flex flex-col gap-2 border-b border-[var(--mz-border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -526,15 +691,15 @@ export function EncyclopediaAdminPanel({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => downloadFile(exportEncyclopediaCsv(allDishes, allFoods), 'mizan-algerian-encyclopedia.csv')}
-              className="rounded-md bg-[var(--mz-btn-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+              onClick={() => void onExportAdminCsv()}
+              className="cursor-pointer rounded-md bg-[var(--mz-btn-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
             >
               {tr('Export Full Encyclopedia CSV', 'Exporter CSV Complet', 'تصدير الموسوعة CSV')}
             </button>
             <button
               type="button"
               onClick={() => downloadFile(getBlankEncyclopediaCsvTemplate(), 'mizan-encyclopedia-template.csv')}
-              className="rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
+              className="cursor-pointer rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
             >
               {tr('CSV Template', 'Modèle CSV', 'نموذج CSV')}
             </button>
@@ -914,10 +1079,12 @@ export function EncyclopediaAdminPanel({
 
               <button
                 type="submit"
-                disabled={duplicateCheck.status === 'exact_duplicate'}
-                className="rounded-md bg-[var(--mz-btn-primary)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:opacity-50"
+                disabled={submittingRecord || duplicateCheck.status === 'exact_duplicate'}
+                className="cursor-pointer rounded-md bg-[var(--mz-btn-primary)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:opacity-50"
               >
-                {tr('Save Record', 'Enregistrer', 'حفظ السجل')}
+                {submittingRecord
+                  ? tr('Saving...', 'Enregistrement...', 'جارٍ الحفظ...')
+                  : tr('Save Record', 'Enregistrer', 'حفظ السجل')}
               </button>
             </div>
 
@@ -980,10 +1147,13 @@ export function EncyclopediaAdminPanel({
               </button>
               <button
                 type="button"
-                onClick={handleImportCsv}
-                className="rounded-md bg-[var(--mz-btn-dark)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-dark-hover)]"
+                disabled={importingCsv}
+                onClick={() => void handleImportCsv()}
+                className="cursor-pointer rounded-md bg-[var(--mz-btn-dark)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-dark-hover)] disabled:opacity-50"
               >
-                {tr('Run Duplicate Check & Import', 'Vérifier Doublons & Importer', 'فحص التكرار والاستيراد')}
+                {importingCsv
+                  ? tr('Importing...', 'Import en cours...', 'جارٍ الاستيراد...')
+                  : tr('Run Duplicate Check & Import', 'Vérifier Doublons & Importer', 'فحص التكرار والاستيراد')}
               </button>
             </div>
             {csvFeedback && (
@@ -999,19 +1169,20 @@ export function EncyclopediaAdminPanel({
               <h3 className="font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
                 {tr('Administrator Approval & Research Queue', 'File d’Approbation & Recherche', 'قائمة الاعتماد والبحث العلمي')}
               </h3>
-              <div className="inline-flex rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5 text-xs font-semibold">
+              <div className="inline-flex flex-wrap rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5 text-xs font-semibold">
                 {(
                   [
                     ['pending', tr(`Pending (${stats.pendingReviewCount})`, `En attente (${stats.pendingReviewCount})`, `معلق (${stats.pendingReviewCount})`)],
                     ['research', tr(`Research (${stats.researchNeededCount})`, `Recherche (${stats.researchNeededCount})`, `بحث (${stats.researchNeededCount})`)],
                     ['custom', tr('All New', 'Tous Nouveaux', 'كل المضاف')],
+                    ['all', tr('All Records', 'Tous', 'الكل')],
                   ] as const
                 ).map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setQueueFilter(id)}
-                    className={`rounded px-2.5 py-1 ${queueFilter === id ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)]'}`}
+                    className={`cursor-pointer rounded px-2.5 py-1 ${queueFilter === id ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)]'}`}
                   >
                     {label}
                   </button>
@@ -1029,7 +1200,7 @@ export function EncyclopediaAdminPanel({
               </p>
             ) : (
               <div className="max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
-                {queueItems.slice(0, 40).map((item) => (
+                {queueItems.slice(0, 60).map((item) => (
                   <div
                     key={item.key}
                     className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3 text-xs space-y-2"
@@ -1054,11 +1225,19 @@ export function EncyclopediaAdminPanel({
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditorForRecord(item.kind, item.id)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
+                      >
+                        <Pencil className="h-3 w-3" aria-hidden="true" />
+                        <span>{tr('Edit Nutrients', 'Modifier Valeurs', 'تعديل القيم')}</span>
+                      </button>
                       {item.status !== 'approved' && (
                         <button
                           type="button"
-                          onClick={() => onSetApprovalStatus(item.key, 'approved')}
-                          className="rounded bg-[var(--mz-btn-primary)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+                          onClick={() => void onSetApprovalStatus(item.key, 'approved')}
+                          className="cursor-pointer rounded bg-[var(--mz-btn-primary)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
                         >
                           {tr('Approve', 'Approuver', 'اعتماد')}
                         </button>
@@ -1066,17 +1245,26 @@ export function EncyclopediaAdminPanel({
                       {item.status === 'approved' && !item.isBaseline && (
                         <button
                           type="button"
-                          onClick={() => onSetApprovalStatus(item.key, 'pending_review')}
-                          className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--mz-muted)]"
+                          onClick={() => void onSetApprovalStatus(item.key, 'pending_review')}
+                          className="cursor-pointer rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--mz-muted)]"
                         >
                           {tr('Move to Review', 'Mettre en révision', 'إرجاع للمراجعة')}
+                        </button>
+                      )}
+                      {item.status !== 'rejected' && !item.isBaseline && (
+                        <button
+                          type="button"
+                          onClick={() => void onSetApprovalStatus(item.key, 'rejected')}
+                          className="cursor-pointer rounded border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--mz-mod-text)]"
+                        >
+                          {tr('Reject', 'Rejeter', 'رفض')}
                         </button>
                       )}
                       {item.isCustom && (
                         <button
                           type="button"
-                          onClick={() => onDeleteCustomRecord(item.kind, item.id)}
-                          className="rounded border border-[var(--mz-high-border)] bg-[var(--mz-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--mz-high-text)]"
+                          onClick={() => void onDeleteCustomRecord(item.kind, item.id)}
+                          className="cursor-pointer rounded border border-[var(--mz-high-border)] bg-[var(--mz-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--mz-high-text)]"
                         >
                           {tr('Delete Custom', 'Supprimer', 'حذف')}
                         </button>
@@ -1086,9 +1274,173 @@ export function EncyclopediaAdminPanel({
                 ))}
               </div>
             )}
+
+            {auditLog.length > 0 && (
+              <div className="border-t border-[var(--mz-border)] pt-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--mz-subtle)]">
+                  {tr('Recent Server Audit Log', 'Journal d’Audit Serveur', 'سجل تدقيق الخادم')}
+                </p>
+                <ul className="mt-1.5 max-h-28 space-y-1 overflow-y-auto text-[11px] text-[var(--mz-muted)]">
+                  {auditLog.slice(0, 8).map((entry) => (
+                    <li key={entry.id} className="flex items-center justify-between gap-2 font-mono">
+                      <span className="truncate">
+                        {entry.action} · {entry.target}
+                      </span>
+                      <span className="shrink-0 text-[10px] text-[var(--mz-subtle)]">
+                        {entry.actorEmail}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
         </div>
       </div>
+
+      {/* Edit Nutritional Values Modal */}
+      {editingTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-nutrients-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--mz-backdrop)] p-4 backdrop-blur-xs"
+        >
+          <form
+            onSubmit={handleSaveEditedNutrition}
+            className="mz-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6 space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--mz-border)] pb-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
+                  {tr('Edit Record Composition', 'Modifier la Composition', 'تعديل القيم الغذائية للسجل')}
+                </p>
+                <h3 id="edit-nutrients-title" className="font-display text-xl font-semibold text-[var(--mz-ink-strong)]">
+                  {editingTarget.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close editor"
+                onClick={() => setEditingTarget(null)}
+                className="cursor-pointer rounded-lg border border-[var(--mz-border)] p-1.5 text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Serving (g)', 'Portion (g)', 'الحصة (غ)')}
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={editingTarget.servingSizeG}
+                  onChange={(e) =>
+                    setEditingTarget((prev) => (prev ? { ...prev, servingSizeG: e.target.value } : null))
+                  }
+                  className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 font-mono text-xs tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Data Provenance', 'Origine', 'المصدر')}
+                </label>
+                <select
+                  value={editingTarget.dataOrigin}
+                  onChange={(e) =>
+                    setEditingTarget((prev) =>
+                      prev ? { ...prev, dataOrigin: e.target.value as NutritionDataOrigin } : null
+                    )
+                  }
+                  className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs"
+                >
+                  <option value="laboratory_measured">{getDataOriginLabel('laboratory_measured', lang)}</option>
+                  <option value="ingredient_calculated">{getDataOriginLabel('ingredient_calculated', lang)}</option>
+                  <option value="estimated">{getDataOriginLabel('estimated', lang)}</option>
+                  <option value="research_needed">{getDataOriginLabel('research_needed', lang)}</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Source Reference', 'Référence', 'المرجع')}
+                </label>
+                <input
+                  type="text"
+                  value={editingTarget.sourceRef}
+                  onChange={(e) =>
+                    setEditingTarget((prev) => (prev ? { ...prev, sourceRef: e.target.value } : null))
+                  }
+                  className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {(
+                [
+                  ['energyKcal', 'Energy (kcal)'],
+                  ['proteinG', 'Protein (g)'],
+                  ['carbsG', 'Carbs (g)'],
+                  ['fiberG', 'Fiber (g)'],
+                  ['sugarG', 'Sugars (g)'],
+                  ['totalFatG', 'Total Fat (g)'],
+                  ['saturatedFatG', 'Sat Fat (g)'],
+                  ['sodiumMg', 'Sodium (mg)'],
+                  ['potassiumMg', 'Potassium (mg)'],
+                  ['phosphorusMg', 'Phosphorus (mg)'],
+                  ['calciumMg', 'Calcium (mg)'],
+                  ['ironMg', 'Iron (mg)'],
+                  ['vitaminCMg', 'Vitamin C (mg)'],
+                ] as const
+              ).map(([key, label]) => (
+                <div key={key}>
+                  <label className="block text-[11px] font-medium text-[var(--mz-muted)]">{label}</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={editingTarget.nutrients[key]}
+                    onChange={(e) =>
+                      setEditingTarget((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              nutrients: { ...prev.nutrients, [key]: e.target.value },
+                            }
+                          : null
+                      )
+                    }
+                    placeholder="Unavailable"
+                    className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-1 font-mono text-xs tabular-nums"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-[var(--mz-border)] pt-3">
+              <button
+                type="button"
+                onClick={() => setEditingTarget(null)}
+                className="cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-4 py-2 text-xs font-semibold text-[var(--mz-muted)]"
+              >
+                {tr('Cancel', 'Annuler', 'إلغاء')}
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:opacity-50"
+              >
+                {savingEdit
+                  ? tr('Saving...', 'Enregistrement...', 'جارٍ الحفظ...')
+                  : tr('Save Changes', 'Enregistrer', 'حفظ التعديلات')}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,8 +1,5 @@
 import {
-  AlgerianDish,
-  ApprovalStatus,
   EducationalArticle,
-  FoodItem,
   Language,
   SavedRecipe,
   ThemeMode,
@@ -16,9 +13,6 @@ const KEYS = {
   experience: 'mizan_nutrition_experience_v1',
   recipes: 'mizan_nutrition_saved_recipes_v1',
   customArticles: 'mizan_nutrition_custom_articles_v1',
-  adminDishes: 'mizan_nutrition_admin_dishes_v1',
-  adminFoods: 'mizan_nutrition_admin_foods_v1',
-  approvals: 'mizan_nutrition_approvals_v1',
 };
 
 export function loadLanguage(): Language {
@@ -107,63 +101,6 @@ export function loadCustomArticles(): EducationalArticle[] {
 export function saveCustomArticles(articles: EducationalArticle[]): void {
   try {
     window.localStorage.setItem(KEYS.customArticles, JSON.stringify(articles));
-  } catch {
-    // ignore
-  }
-}
-
-export function loadAdminDishes(): AlgerianDish[] {
-  try {
-    const raw = window.localStorage.getItem(KEYS.adminDishes);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveAdminDishes(dishes: AlgerianDish[]): void {
-  try {
-    window.localStorage.setItem(KEYS.adminDishes, JSON.stringify(dishes));
-  } catch {
-    // ignore
-  }
-}
-
-export function loadAdminFoods(): FoodItem[] {
-  try {
-    const raw = window.localStorage.getItem(KEYS.adminFoods);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveAdminFoods(foods: FoodItem[]): void {
-  try {
-    window.localStorage.setItem(KEYS.adminFoods, JSON.stringify(foods));
-  } catch {
-    // ignore
-  }
-}
-
-export function loadApprovalOverrides(): Record<string, ApprovalStatus> {
-  try {
-    const raw = window.localStorage.getItem(KEYS.approvals);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-export function saveApprovalOverrides(map: Record<string, ApprovalStatus>): void {
-  try {
-    window.localStorage.setItem(KEYS.approvals, JSON.stringify(map));
   } catch {
     // ignore
   }

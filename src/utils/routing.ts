@@ -2,13 +2,32 @@ import { ActiveTab, Language } from '../types/nutrition';
 
 export interface RouteState {
   tab: ActiveTab;
+  dishId?: string;
+  foodId?: string;
   databaseSubMode?: 'table' | 'admin';
   builderMode?: 'builder' | 'compare';
   librarySubMode?: 'library' | 'cms';
+  authMode?: 'login' | 'signup';
+  legalTab?: 'privacy' | 'terms';
 }
 
 export function parseRouteFromPathname(pathname: string): RouteState {
   const clean = pathname.replace(/\/+$/, '') || '/';
+
+  if (clean.startsWith('/dishes/')) {
+    const id = decodeURIComponent(clean.slice('/dishes/'.length)).trim();
+    if (id) {
+      return { tab: 'dishes', dishId: id };
+    }
+  }
+
+  if (clean.startsWith('/foods/')) {
+    const id = decodeURIComponent(clean.slice('/foods/'.length)).trim();
+    if (id) {
+      return { tab: 'database', databaseSubMode: 'table', foodId: id };
+    }
+  }
+
   switch (clean) {
     case '/':
     case '/dishes':
@@ -16,7 +35,12 @@ export function parseRouteFromPathname(pathname: string): RouteState {
     case '/database':
       return { tab: 'database', databaseSubMode: 'table' };
     case '/admin':
-      return { tab: 'database', databaseSubMode: 'admin' };
+    case '/admin/login':
+      return { tab: 'admin' };
+    case '/login':
+      return { tab: 'login', authMode: 'login' };
+    case '/signup':
+      return { tab: 'login', authMode: 'signup' };
     case '/calculators':
       return { tab: 'calculators' };
     case '/recipes':
@@ -27,20 +51,37 @@ export function parseRouteFromPathname(pathname: string): RouteState {
       return { tab: 'library_cms', librarySubMode: 'library' };
     case '/articles':
       return { tab: 'library_cms', librarySubMode: 'cms' };
+    case '/ramadan':
+      return { tab: 'ramadan' };
+    case '/diary':
+      return { tab: 'diary' };
     case '/about':
       return { tab: 'about' };
+    case '/privacy':
+      return { tab: 'privacy', legalTab: 'privacy' };
+    case '/terms':
+      return { tab: 'privacy', legalTab: 'terms' };
     default:
       return { tab: 'not_found' };
   }
 }
 
 export function buildPathForRoute(state: RouteState): string {
-  if (state.tab === 'dishes') return '/';
-  if (state.tab === 'database') return state.databaseSubMode === 'admin' ? '/admin' : '/database';
+  if (state.tab === 'dishes') {
+    return state.dishId ? `/dishes/${encodeURIComponent(state.dishId)}` : '/';
+  }
+  if (state.tab === 'database') {
+    return state.foodId ? `/foods/${encodeURIComponent(state.foodId)}` : '/database';
+  }
+  if (state.tab === 'admin') return '/admin';
+  if (state.tab === 'login') return state.authMode === 'signup' ? '/signup' : '/login';
   if (state.tab === 'calculators') return '/calculators';
   if (state.tab === 'builder_compare') return state.builderMode === 'compare' ? '/compare' : '/recipes';
   if (state.tab === 'library_cms') return state.librarySubMode === 'cms' ? '/articles' : '/library';
+  if (state.tab === 'ramadan') return '/ramadan';
+  if (state.tab === 'diary') return '/diary';
   if (state.tab === 'about') return '/about';
+  if (state.tab === 'privacy') return state.legalTab === 'terms' ? '/terms' : '/privacy';
   return '/404';
 }
 
@@ -52,18 +93,28 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
       ar: 'MIZANUTRA — حيث يلتقي الغذاء بالعلم | الموسوعة الغذائية الجزائرية',
     },
     database: {
+      en: 'Food Composition Database | MIZANUTRA',
+      fr: 'Table de Composition Alimentaire | MIZANUTRA',
+      ar: 'قاعدة بيانات تركيب الأغذية | MIZANUTRA',
+    },
+    admin: {
+      en: 'Encyclopedia Administration | MIZANUTRA',
+      fr: 'Administration Encyclopédie | MIZANUTRA',
+      ar: 'إدارة الموسوعة | MIZANUTRA',
+    },
+    login: {
       en:
-        state.databaseSubMode === 'admin'
-          ? 'Encyclopedia Admin & CSV | MIZANUTRA'
-          : 'Food Composition Database | MIZANUTRA',
+        state.authMode === 'signup'
+          ? 'Create Account | MIZANUTRA'
+          : 'Member Sign In | MIZANUTRA',
       fr:
-        state.databaseSubMode === 'admin'
-          ? 'Administration Encyclopédie | MIZANUTRA'
-          : 'Table de Composition Alimentaire | MIZANUTRA',
+        state.authMode === 'signup'
+          ? 'Créer un Compte | MIZANUTRA'
+          : 'Connexion Membre | MIZANUTRA',
       ar:
-        state.databaseSubMode === 'admin'
-          ? 'إدارة الموسوعة | MIZANUTRA'
-          : 'قاعدة بيانات تركيب الأغذية | MIZANUTRA',
+        state.authMode === 'signup'
+          ? 'إنشاء حساب | MIZANUTRA'
+          : 'تسجيل الدخول | MIZANUTRA',
     },
     calculators: {
       en: '12 Clinical Nutrition Calculators | MIZANUTRA',
@@ -98,10 +149,34 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
           ? 'المقالات والدروس | MIZANUTRA'
           : 'المكتبة العلمية الموثقة | MIZANUTRA',
     },
+    ramadan: {
+      en: 'Ramadan Fasting Clinical Nutrition Guide | MIZANUTRA',
+      fr: 'Nutrition Clinique & Ramadan | MIZANUTRA',
+      ar: 'دليل التغذية العلاجية في رمضان | MIZANUTRA',
+    },
+    diary: {
+      en: 'Daily Meal Diary & Target Tracker | MIZANUTRA',
+      fr: 'Journal Alimentaire Quotidien | MIZANUTRA',
+      ar: 'مفكرة الوجبات اليومية وتتبع الأهداف | MIZANUTRA',
+    },
     about: {
       en: 'About MIZANUTRA — Where Food Meets Science',
       fr: 'À propos de MIZANUTRA — Science & Nutrition',
       ar: 'حول MIZANUTRA — حيث يلتقي الغذاء بالعلم',
+    },
+    privacy: {
+      en:
+        state.legalTab === 'terms'
+          ? 'Terms of Use & Clinical Disclaimer | MIZANUTRA'
+          : 'Privacy Policy (Law 18-07) | MIZANUTRA',
+      fr:
+        state.legalTab === 'terms'
+          ? 'Conditions d’Utilisation & Avertissement | MIZANUTRA'
+          : 'Politique de Confidentialité (Loi 18-07) | MIZANUTRA',
+      ar:
+        state.legalTab === 'terms'
+          ? 'شروط الاستخدام وإخلاء المسؤولية | MIZANUTRA'
+          : 'سياسة الخصوصية وحماية المعطيات | MIZANUTRA',
     },
     not_found: {
       en: 'Page Not Found (404) | MIZANUTRA',

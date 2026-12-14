@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   BookOpen,
   Calculator,
+  CalendarDays,
   ChevronDown,
   Database,
   FileText,
@@ -13,13 +14,15 @@ import {
   Search,
   Settings2,
   Sun,
+  User,
   Utensils,
   X,
 } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
-import { ActiveTab, Language, ThemeMode } from '../types/nutrition';
+import { ActiveTab, AuthUser, Language, ThemeMode } from '../types/nutrition';
 import { ONBOARDING_COPY } from '../utils/onboarding';
 import { MizanLogoMark } from './MizanLogoMark';
+import { PWAInstallButton } from './PWAControls';
 
 interface TopBarAndRibbonProps {
   lang: Language;
@@ -36,6 +39,7 @@ interface TopBarAndRibbonProps {
       databaseSubMode?: 'table' | 'admin';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
+      authMode?: 'login' | 'signup';
     }
   ) => void;
   onOpenGlobalSearch: () => void;
@@ -43,6 +47,7 @@ interface TopBarAndRibbonProps {
   dishCount?: number;
   experienceLabel?: string;
   onOpenExperiencePicker?: () => void;
+  authUser?: AuthUser | null;
 }
 
 type DropdownId = 'encyclopedia' | 'tools' | 'research' | null;
@@ -62,6 +67,7 @@ export function TopBarAndRibbon({
   dishCount,
   experienceLabel,
   onOpenExperiencePicker,
+  authUser,
 }: TopBarAndRibbonProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -104,6 +110,7 @@ export function TopBarAndRibbon({
       databaseSubMode?: 'table' | 'admin';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
+      authMode?: 'login' | 'signup';
     }
   ) => {
     onNavigate(tab, sub);
@@ -111,8 +118,13 @@ export function TopBarAndRibbon({
     setMobileMenuOpen(false);
   };
 
-  const isEncyclopediaActive = activeTab === 'dishes' || activeTab === 'database';
-  const isToolsActive = activeTab === 'calculators' || activeTab === 'builder_compare';
+  const isEncyclopediaActive =
+    activeTab === 'dishes' || activeTab === 'database' || activeTab === 'admin';
+  const isToolsActive =
+    activeTab === 'calculators' ||
+    activeTab === 'builder_compare' ||
+    activeTab === 'ramadan' ||
+    activeTab === 'diary';
   const isResearchActive = activeTab === 'library_cms';
   const isAboutActive = activeTab === 'about';
 
@@ -228,9 +240,9 @@ export function TopBarAndRibbon({
 
                 <button
                   type="button"
-                  onClick={() => handleGo('database', { databaseSubMode: 'admin' })}
+                  onClick={() => handleGo('admin')}
                   className={`mt-1 flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-start ${
-                    activeTab === 'database' && databaseSubMode === 'admin'
+                    activeTab === 'admin'
                       ? 'bg-[var(--mz-primary-soft)]'
                       : 'hover:bg-[var(--mz-surface-subtle)]'
                   }`}
@@ -364,6 +376,58 @@ export function TopBarAndRibbon({
                     </span>
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleGo('diary')}
+                  className={`mt-1 flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-start ${
+                    activeTab === 'diary'
+                      ? 'bg-[var(--mz-primary-soft)]'
+                      : 'hover:bg-[var(--mz-surface-subtle)]'
+                  }`}
+                >
+                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]">
+                    <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-[var(--mz-ink-strong)]">
+                      {tr('Daily Meal Diary', 'Journal Alimentaire', 'مفكرة الوجبات اليومية')}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-[var(--mz-muted)]">
+                      {tr(
+                        'Log meals using Algerian household measures and track targets.',
+                        'Suivez vos repas quotidiens et vos cibles nutritionnelles.',
+                        'سجّل وجباتك بالمقاييس المحلية وتابع أهدافك اليومية.'
+                      )}
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleGo('ramadan')}
+                  className={`mt-1 flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-start ${
+                    activeTab === 'ramadan'
+                      ? 'bg-[var(--mz-primary-soft)]'
+                      : 'hover:bg-[var(--mz-surface-subtle)]'
+                  }`}
+                >
+                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--mz-accent-soft)] text-[var(--mz-accent-text)]">
+                    <Moon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-[var(--mz-ink-strong)]">
+                      {tr('Ramadan Clinical Guide', 'Nutrition Ramadan', 'تغذية رمضان السريرية')}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-[var(--mz-muted)]">
+                      {tr(
+                        'Iftar & Suhoor menus, sodium pacing, and fasting safety.',
+                        'Repas Iftar/Sahour équilibrés et précautions cliniques.',
+                        'وجبات إفطار وسحور متوازنة وإرشادات سلامة الصيام.'
+                      )}
+                    </span>
+                  </span>
+                </button>
               </div>
             )}
           </div>
@@ -474,6 +538,7 @@ export function TopBarAndRibbon({
 
         {/* Zone 3: Search, Theme Toggle, EN/FR/AR Segmented Control, Primary CTA */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <PWAInstallButton lang={lang} />
           <button
             type="button"
             onClick={onOpenGlobalSearch}
@@ -530,6 +595,23 @@ export function TopBarAndRibbon({
 
           <button
             type="button"
+            onClick={() => handleGo('login', { authMode: 'login' })}
+            className={`hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:inline-flex ${
+              activeTab === 'login'
+                ? 'border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]'
+                : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)] hover:border-[var(--mz-border-strong)] hover:bg-[var(--mz-surface-subtle)]'
+            }`}
+          >
+            <User className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+            <span>
+              {authUser
+                ? authUser.displayName.split(' ')[0]
+                : tr('Sign In', 'Connexion', 'دخول')}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => handleGo('builder_compare', { builderMode: 'builder' })}
             className="hidden h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--mz-btn-primary)] px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-[var(--mz-btn-primary-hover)] active:translate-y-[0.5px] whitespace-nowrap sm:inline-flex"
           >
@@ -564,8 +646,8 @@ export function TopBarAndRibbon({
               },
               {
                 label: t.openEncyclopediaAdmin,
-                active: activeTab === 'database' && databaseSubMode === 'admin',
-                fn: () => handleGo('database', { databaseSubMode: 'admin' }),
+                active: activeTab === 'admin',
+                fn: () => handleGo('admin'),
               },
               {
                 label: t.navCalculators,
@@ -583,9 +665,26 @@ export function TopBarAndRibbon({
                 fn: () => handleGo('builder_compare', { builderMode: 'compare' }),
               },
               {
+                label: tr('Daily Meal Diary', 'Journal Alimentaire', 'مفكرة الوجبات اليومية'),
+                active: activeTab === 'diary',
+                fn: () => handleGo('diary'),
+              },
+              {
+                label: tr('Ramadan Nutrition Guide', 'Guide Ramadan', 'دليل تغذية رمضان'),
+                active: activeTab === 'ramadan',
+                fn: () => handleGo('ramadan'),
+              },
+              {
                 label: t.navLibraryCms,
                 active: activeTab === 'library_cms',
                 fn: () => handleGo('library_cms', { librarySubMode: 'library' }),
+              },
+              {
+                label: authUser
+                  ? `${authUser.displayName} (${tr('Account', 'Compte', 'الحساب')})`
+                  : tr('Member Sign In / Sign Up', 'Connexion / Inscription', 'دخول / إنشاء حساب'),
+                active: activeTab === 'login',
+                fn: () => handleGo('login', { authMode: 'login' }),
               },
               { label: t.navAbout, active: activeTab === 'about', fn: () => handleGo('about') },
             ].map((item) => (
@@ -604,7 +703,8 @@ export function TopBarAndRibbon({
             ))}
 
             {onOpenExperiencePicker && (
-              <div className="mt-2 border-t border-[var(--mz-border)] pt-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[var(--mz-border)] pt-2">
+                <PWAInstallButton lang={lang} compact />
                 <button
                   type="button"
                   data-testid="mobile-change-experience"
@@ -613,7 +713,7 @@ export function TopBarAndRibbon({
                     onOpenExperiencePicker();
                   }}
                   title={pickText(ONBOARDING_COPY.switcherTooltip, lang)}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-start text-xs font-semibold text-[var(--mz-primary)] hover:border-[var(--mz-primary)]"
+                  className="flex min-h-[44px] flex-1 items-center justify-between gap-2 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-start text-xs font-semibold text-[var(--mz-primary)] hover:border-[var(--mz-primary)]"
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
                     <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
