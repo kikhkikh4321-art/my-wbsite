@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { pickText } from '../i18n/translations';
 import type { ResponsiveFoodMedia } from '../data/foodMedia';
+import { findExpertReviewer } from '../data/reviewers';
 import {
   AlgerianDish,
   DishCategory,
@@ -29,6 +30,7 @@ import {
   NutrientKey,
   NutrientRangeMap,
   NutritionDataOrigin,
+  ReviewRecord,
 } from '../types/nutrition';
 import { formatNutrientValue, getDataOriginLabel, getDataOriginToneClass } from '../utils/formatters';
 import { calculateMacroEnergyBreakdown } from '../utils/nutritionMathVisuals';
@@ -94,7 +96,7 @@ export function DataQualityBadge({
   origin?: NutritionDataOrigin;
   lang: Language;
 }) {
-  const resolved = origin ?? 'ingredient_calculated';
+  const resolved = origin ?? 'estimated';
   const label = getDataOriginLabel(resolved, lang);
   const tone = getDataOriginToneClass(resolved);
 
@@ -116,29 +118,34 @@ export function DataQualityBadge({
 }
 
 export function ReviewProvenanceBadge({
-  reviewedAt,
-  reviewedBy,
+  review,
   sourceUrl,
   lang,
 }: {
-  reviewedAt?: string;
-  reviewedBy?: string;
+  review?: ReviewRecord | null;
   sourceUrl?: string;
   lang: Language;
 }) {
-  if (!reviewedAt && !reviewedBy && !sourceUrl) return null;
   const safeHref = sourceUrl && /^https?:\/\//i.test(sourceUrl) ? sourceUrl : null;
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+  const reviewer = review?.reviewerId ? findExpertReviewer(review.reviewerId) : undefined;
+  const hasValidReview = Boolean(review && reviewer && review.reviewedAt);
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--mz-muted)]">
-      {(reviewedAt || reviewedBy) && (
+      {hasValidReview && review && reviewer ? (
         <span className="inline-flex items-center gap-1 font-medium text-[var(--mz-ink)]">
           <ShieldCheck className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
           <span>
-            {tr('Reviewed', 'Révisé', 'تمت المراجعة')}
-            {reviewedAt ? ` ${reviewedAt}` : ''}
-            {reviewedBy ? ` · ${reviewedBy}` : ''}
+            {tr('Expert-reviewed', 'Révisé par un expert', 'مُراجع من قِبل خبير')}{' '}
+            {review.reviewedAt} · {reviewer.name} ({reviewer.credentials})
+          </span>
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 font-medium text-[var(--mz-subtle)]">
+          <Info className="h-3.5 w-3.5 text-[var(--mz-subtle)]" aria-hidden="true" />
+          <span>
+            {tr('Not yet expert-reviewed', 'Pas encore révisé par un expert', 'لم يُراجع من قِبل خبير بعد')}
           </span>
         </span>
       )}

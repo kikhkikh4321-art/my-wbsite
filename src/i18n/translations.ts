@@ -24,15 +24,6 @@ export type TranslationKeys = {
   heroActionCalculators: string;
   clinicalNoticeTitle: string;
   clinicalNoticeBody: string;
-  filterAllConditions: string;
-  conditionDiabetes: string;
-  conditionHypertension: string;
-  conditionCardiovascular: string;
-  conditionObesity: string;
-  conditionCkd: string;
-  focusAwareness: string;
-  focusModerate: string;
-  focusHigh: string;
   per100g: string;
   perServing: string;
   rawState: string;
@@ -58,6 +49,11 @@ export type TranslationKeys = {
   nonExhaustiveNotice: string;
   openEncyclopediaAdmin: string;
   backToTop: string;
+  researchInProgress: string;
+  notYetReviewed: string;
+  estimatedDishNote: string;
+  researchExcludedWarning: string;
+  addedSaltWarning: string;
 };
 
 export const UI_TEXT: Record<Language, TranslationKeys> = {
@@ -87,15 +83,6 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     clinicalNoticeTitle: 'Clinical & Educational Context — Not a Universal Safety Label',
     clinicalNoticeBody:
       'No food or traditional dish is universally safe or unsafe for any medical condition. Nutritional suitability always depends on portion size, preparation method (broth concentration, soaking, added salt or fat), individual lab targets, and the complete daily dietary pattern.',
-    filterAllConditions: 'All Dishes',
-    conditionDiabetes: 'Diabetes',
-    conditionHypertension: 'Hypertension',
-    conditionCardiovascular: 'Cardiovascular Disease',
-    conditionObesity: 'Obesity & Weight',
-    conditionCkd: 'Chronic Kidney Disease',
-    focusAwareness: 'General Awareness',
-    focusModerate: 'Portion & Prep Attention',
-    focusHigh: 'Close Clinical Attention',
     per100g: 'Per 100 g',
     perServing: 'Per Serving',
     rawState: 'Raw',
@@ -122,6 +109,11 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
       'Ongoing non-exhaustive Algerian food encyclopedia — regional recipes vary by household and unverified measurements are explicitly shown as Unavailable.',
     openEncyclopediaAdmin: 'Encyclopedia Admin & CSV',
     backToTop: 'Back to top',
+    researchInProgress: 'Research in progress',
+    notYetReviewed: 'Not yet expert-reviewed',
+    estimatedDishNote: 'Estimated — no verified recipe or laboratory analysis yet',
+    researchExcludedWarning: 'This item has no verified nutrition data and is not included in totals.',
+    addedSaltWarning: 'Sodium depends heavily on added salt; restaurant, street-food and industrial versions are usually higher.',
   },
   fr: {
     brandName: 'MIZANUTRA',
@@ -149,15 +141,6 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     clinicalNoticeTitle: 'Contexte Clinique & Éducatif — Aucun Aliment Universellement Sûr ou Interdit',
     clinicalNoticeBody:
       'Aucun aliment ni plat traditionnel n’est universellement sûr ou dangereux pour une pathologie donnée. L’adéquation nutritionnelle dépend toujours de la taille de la portion, du mode de préparation (sel, corps gras, trempage, cuisson), des besoins individuels et du profil alimentaire global.',
-    filterAllConditions: 'Tous les Plats',
-    conditionDiabetes: 'Diabète',
-    conditionHypertension: 'Hypertension',
-    conditionCardiovascular: 'Maladies Cardiovasculaires',
-    conditionObesity: 'Obésité & Poids',
-    conditionCkd: 'Maladie Rénale Chronique',
-    focusAwareness: 'Sensibilisation Générale',
-    focusModerate: 'Attention Portion & Cuisson',
-    focusHigh: 'Attention Clinique Étroite',
     per100g: 'Pour 100 g',
     perServing: 'Par Portion',
     rawState: 'Cru',
@@ -184,6 +167,11 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
       'Encyclopédie algérienne évolutive et non exhaustive — les recettes varient selon les foyers et les mesures manquantes sont affichées « Non disponible ».',
     openEncyclopediaAdmin: 'Admin Encyclopédie & CSV',
     backToTop: 'Haut de page',
+    researchInProgress: 'Recherche en cours',
+    notYetReviewed: 'Pas encore révisé par un expert',
+    estimatedDishNote: 'Estimé — aucune recette vérifiée ni analyse de laboratoire pour le moment',
+    researchExcludedWarning: 'Cet élément ne dispose d’aucune donnée nutritionnelle vérifiée et n’est pas inclus dans les totaux.',
+    addedSaltWarning: 'Le sodium dépend fortement du sel ajouté ; les versions de restaurant, de rue et industrielles sont généralement plus élevées.',
   },
   ar: {
     brandName: 'MIZANUTRA',
@@ -211,15 +199,6 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     clinicalNoticeTitle: 'تنبيه سريري وتعليمي — لا يوجد غذاء آمن أو ممنوع بشكل مطلق',
     clinicalNoticeBody:
       'لا يُصنَّف أي غذاء أو طبق تقليدي كآمن أو غير آمن بشكل مطلق لأي حالة مرضية. يعتمد التقييم التغذوي دائماً على حجم الحصة، طريقة التحضير والطبخ، الاحتياجات الفردية والتحاليل، والنمط الغذائي اليومي الكامل.',
-    filterAllConditions: 'كل الأطباق',
-    conditionDiabetes: 'السكري',
-    conditionHypertension: 'ارتفاع ضغط الدم',
-    conditionCardiovascular: 'أمراض القلب والأوعية',
-    conditionObesity: 'السمنة وإدارة الوزن',
-    conditionCkd: 'أمراض الكلى المزمنة',
-    focusAwareness: 'توعية عامة',
-    focusModerate: 'الانتباه للحصة والتحضير',
-    focusHigh: 'انتباه سريري دقيق',
     per100g: 'لكل 100 غ',
     perServing: 'لكل حصة',
     rawState: 'نيء',
@@ -246,6 +225,11 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
       'موسوعة غذائية جزائرية متجددة وغير شاملة — تختلف الوصفات حسب المناطق والبيوت، وتُعرض أي قيم غير موثقة كـ«غير متوفر».',
     openEncyclopediaAdmin: 'إدارة الموسوعة وCSV',
     backToTop: 'العودة للأعلى',
+    researchInProgress: 'بحث قيد الإجراء',
+    notYetReviewed: 'لم يُراجع من قِبل خبير بعد',
+    estimatedDishNote: 'تقديري — لا توجد وصفة موثقة أو تحليل مخبري بعد',
+    researchExcludedWarning: 'لا يحتوي هذا العنصر على بيانات غذائية موثقة ولا يُحتسب ضمن المجاميع.',
+    addedSaltWarning: 'يعتمد الصوديوم بدرجة كبيرة على الملح المضاف؛ غالباً ما تكون نسخ المطاعم وأطعمة الشارع والمنتجات الصناعية أعلى.',
   },
 };
 

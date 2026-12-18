@@ -1,7 +1,12 @@
 import 'dotenv/config';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createDataStoreFromEnv } from '../store.ts';
+import { createDataStoreFromEnv, SqliteDataStore } from '../store.ts';
+import {
+  DISEASE_GUIDE_MAP,
+  migrateDiseaseGuideOverride,
+} from '../../src/data/diseaseGuides.ts';
 import {
   normalizeDatabase,
   type DataStore,
@@ -25,19 +30,18 @@ export interface MigrationSummary {
   foodsAdded: number;
   approvalsMerged: number;
   recordOverridesMerged: number;
+  diseaseGuideOverridesMerged: number;
+  diseaseGuideApprovalsMerged: number;
   diariesMerged: number;
   auditEntriesAdded: number;
+  feedbackReportsAdded: number;
 }
 
-export async function migrateJsonToDataStore(
-  sourceJsonPath: string,
+export async function mergeDatabaseIntoStore(
+  rawSource: Partial<ServerDatabase>,
   targetStore: DataStore
 ): Promise<MigrationSummary> {
-  if (!fs.existsSync(sourceJsonPath)) {
-    throw new Error(`Source JSON database file not found: ${sourceJsonPath}`);
-  }
-  const raw = fs.readFileSync(sourceJsonPath, 'utf8');
-  const source: ServerDatabase = normalizeDatabase(JSON.parse(raw) as Partial<ServerDatabase>);
+  const source: ServerDatabase = normalizeDatabase(rawSource);
 
   await targetStore.init();
 
@@ -48,8 +52,11 @@ export async function migrateJsonToDataStore(
     foodsAdded: 0,
     approvalsMerged: 0,
     recordOverridesMerged: 0,
+    diseaseGuideOverridesMerged: 0,
+    diseaseGuideApprovalsMerged: 0,
     diariesMerged: 0,
     auditEntriesAdded: 0,
+    feedbackReportsAdded: 0,
   };
 
   await targetStore.mutate((draft) => {
@@ -105,6 +112,30 @@ export async function migrateJsonToDataStore(
       }
     }
 
+    for (const [gId, ov] of Object.entries(source.diseaseGuideOverrides)) {
+      if (!Object.prototype.hasOwnProperty.call(draft.diseaseGuideOverrides, gId)) {
+        const res = migrateDiseaseGuideOverride(ov, DISEASE_GUIDE_MAP[gId]);
+        draft.diseaseGuideOverrides[gId] = res.override;
+        for (const entry of res.quarantined) {
+          draft.auditLog.unshift({
+            id: crypto.randomUUID(),
+            at: entry.detectedAt,
+            actorEmail: 'system-migration',
+            action: 'LEGACY_OVERRIDE_QUARANTINED',
+            target: `condition:${gId}:${entry.legacyKey} (${entry.reason})`,
+          });
+        }
+        summary.diseaseGuideOverridesMerged += 1;
+      }
+    }
+
+    for (const [gId, st] of Object.entries(source.diseaseGuideApprovals)) {
+      if (!Object.prototype.hasOwnProperty.call(draft.diseaseGuideApprovals, gId)) {
+        draft.diseaseGuideApprovals[gId] = st;
+        summary.diseaseGuideApprovalsMerged += 1;
+      }
+    }
+
     for (const [k, rec] of Object.entries(source.diaries)) {
       const prev = draft.diaries[k];
       if (!prev || rec.updatedAt > prev.updatedAt) {
@@ -122,22 +153,61 @@ export async function migrateJsonToDataStore(
       }
     }
     draft.auditLog.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+
+    const feedbackIds = new Set(draft.feedbackReports.map((r) => r.id));
+    for (const r of source.feedbackReports) {
+      if (!feedbackIds.has(r.id)) {
+        draft.feedbackReports.push(r);
+        feedbackIds.add(r.id);
+        summary.feedbackReportsAdded += 1;
+      }
+    }
+    draft.feedbackReports.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
   });
 
   return summary;
 }
 
+export async function migrateJsonToDataStore(
+  sourceJsonPath: string,
+  targetStore: DataStore
+): Promise<MigrationSummary> {
+  if (!fs.existsSync(sourceJsonPath)) {
+    throw new Error(`Source JSON database file not found: ${sourceJsonPath}`);
+  }
+  const raw = fs.readFileSync(sourceJsonPath, 'utf8');
+  return mergeDatabaseIntoStore(JSON.parse(raw) as Partial<ServerDatabase>, targetStore);
+}
+
+export async function migrateSqliteToDataStore(
+  sourceSqlitePath: string,
+  targetStore: DataStore
+): Promise<MigrationSummary> {
+  if (!fs.existsSync(sourceSqlitePath)) {
+    throw new Error(`Source SQLite database file not found: ${sourceSqlitePath}`);
+  }
+  const sqliteSource = new SqliteDataStore(sourceSqlitePath);
+  try {
+    await sqliteSource.init();
+    return await mergeDatabaseIntoStore(sqliteSource.snapshot(), targetStore);
+  } finally {
+    await sqliteSource.close();
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   (async () => {
-    const sourcePath = path.resolve(
-      readArg('--source') ?? '.data/mizanutra-db.json'
-    );
+    const sourceSqliteArg = readArg('--source-sqlite');
+    const sourceJsonPath = path.resolve(readArg('--source') ?? '.data/mizanutra-db.json');
     const store = createDataStoreFromEnv({
       sqlitePath: readArg('--sqlite'),
+      databaseUrl: readArg('--database-url'),
     });
     try {
-      const summary = await migrateJsonToDataStore(sourcePath, store);
-      console.log('MIZANUTRA SQLite migration complete:', JSON.stringify(summary, null, 2));
+      const summary = sourceSqliteArg
+        ? await migrateSqliteToDataStore(path.resolve(sourceSqliteArg), store)
+        : await migrateJsonToDataStore(sourceJsonPath, store);
+      console.log(`MIZANUTRA ${store.driver} migration complete:`, JSON.stringify(summary, null, 2));
     } finally {
       await store.close();
     }

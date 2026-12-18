@@ -3,6 +3,11 @@ import { promisify } from 'node:util';
 import type { Request, Response, NextFunction } from 'express';
 import type { AuthRole, AuthUser } from '../src/types/nutrition.ts';
 import type { DataStore, StoredUser } from './store.ts';
+import {
+  decryptTotpSecret,
+  deriveTotpEncryptionKey,
+  encryptTotpSecret,
+} from './totp.ts';
 
 const scryptAsync = promisify(crypto.scrypt) as (
   password: string | Buffer,
@@ -82,12 +87,13 @@ export function validatePasswordStrength(password: string): string | null {
 
 export class AuthService {
   private readonly signingKey: Buffer;
+  private readonly totpKey: Buffer;
   private readonly store: DataStore;
   private readonly revokedTokens = new Map<string, number>();
   private readonly authAttempts = new Map<string, number[]>();
   private lastCleanupAt = Date.now();
 
-  constructor(store: DataStore, customSecret?: string) {
+  constructor(store: DataStore, customSecret?: string, customTotpKey?: string) {
     this.store = store;
     const rawSecret = (customSecret ?? process.env.SESSION_SECRET ?? '').trim();
     if (!rawSecret) {
@@ -103,8 +109,17 @@ export class AuthService {
     } else {
       this.signingKey = crypto.createHash('sha256').update(rawSecret).digest();
     }
+    this.totpKey = deriveTotpEncryptionKey(customTotpKey, this.signingKey);
 
     this.hydrateRevokedTokens();
+  }
+
+  public encryptTotpSecret(plainSecret: string): string {
+    return encryptTotpSecret(plainSecret, this.totpKey);
+  }
+
+  public decryptTotpSecret(encryptedEnvelope: string): string {
+    return decryptTotpSecret(encryptedEnvelope, this.totpKey);
   }
 
   public hydrateRevokedTokens(): void {
@@ -266,8 +281,9 @@ export class AuthService {
         email: dbUser.email,
         displayName: dbUser.displayName,
         role: dbUser.role,
+        reviewerId: dbUser.reviewerId ?? null,
         emailVerified: Boolean(dbUser.emailVerified),
-        totpEnabled: false,
+        totpEnabled: Boolean(dbUser.totpEnabled),
       },
       jti: payload.jti,
       exp: payload.exp,

@@ -1,202 +1,16 @@
 import type {
   AlgerianDish,
-  ConditionConsideration,
   DishCategory,
   LocalizedText,
   NullableNutrientProfile,
   NutritionDataOrigin,
   RegionalVariation,
+  SourceMetadata,
 } from '../types/nutrition.ts';
+import { NULL_NUTRIENT_PROFILE } from '../utils/recipeMath.ts';
 
 function lt(en: string, fr: string, ar: string): LocalizedText {
   return { en, fr, ar };
-}
-
-function buildConditionNotes(params: {
-  diabetes: [ConditionConsideration['focusLevel'], LocalizedText, LocalizedText];
-  hypertension: [ConditionConsideration['focusLevel'], LocalizedText, LocalizedText];
-  cardiovascular: [ConditionConsideration['focusLevel'], LocalizedText, LocalizedText];
-  obesity: [ConditionConsideration['focusLevel'], LocalizedText, LocalizedText];
-  ckd: [ConditionConsideration['focusLevel'], LocalizedText, LocalizedText];
-}): ConditionConsideration[] {
-  return [
-    {
-      condition: 'diabetes',
-      focusLevel: params.diabetes[0],
-      note: params.diabetes[1],
-      preparationTip: params.diabetes[2],
-    },
-    {
-      condition: 'hypertension',
-      focusLevel: params.hypertension[0],
-      note: params.hypertension[1],
-      preparationTip: params.hypertension[2],
-    },
-    {
-      condition: 'cardiovascular',
-      focusLevel: params.cardiovascular[0],
-      note: params.cardiovascular[1],
-      preparationTip: params.cardiovascular[2],
-    },
-    {
-      condition: 'obesity',
-      focusLevel: params.obesity[0],
-      note: params.obesity[1],
-      preparationTip: params.obesity[2],
-    },
-    {
-      condition: 'ckd',
-      focusLevel: params.ckd[0],
-      note: params.ckd[1],
-      preparationTip: params.ckd[2],
-    },
-  ];
-}
-
-function standardSavoryNotes(
-  carbSummary: string,
-  sodiumSummary: string,
-  fatSummary: string,
-  kcalNote: string,
-  ckdNote: string
-): ConditionConsideration[] {
-  return buildConditionNotes({
-    diabetes: [
-      'moderate_attention',
-      lt(
-        carbSummary,
-        `La charge glycémique dépend de la portion de féculents et de l'accompagnement en légumes.`,
-        `تعتمد الاستجابة السكرية على حجم حصة النشويات وتوازنها مع الخضار والألياف.`
-      ),
-      lt(
-        'Pair with non-starchy cooked vegetables and measure the grain or bread portion before plating.',
-        'Associez le plat à une belle part de légumes cuits et mesurez la portion de féculents.',
-        'قدّمه مع حصة كافية من الخضار وقِس كمية النشويات أو الخبز قبل التقديم.'
-      ),
-    ],
-    hypertension: [
-      'moderate_attention',
-      lt(
-        sodiumSummary,
-        `Le sodium dépend fortement du salage du bouillon, des fromages ou condiments salés ajoutés.`,
-        `يختلف محتوى الصوديوم بشكل كبير حسب كمية الملح أو التوابل والمخللات المضافة أثناء الطهي.`
-      ),
-      lt(
-        'Use garlic, cumin, cinnamon, or fresh herbs instead of bouillon cubes and limit salted condiments.',
-        'Remplacez les cubes industriels par ail, cumin, cannelle et herbes fraîches.',
-        'اعتمد على الثوم والكمون والقرفة والأعشاب الطازجة بدل مكعبات المرق المملحة.'
-      ),
-    ],
-    cardiovascular: [
-      'awareness',
-      lt(
-        fatSummary,
-        `Le profil lipidique varie selon le choix entre huile d'olive, viandes maigres, smen ou friture.`,
-        `يتحدد المحتوى الدهني حسب نوع الدهون المستخدمة (زيت الزيتون أو اللحوم قليلة الدسم مقابل السمن أو القلي).`
-      ),
-      lt(
-        'Favor extra virgin olive oil, trim visible meat fat, and prefer simmering or steaming over deep-frying.',
-        'Privilégiez l’huile d’olive vierge, dégraissez la viande et préférez la cuisson vapeur ou mijotée.',
-        'فضّل زيت الزيتون البكر وتقليل الدهون الظاهرة مع الاعتماد على التفوير أو الطهي الهادئ.'
-      ),
-    ],
-    obesity: [
-      'moderate_attention',
-      lt(
-        kcalNote,
-        `La densité énergétique varie selon la quantité de matières grasses ajoutées et la taille réelle de l'assiette.`,
-        `تتغير السعرات الإجمالية تبعاً لكمية الزيت أو السمن وحجم الحصة المتناولة.`
-      ),
-      lt(
-        'Serve pre-portioned plates with generous vegetables and lean protein for satiety.',
-        'Servez à l’assiette individuelle avec légumes abondants et source protéique.',
-        'اعتمد صحناً فردياً محدداً غنياً بالخضار والبروتين لتعزيز الشبع.'
-      ),
-    ],
-    ckd: [
-      'moderate_attention',
-      lt(
-        ckdNote,
-        `À adapter individuellement selon le bilan rénal (potassium, phosphore, sodium, apports protéiques).`,
-        `يُقيَّم فردياً وفق مرحلة القصور الكلوي والتحاليل المخبرية للبوتاسيوم والفوسفور والصوديوم.`
-      ),
-      lt(
-        'Consult renal dietitian targets for broth consumption, soaking legumes/tubers, and total protein portion.',
-        'Adaptez la part de bouillon, le trempage des légumes/légumineuses et les protéines selon l’avis néphrologique.',
-        'تُضبط كمية المرق ونقع الخضار أو البقوليات وحصة البروتين حسب توصية أخصائي الكلى.'
-      ),
-    ],
-  });
-}
-
-function sweetPastryNotes(carbDesc: string, fatDesc: string): ConditionConsideration[] {
-  return buildConditionNotes({
-    diabetes: [
-      'high_attention',
-      lt(
-        carbDesc,
-        `Riche en glucides simples (miel, sirop, dattes) et farine/semoule raffinée ; élévation rapide de la glycémie possible selon la quantité.`,
-        `غني بالسكريات البسيطة (عسل أو شربات أو تمر) والسميد أو الدقيق؛ يرفع السكر سريعاً حسب حجم القطعة.`
-      ),
-      lt(
-        'Keep portions small, enjoy occasionally after a fiber- and protein-rich meal rather than on an empty stomach.',
-        'Limitez la portion à une petite pièce occasionnelle, idéalement après un repas riche en fibres et protéines.',
-        'اكتفِ بقطعة صغيرة في المناسبات ويفضل تناولها بعد وجبة غنية بالألياف والبروتين وليس على معدة فارغة.'
-      ),
-    ],
-    hypertension: [
-      'awareness',
-      lt(
-        'Usually low in sodium unless leavened doughs or salted butter are used.',
-        'Généralement pauvre en sodium hors pâtes levées très salées ou beurre salé.',
-        'منخفض الصوديوم عادةً ما لم يُستخدم فيه زبد مملح.'
-      ),
-      lt(
-        'Prepare with unsalted fat and pair with unsweetened mint tea or herbal infusion.',
-        'Préparez sans sel ajouté et accompagnez d’un thé sans sucre.',
-        'يُحضّر بدون ملح مضاف ويُقدّم مع شاي أو منقوع بدون سكر.'
-      ),
-    ],
-    cardiovascular: [
-      'moderate_attention',
-      lt(
-        fatDesc,
-        `L'impact cardiovasculaire dépend du type de graisse (huile d'olive/amandes vs smen, beurre ou huile de friture réutilisée) et des sucres ajoutés.`,
-        `يعتمد الأثر القلبي على نوع الدهون (لوز وزيت زيتون مقابل سمن أو قلي عميق) ومقدار السكر المضاف.`
-      ),
-      lt(
-        'Prefer oven-baked almond or walnut versions over deep-fried syrup-soaked pastries.',
-        'Préférez les versions cuites au four à base d’amandes ou noix aux pâtisseries frites.',
-        'يفضّل اختيار الأنواع المخبوزة في الفرن والغنية بالمكسرات بدل المقلية والمشبعة بالشربات.'
-      ),
-    ],
-    obesity: [
-      'high_attention',
-      lt(
-        'High caloric density (often 320–480 kcal per 100 g) in compact bite-sized pieces.',
-        'Forte densité énergétique (souvent 320–480 kcal/100 g) sous un faible volume.',
-        'كثافة سعرات مرتفعة (غالباً 320–480 سعرة/100 غ) في قطع صغيرة الحجم.'
-      ),
-      lt(
-        'Pre-plate a single measured piece instead of eating directly from a shared platter.',
-        'Servez une seule pièce mesurée à l’assiette plutôt que sur plateau commun.',
-        'حدد قطعة واحدة في صحن منفصل بدل التناول المباشر من الصينية.'
-      ),
-    ],
-    ckd: [
-      'moderate_attention',
-      lt(
-        'Almond, date, and sesame fillings increase potassium and phosphorus density per bite; honey/sugar adds non-potassium calories.',
-        'Les garnitures aux amandes, dattes ou sésame augmentent le potassium et le phosphore.',
-        'تزيد حشوات اللوز والتمر والسمسم من محتوى البوتاسيوم والفوسفور نسبياً.'
-      ),
-      lt(
-        'Factor nut and date pastries into daily potassium and phosphorus allowances with your dietitian.',
-        'Intégrez les pâtisseries aux amandes/dattes dans votre bilan quotidien de potassium/phosphore.',
-        'يجب احتساب حصص الحلويات المحتوية على اللوز والتمر ضمن الميزان اليومي للبوتاسيوم والفوسفور.'
-      ),
-    ],
-  });
 }
 
 type DishInput = {
@@ -213,14 +27,16 @@ type DishInput = {
   keyIngredients: LocalizedText;
   cookingMethod: LocalizedText;
   per100g: NullableNutrientProfile;
+  provisionalPer100g?: NullableNutrientProfile;
   glycemicContext: LocalizedText;
-  conditionNotes: ConditionConsideration[];
   dataSource: string;
+  source?: SourceMetadata;
   dataOrigin: NutritionDataOrigin;
   requiresResearch?: boolean;
 };
 
 function makeDish(input: DishInput): AlgerianDish {
+  const isResearch = input.dataOrigin === 'research_needed';
   return {
     id: input.id,
     name: input.name,
@@ -235,13 +51,14 @@ function makeDish(input: DishInput): AlgerianDish {
     description: input.description,
     keyIngredients: input.keyIngredients,
     cookingMethod: input.cookingMethod,
-    per100g: input.per100g,
+    per100g: isResearch ? { ...NULL_NUTRIENT_PROFILE } : input.per100g,
+    provisionalPer100g: isResearch ? (input.provisionalPer100g ?? input.per100g) : input.provisionalPer100g,
     glycemicContext: input.glycemicContext,
-    conditionNotes: input.conditionNotes,
     dataSource: input.dataSource,
+    source: input.source,
     dataOrigin: input.dataOrigin,
     approvalStatus: 'approved',
-    requiresResearch: input.requiresResearch ?? input.dataOrigin === 'research_needed',
+    requiresResearch: input.requiresResearch ?? isResearch,
     isBaseline: false,
   };
 }
@@ -304,15 +121,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'La semoule de blé dur en pâte conserve une structure dense mais reste riche en glucides par portion.',
       'عجين القمح الصلب كثيف النشويات؛ حجم الحصة ومحتوى الحمص والبروتين يحددان العبء السكري.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '100 g supplies ~21.8 g carbs (~70 g in a 320 g serving). Add cooked greens on the side.',
-      'Moderate sodium (~245 mg/100 g); finishing with salted butter elevates total sodium.',
-      'Total fat ~4.4 g/100 g; saturated fat rises when finished generously with butter or smen.',
-      'Moderate-to-high energy (~518 kcal per 320 g plate) because pasta absorbs fats.',
-      'Contains ~165 mg K and 98 mg P per 100 g; lower in potassium than tomato-rich dishes.'
-    ),
     dataSource: 'Ingredient-calculated (USDA FDC pasta/chicken/chickpea references)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -351,15 +161,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Charge glycémique modérée grâce au blé dur et à l’apport protéique.',
       'عبء سكري متوسط عند توازنه مع البروتين والحمص.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~21.5 g carbohydrate per 100 g; keep portion around 200–250 g cooked for tighter carb targets.',
-      'Broth salt and butter adjustments determine final sodium.',
-      'Use olive oil instead of smen during toasting and finishing.',
-      '~506 kcal per 320 g serving; adding vegetables on the side reduces energy density.',
-      'Moderate phosphorus and potassium; limit pooled broth if fluid or potassium restricted.'
-    ),
     dataSource: 'Ingredient-calculated (USDA FDC cooked durum pasta, chicken, chickpeas)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -409,35 +212,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Teneur élevée en sucres (33,4 g/100 g) due aux fruits secs et au sirop ; portion modérée recommandée.',
       'محتوى عالٍ من السكريات (33.4 غ/100 غ) بسبب الفواكه المجففة والسكر؛ الحصة الصغيرة ضرورية.'
     ),
-    conditionNotes: buildConditionNotes({
-      diabetes: [
-        'high_attention',
-        lt('180 g bowl provides ~71 g carbs and ~60 g sugars; dried fruit + syrup drives rapid postprandial glucose excursion.', 'Un bol de 180 g apporte ~71 g de glucides dont ~60 g de sucres.', 'الزلافة (180 غ) توفر نحو 71 غ كربوهيدرات منها 60 غ سكريات.'),
-        lt('Take 2–3 pieces of fruit with minimal syrup after a savory protein/vegetable course.', 'Limitez à 2–3 fruits avec très peu de sirop en fin de repas.', 'اكتفِ بحبتين أو ثلاث بدون الإكثار من المرق السكري بعد وجبة متوازنة.'),
-      ],
-      hypertension: [
-        'awareness',
-        lt('Naturally low in sodium (~48 mg/100 g) and provides potassium from dried fruits.', 'Naturellement pauvre en sodium (~48 mg/100 g) et source de potassium.', 'قليل الصوديوم بطبيعته (~48 ملغ/100 غ) وغني بالبوتاسيوم.'),
-        lt('Avoid salted butter; cinnamon and orange blossom supply flavor without sodium.', 'Utilisez du beurre doux ; la cannelle parfume sans sel.', 'استخدم زبداً غير مملح.'),
-      ],
-      cardiovascular: [
-        'moderate_attention',
-        lt('Contains added sugars and saturated fat when butter/smen or fatty lamb cuts are used.', 'Apporte des sucres ajoutés et des graisses saturées selon le smen et la viande.', 'يحتوي سكراً مضافاً ودهوناً مشبعة عند استخدام السمن أو اللحم الدسم.'),
-        lt('Choose lean lamb or meatless style, moderate added sugar, and garnish with unsalted toasted almonds.', 'Préférez une coupe maigre ou sans viande et modérez le sucre.', 'اختر لحماً قليل الدسم أو النسخة النباتية مع تقليل السكر والزبدة.'),
-      ],
-      obesity: [
-        'high_attention',
-        lt('Energy-dense (~392 kcal in 180 g) from concentrated fruit sugars and syrup.', 'Densité calorique importante (~392 kcal pour 180 g).', 'كثافة طاقوية مرتفعة (~392 سعرة في 180 غ).'),
-        lt('Treat as an occasional small side or dessert portion (60–90 g).', 'Considérez comme une petite portion occasionnelle (60–90 g).', 'عامِله كحصة جانبية صغيرة (60–90 غ) في المناسبات.'),
-      ],
-      ckd: [
-        'high_attention',
-        lt('Prunes, apricots, and raisins concentrate potassium (~345 mg/100 g), demanding caution in hyperkalemia-prone CKD.', 'Les fruits secs concentrent le potassium (~345 mg/100 g) ; vigilance en MRC avancée.', 'الفواكه المجففة تركز البوتاسيوم (~345 ملغ/100 غ)، ما يستوجب حذراً في القصور الكلوي المتقدم.'),
-        lt('Restrict portion and avoid drinking the concentrated fruit poaching syrup if potassium is limited.', 'Évitez de consommer le sirop concentré en cas de restriction potassique.', 'تجنب شرب المرق السكري المركز والتزم بحصة صغيرة جداً عند تقييد البوتاسيوم.'),
-      ],
-    }),
     dataSource: 'Ingredient-calculated (USDA FDC prunes, apricots, lamb, sugar)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -475,15 +251,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'La cuisson en bouillon réduit la densité glucidique aux 100 g par rapport aux pâtes sèches.',
       'الطهي في المرق يقلل الكثافة الكربوهيدراتية لكل 100 غ مقارنة بالعجائن الجافة.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~19.2 g carbs per 100 g; keep chickpea and vegetable content generous to moderate glycemic spike.',
-      'Moderate sodium (~215 mg/100 g); broth salt can be halved with fresh coriander and caraway.',
-      'Low saturated fat (~0.4 g/100 g) when cooked with olive oil.',
-      'Light-to-moderate energy density (~118 kcal/100 g), filling as a warm bowl.',
-      'Tomato & chickpeas provide ~185 mg K per 100 g; portion broth carefully in advanced CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA FDC durum pasta, tomato, chickpeas, olive oil)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -526,15 +295,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Les éclats de semoule beurrés apportent une charge glycémique et énergétique soutenue.',
       'رقاق السميد الكثيف مع الزبدة يعطي حملاً طاقوياً وسكرياً متوسطاً إلى مرتفع.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~76 g carbs per 340 g serving; combine with a green salad to slow glycemic absorption.',
-      'Tomato paste and broth salt average ~265 mg Na/100 g (~900 mg per serving).',
-      'Butter/smen + lamb elevates saturated fat (~2.7 g/100 g); trim lamb fat and halve finishing butter.',
-      '~626 kcal per 340 g serving; control finishing butter quantity carefully.',
-      'Contains ~192 mg K and 102 mg P per 100 g; lean meat portioning helps manage phosphorus.'
-    ),
     dataSource: 'Calculated from ingredient weights (USDA semolina, lamb, chickpeas, butter)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -572,15 +334,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Les lipides de la viande ralentissent le pic glycémique mais semoule + pomme de terre augmentent la charge totale.',
       'وجود اللحم والدهون يبطئ امتصاص السكر قليلاً، لكن الجمع بين السميد والبطاطا يرفع مجمل الكربوهيدرات.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~68 g carbs per 360 g serving; skip potato or swap for extra zucchini to lower glycemic load.',
-      'Merguez + tomato paste elevate sodium significantly (~340 mg/100 g, >1200 mg per serving).',
-      'Higher saturated fat (~2.5 g/100 g) when merguez and fatty lamb are included; prefer lean cuts.',
-      '~605 kcal per 360 g serving; removing merguez substantially lowers calories and saturated fat.',
-      'High potassium (~235 mg/100 g) and higher sodium from sausage; caution in CKD & hypertension.'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina, lamb, sausage, vegetables)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -614,19 +369,12 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       vitaminCMg: 4.1,
     },
     glycemicContext: lt(
-      'Favorable cardiometabolic balance: lean marine protein, olive oil, and steamed durum semolina.',
+      'Balanced macronutrient profile combining lean marine protein, olive oil, and steamed durum semolina.',
       'Profil métabolique favorable associant protéines marines maigres, huile d’olive et fibres.',
       'توازن غذائي جيد يجمع بين بروتين السمك قليل الدسم وزيت الزيتون والكسكس.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~61 g carbs per 350 g serving; emphasize pumpkin/courgette over extra semolina.',
-      'Moderate sodium (~210 mg/100 g) if salted lightly; aromatics (garlic/cumin) carry the flavor.',
-      'Very low saturated fat (0.5 g/100 g) and beneficial marine omega-3 profile.',
-      'Moderate calories (~462 kcal per 350 g plate) with strong protein satiety.',
-      'Marine fish contributes phosphorus (~112 mg/100 g) and potassium (~242 mg/100 g); align portion with renal targets.'
-    ),
     dataSource: 'Ingredient-calculated (USDA/CIQUAL sea fish, couscous, vegetables)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -664,15 +412,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Les fibres de l’artichaut et des pois chiches atténuent la charge glycémique de la pomme de terre.',
       'ألياف القرنون والحمص تخفف من سرعة امتصاص نشا البطاطا.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Moderate carbs (~34 g per 280 g serving); prioritize artichoke pieces over extra potato.',
-      'Moderate sodium (~215 mg/100 g); lemon-parsley liaison adds brightness without excess salt.',
-      'Use lean ground beef (<10% fat) to lower saturated fat.',
-      'Moderate energy (~347 kcal per 280 g serving) and high satiety.',
-      'Potato + artichoke elevate potassium (~288 mg/100 g); parboil potato halves before stuffing if low-K diet is needed.'
-    ),
     dataSource: 'Ingredient-calculated (USDA boiled potato, artichoke, lean beef, chickpeas)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -710,15 +451,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Très pauvre en glucides ; la réponse glycémique dépend surtout du pain d’accompagnement.',
       'قليل الكربوهيدرات بذاته؛ يعتمد الأثر السكري أساساً على كمية الخبز المرافق.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Low carb (~15 g per 260 g dish); watch accompanying baguette or kesra portion.',
-      'Tomato paste and spiced sauce reach ~270 mg Na/100 g; skip extra salt when cumin/garlic are abundant.',
-      'Higher saturated fat (4.3 g/100 g) from lamb/beef meatballs; use lean beef and olive oil.',
-      'Calorically dense (~447 kcal before bread) due to meat lipids.',
-      'High protein and phosphorus (~124 mg/100 g) + tomato potassium; moderate portion size in CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA lean beef/lamb, chickpeas, tomato paste)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -756,15 +490,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Plat riche en protéines et pauvre en glucides ; l’index glycémique dépend du pain associé.',
       'طبق غني بالبروتين ومنخفض الكربوهيدرات؛ يحدد الخبز المرافق الاستجابة السكرية.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Only ~13 g carbs per 250 g portion; pair with a modest portion of whole barley bread.',
-      'Dersa garlic/caraway allow minimal salt addition.',
-      'Skinless chicken cooked in olive oil keeps saturated fat moderate (1.8 g/100 g).',
-      'Satiating protein-rich main (~380 kcal per 250 g); keep bread modest.',
-      'Higher phosphorus (138 mg/100 g) due to poultry + chickpeas; portion poultry in non-dialysis CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA chicken, chickpeas, olive oil)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -802,15 +529,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Pommes de terre mijotées à IG modéré-élevé ; à associer avec œufs, poisson ou salade.',
       'البطاطا المطهوة ذات مؤشر سكري متوسط إلى مرتفع؛ يفضل مرافقتها بالبروتين والسلطة.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~43 g carbs per 260 g serving; avoid doubling carbs with heavy white bread.',
-      'Moderate sodium (~220 mg/100 g); garlic and cumin provide strong flavor with light salt.',
-      'Very low saturated fat (0.5 g/100 g) when cooked exclusively with olive oil.',
-      'Lighter caloric density (~281 kcal/260 g), though bread dipping adds calories rapidly.',
-      'Rich in potassium (~365 mg/100 g = ~949 mg/serving) — double-boil/soak diced potatoes if potassium-restricted.'
-    ),
     dataSource: 'Ingredient-calculated (USDA boiled potatoes, olive oil, tomato paste)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -848,15 +568,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Quasi sans glucides ; source majeure de fer héminique et vitamine A.',
       'منخفض الكربوهيدرات جداً ومصدر غني بالحديد الهيمي وفيتامين أ.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Negligible carbs; blood glucose response comes solely from accompanying bread.',
-      'Vinegar, cumin, and garlic reduce need for table salt.',
-      'Organ meat is high in dietary cholesterol and purines; moderate frequency for dyslipidemia or gout.',
-      'Nutrient-dense protein (~353 kcal/180 g) when cooked with measured olive oil.',
-      'Very high phosphorus (~342 mg/100 g) and potassium (~295 mg/100 g) — requires strict portion control in CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA cooked lamb liver, olive oil)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -893,13 +606,6 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Refined bread croquettes carry moderate-to-high glycemic impact moderated somewhat by cheese fat and chicken protein.',
       'Les croquettes de pain raffiné apportent des glucides rapides modérés par les protéines et lipides.',
       'الخبز المكرر مع الجبن يعطي حملاً سكرياً متوسطاً ومحتوى دهنياً مرتفعاً.'
-    ),
-    conditionNotes: standardSavoryNotes(
-      '~39 g carbs per 250 g serving; favor baking the bread croquettes instead of frying when possible.',
-      'Bread + cheese + sauce average ~345 mg Na/100 g.',
-      'Frying oil + cheese elevate total and saturated fat; oven-bake croquettes brushed with olive oil.',
-      'High caloric density (~470 kcal/250 g) due to fried bread absorption.',
-      'Cheese and poultry raise phosphorus (~118 mg/100 g); watch phosphate additives in processed cheese.'
     ),
     dataSource: 'Estimated from composite recipe weights',
     dataOrigin: 'estimated',
@@ -940,15 +646,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Très faible en glucides (2,8 g/100 g) ; impact glycémique minime avec une salade.',
       'قليل جداً بالكربوهيدرات (2.8 غ/100 غ) مع أثر سكري ضئيل.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Very low carb (~5.6 g per 200 g slice); suitable alongside non-starchy salads.',
-      'Cheese layer increases sodium (~365 mg/100 g); skip added salt in spinach and beef layers.',
-      'Cheese + minced meat raise saturated fat (5.1 g/100 g); opt for extra-lean beef and reduced-fat natural cheese.',
-      'Moderate-high calories (~348 kcal/200 g slice); cut modest squares.',
-      'High phosphorus (~168 mg/100 g) and spinach potassium (~262 mg/100 g) — limit portion in CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA beef, spinach, egg, cheese)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   // ================= REGIONAL SPECIALTIES =================
@@ -987,15 +686,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Riche en fibres de légumineuses (5,1 g/100 g) et huile d’olive, favorisant une glycémie progressive.',
       'غنية بألياف البقوليات (5.1 غ/100 غ) وزيت الزيتون، ما يعطي استجابة سكرية تدريجية.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Slow-release legume carbohydrates (~47 g carbs with 15 g fiber per 300 g bowl).',
-      'Watch salted preserved olives or commercial harissa; fresh chili and cumin reduce sodium.',
-      'Heart-healthy lipid profile rich in monounsaturated olive oil (only 0.7 g sat fat/100 g) and zero cholesterol.',
-      'Strong satiety (~402 kcal per 300 g bowl) from fiber and plant protein; measure olive oil spoonfuls.',
-      'Significant potassium (~265 mg/100 g) and phosphorus (~102 mg/100 g); soak legumes well and discard soaking water.'
-    ),
     dataSource: 'Ingredient-calculated (USDA boiled chickpeas, broad beans, tomato, EVOO)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1033,13 +725,6 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Unleavened semolina base provides compact carbohydrate (~70 g per 260 g serving); olive oil and peppers temper absorption slightly.',
       'Base de semoule dense en glucides (~70 g pour 260 g) ; piments et huile d’olive accompagnent l’ensemble.',
       'قاعدة الكسرة غنية بالكربوهيدرات (~70 غ في 260 غ)؛ الفلفل وزيت الزيتون يخففان السرعة نسبياً.'
-    ),
-    conditionNotes: standardSavoryNotes(
-      'Estimated ~70 g carbs per 260 g portion; monitor portion carefully alongside tea or milk.',
-      'Sodium rises sharply if salted dried cheese (klila) or gueddid is pounded inside.',
-      'Naturally rich in olive oil monounsaturated fats when prepared without butter or gueddid fat.',
-      'Compact energy (~455 kcal/260 g estimated); share portions intentionally.',
-      'Potassium, phosphorus, calcium, and iron are marked Unavailable pending laboratory profiling; addition of klila increases P/Na.'
     ),
     dataSource: 'Estimated macronutrients; micronutrients marked Unavailable (Research Needed)',
     dataOrigin: 'research_needed',
@@ -1081,15 +766,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'La grosse semoule associée aux herbes, pois chiches et huile d’olive offre une charge glycémique modérée.',
       'السميد الخشن مع الأعشاب والحمص وزيت الزيتون يعطي عبئاً سكرياً معتدلاً.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~66 g carbs per 320 g bowl; add extra zucchini/turnips in the broth and pair with protein if needed.',
-      'Moderate sodium (~215 mg/100 g); herbs and mint naturally enhance palatability with low salt.',
-      'Heart-favorable olive oil base (0.6 g saturated fat/100 g) and plant-forward composition.',
-      'Moderate calories (~442 kcal/320 g); broth hydration increases stomach fullness.',
-      'Moderate potassium (~212 mg/100 g) and low-moderate phosphorus; check broth portion in CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA coarse semolina, olive oil, tomato, chickpeas)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1127,13 +805,6 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Coarse whole/semi-whole grains plus chickpeas and broad beans yield a slow-release glycemic pattern.',
       'Grains entiers/semi-complets et légumineuses offrant une diffusion glycémique progressive.',
       'الحبوب الخشنة مع الحمص والفول تعطي امتصاصاً سكرياً أبطأ.'
-    ),
-    conditionNotes: standardSavoryNotes(
-      'Estimated ~62 g carbs per 340 g bowl with ~10 g dietary fiber.',
-      'Sodium depends heavily on whether salted sun-dried gueddid/khlii is included — Unavailable without lab assay.',
-      'Saturated fat depends on meat fat/khlii vs olive oil preparation.',
-      'Estimated ~435 kcal per 340 g hearty winter serving.',
-      'Mineral values require laboratory validation; gueddid markedly raises sodium and phosphorus.'
     ),
     dataSource: 'Estimated macronutrients; mineral/fat profile marked Unavailable (Research Needed)',
     dataOrigin: 'research_needed',
@@ -1175,13 +846,6 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Les fibres d’orge modèrent l’index glycémique sauf ajout important de dattes.',
       'ألياف الشعير تساعد على استقرار السكر إذا لم تُكثر كمية التمر المضافة.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~79 g carbs per 340 g plate when dates are present; keep added dates modest for diabetes targets.',
-      'Naturally lower sodium (~165 mg/100 g) in lightly salted vegetable/oasis versions.',
-      'Low saturated fat (0.4 g/100 g) when prepared with olive oil and vegetables.',
-      '~462 kcal per 340 g plate; mindful portioning recommended.',
-      'Dates and vegetables contribute potassium (~218 mg/100 g); adjust date quantity in CKD.'
-    ),
     dataSource: 'Estimated composite from USDA barley, couscous, vegetables, dates',
     dataOrigin: 'estimated',
   }),
@@ -1221,13 +885,6 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Compact wheat bread base supplies substantial carbohydrate (~85 g per 280 g portion).',
       'Base de pain compact riche en glucides (~85 g pour 280 g).',
       'قاعدة الخبز الكثيفة توفر نسبة عالية من الكربوهيدرات (~85 غ في 280 غ).'
-    ),
-    conditionNotes: standardSavoryNotes(
-      'High carbohydrate density (~30.2 g/100 g); limit portion and increase accompanying sauce vegetables.',
-      'Sodium varies by dough salting and meat sauce; marked Unavailable pending lab data.',
-      'Lean if cooked with little added fat, higher if mutton fat is added.',
-      'Substantial energy (~498 kcal estimated per 280 g serving).',
-      'Minerals are marked Unavailable until laboratory profiling of desert grain and sauce preparations exists.'
     ),
     dataSource: 'Estimated macronutrients; micronutrients Unavailable (Research Needed)',
     dataOrigin: 'research_needed',
@@ -1269,13 +926,6 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Legumes and coarse wheat slow digestion compared to refined pasta.',
       'Légumineuses et grains roulés favorisent une absorption plus lente.',
       'البقوليات والقمح الخشن تبطئ الامتصاص مقارنة بالعجائن المكررة.'
-    ),
-    conditionNotes: standardSavoryNotes(
-      '~63 g carbs per 320 g bowl; keep bean and vegetable ratio high.',
-      'Exact sodium depends on sun-dried condiments or gueddid; Unavailable without assay.',
-      'Generally low fat unless enriched with animal fat.',
-      'Moderate energy density (~397 kcal estimated per 320 g bowl).',
-      'Micronutrients require regional laboratory composition analysis (Unavailable).'
     ),
     dataSource: 'Estimated macronutrients; micronutrients Unavailable (Research Needed)',
     dataOrigin: 'research_needed',
@@ -1329,15 +979,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Petits pois et fèves doublent l’apport en fibres ; l’association au lben modère la réponse glycémique.',
       'تضاعف الجلبانة والفول الألياف مقارنة بالكسكس السادة، ومرافقة اللبن تخفف ارتفاع السكر.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~57 g carbs per 240 g savory bowl (sweet raisin versions are higher in sugar). Choose the savory legume version for glycemic stability.',
-      'Low sodium (~125 mg/100 g) because no salted broth is ladled over.',
-      'Very low saturated fat (0.5 g/100 g) when finished exclusively with olive oil.',
-      '~350 kcal per 240 g bowl; avoid excess butter/sugar in sweet variations.',
-      'Moderate potassium (~148 mg/100 g) and low phosphorus (~62 mg/100 g) compared to meat dishes.'
-    ),
     dataSource: 'Ingredient-calculated (USDA steamed couscous, green peas, fava beans, EVOO)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   // ================= BREADS AND DOUGHS =================
@@ -1376,15 +1019,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Pain dense peu hydraté (49,8 g glucides/100 g) ; l’huile d’olive ralentit légèrement la digestion.',
       'خبز قليل الرطوبة وكثيف الكربوهيدرات (49.8 غ/100 غ)؛ زيت الزيتون يبطئ الهضم قليلاً.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'One 90 g wedge provides ~45 g carbs — weigh or measure wedges carefully alongside stews.',
-      'Household salt varies (~360 mg Na/100 g standard); halving dough salt cuts sodium substantially.',
-      'Rich in monounsaturated olive oil when prepared authentically without hydrogenated margarine/shortening.',
-      'Calorie-dense (~274 kcal per 90 g wedge); easy to overconsume when dipping sauces.',
-      'Moderate phosphorus (94 mg/100 g) from durum semolina.'
-    ),
     dataSource: 'Ingredient-calculated (USDA durum semolina + EVOO + water moisture yield)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1422,15 +1058,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Mie aérée pauvre en lipides (~49 g glucides/100 g) ; à associer avec fibres et protéines.',
       'لبّ إسفنجي قليل الدهون (~49 غ كربوهيدرات/100 غ)؛ يُفضّل تناوله مع الخضار والبروتين.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~49 g carbs per 100 g piece; blending 30–50% barley or whole wheat flour lowers glycemic load.',
-      'Salt in bread dough averages ~390 mg Na/100 g; reduce salt slightly if eaten daily alongside stews.',
-      'Naturally very low fat (1.4 g/100 g) and saturated fat (0.2 g/100 g).',
-      'Lower calories per gram than kesra rakhsis (248 vs 304 kcal/100 g) due to higher water retention.',
-      'Low potassium (~122 mg/100 g); watch total sodium across multiple daily bread servings.'
-    ),
     dataSource: 'Ingredient-calculated (USDA durum semolina + hydration yield)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1468,15 +1097,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'La présence d’œuf et de lipides modère légèrement la réponse glycémique.',
       'وجود البيض والدهون يخفف ارتفاع السكر قليلاً مقارنة بالخبز الأبيض العادي.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~37 g carbs per 85 g slice; festive recipes with added sugar increase glycemic load.',
-      '~380 mg sodium/100 g from dough salt + milk/egg.',
-      'Saturated fat varies (2.4 g/100 g) depending on butter/smen vs olive oil.',
-      'Calorically richer (~245 kcal per 85 g slice) than matlouh.',
-      'Contains egg, milk, and sesame (~108 mg P/100 g); account for phosphorus if served with high-protein stews.'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina, egg, milk, oil/butter)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1514,15 +1136,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Pâte de semoule et huile (~52 g glucides par pièce) ; limiter à 1 unité accompagnée de salade ou soupe.',
       'عجين السميد والزيت (~52 غ كربوهيدرات للحبة)؛ يُكتفى بحبة واحدة مع سلطة أو شربة خفيفة.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'One piece (165 g) supplies ~52 g carbs; avoid eating 2–3 pieces in one sitting.',
-      'Filling + dough average ~340 mg Na/100 g (~560 mg Na per piece).',
-      'Pan oil adds ~9.8 g fat/100 g; wipe griddle lightly with olive oil instead of deep oil layers.',
-      '~393 kcal per single 165 g mhadjeb; street portions can be even larger/oilier.',
-      'Moderate potassium (~168 mg/100 g) from onion and tomato sauce.'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina, tomato, onion, vegetable oil)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1560,15 +1175,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Pâte feuilletée riche en énergie et glucides, souvent majorée par le miel ou la confiture.',
       'عجينة عالية السعرات والكربوهيدرات، ويزداد تأثيرها السكري عند تناولها بالعسل أو المربى.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~51 g carbs per 110 g piece; avoid adding honey or jam and pair with unsweetened mint tea or boiled egg.',
-      '~363 mg Na per 110 g piece; watch salted butter use.',
-      'Oil + butter lamination yields ~13 g fat/100 g; olive oil substitution cuts saturated fat significantly.',
-      'High energy (~370 kcal per single piece); limit portion frequency.',
-      'Low potassium (~105 mg/100 g); watch sodium and overall fat balance.'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina, wheat flour, oil/butter)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1606,12 +1214,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Riche en glucides et sucres de dattes (23,8 g/100 g), à consommer en petite pièce.',
       'غنية بالكربوهيدرات وسكر التمر (23.8 غ/100 غ) مع نسبة دهون معتبرة.'
     ),
-    conditionNotes: sweetPastryNotes(
-      'One 75 g diamond contains ~41 g carbs (~18 g natural sugars from ghars dates).',
-      'Traditional butter/smen pastry produces ~7.4 g saturated fat/100 g; half-olive-oil blends lower saturated fat.'
-    ),
     dataSource: 'Ingredient-calculated (USDA durum semolina, dates, butter)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1649,15 +1253,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Sa richesse en fibres solubles (6,4 g/100 g) atténue la montée glycémique par rapport au pain blanc.',
       'الألياف القابلة للذوبان العالية (6.4 غ/100 غ) تخفف من ارتفاع السكر مقارنة بالخبز الأبيض.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Preferred bread alternative when portioned (1 wedge ≈ 42 g carbs with nearly 6 g fiber).',
-      'Typically prepared with modest salt (~295 mg Na/100 g) and no industrial bread improvers.',
-      'Beta-glucan fiber + olive oil support LDL cholesterol management.',
-      'Greater chewing & satiety per calorie (~236 kcal per 90 g wedge).',
-      'Whole barley has higher phosphorus (~162 mg/100 g) and potassium (~192 mg/100 g) than refined flour — monitor in CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA whole barley flour + EVOO)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1695,15 +1292,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Nature, il est quasi sans lipides et digéré rapidement ; le nappage miel-beurre accroît fortement la charge glycémique.',
       'البغرير السادة شبه خالٍ من الدهون وسريع الهضم، وإضافة العسل والزبدة تضاعف العبء السكري والسعري.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Two plain pancakes (120 g) provide ~44 g carbs; skip honey syrup and top lightly with olive oil or eat with plain yogurt/nuts.',
-      'Baking powder + salt add ~280 mg Na/100 g.',
-      'Virtually fat-free plain (0.1 g saturated fat); avoid melted butter topping.',
-      'Plain calories are modest (~214 kcal per 2 pieces), but 2 tbsp honey-butter drizzle nearly doubles calories.',
-      'Relatively low in potassium (92 mg/100 g) and phosphorus (68 mg/100 g) when served plain.'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina + hydration yield, plain unsauced)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1741,15 +1331,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Farine raffinée et huile de friture en font un mets très calorique et pauvre en fibres.',
       'الدقيق المكرر وزيت القلي يجعلانه عالي السعرات وقليل الألياف.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~35 g carbs per 80 g fritter; skip granulated sugar coating and treat as an occasional treat.',
-      'Dough salt averages ~360 mg Na/100 g.',
-      'Deep-frying absorbs ~15.8 g fat/100 g; oil quality and reuse temperature strongly influence cardiovascular impact.',
-      'High caloric density (~274 kcal per 80 g fritter) with low satiety value.',
-      'Low potassium/phosphorus, though refined fried foods add little nutritional density.'
-    ),
     dataSource: 'Ingredient-calculated (USDA fried yeast dough / wheat flour & oil uptake)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   // ================= SOUPS =================
@@ -1788,15 +1371,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Faible charge calorique et glucidique (~22 g glucides par bol) avec bonne hydratation.',
       'حمل سكري وسعري خفيف (~22 غ كربوهيدرات في 300 غ) مع ترطيب جيد.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Gentle glycemic profile (~22 g carbs/bowl); swap refined vermicelli for whole grain or extra vegetables if desired.',
-      'Salt carefully; fresh lemon and parsley brighten flavor at half the usual salt.',
-      'Very low saturated fat (0.5 g/100 g) when prepared with skinless chicken and olive oil.',
-      'Low energy density (68 kcal/100 g = 204 kcal/bowl); excellent starter.',
-      'Lower potassium (108 mg/100 g) and phosphorus (54 mg/100 g) than tomato-based chorba frik.'
-    ),
     dataSource: 'Ingredient-calculated (USDA chicken broth, chicken, pasta, chickpeas)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1834,15 +1410,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Le frik complet apporte davantage de fibres et modère l’index glycémique par rapport aux vermicelles.',
       'الفريك الكامل أغنى بالألياف وأبطأ امتصاصاً مقارنة بالفرميسال الأبيض.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~29 g carbs + ~6 g fiber per 300 g bowl; go easy on side bread.',
-      'Tomato paste + broth salt average ~245 mg Na/100 g; skip bouillon cubes.',
-      'Trim lamb fat and use olive oil rather than smen to lower saturated fat.',
-      'Moderate-low energy (258 kcal per 300 g bowl), satisfying as an evening meal starter.',
-      'Frik + tomato raise potassium (~192 mg/100 g); account for fluid and K limits in advanced CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA frik/freekeh, lean lamb, tomato paste, chickpeas)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1880,15 +1449,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Index glycémique bas grâce aux protéines et fibres des lentilles.',
       'مؤشر سكري منخفض بفضل ألياف العدس وبروتينه النباتي.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Well-suited carbohydrate profile (~34 g carbs with 10 g fiber per 300 g bowl).',
-      'Cumin, garlic, and lemon juice make it flavorful at low sodium (~185 mg/100 g).',
-      'Zero cholesterol and only 0.3 g saturated fat/100 g; supports lipid-lowering diets.',
-      'High satiety per calorie (~252 kcal per 300 g bowl).',
-      'Moderate-high potassium (~215 mg/100 g) and phosphorus (~84 mg/100 g); adjust bowl size in advanced CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA boiled lentils, carrot, zucchini, tomato, EVOO)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1926,15 +1488,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Les haricots blancs apportent fibres et amidon résistant avec une réponse glycémique modérée.',
       'اللوبيا البيضاء غنية بالألياف التي تبطئ امتصاص الجلوكوز.'
     ),
-    conditionNotes: standardSavoryNotes(
-      '~38 g carbs + ~11.4 g fiber per 300 g bowl; minimal white bread needed alongside.',
-      'Avoid salted preserved meats or bouillon cubes to keep sodium low (~195 mg/100 g).',
-      'Very low saturated fat (0.3 g/100 g); heart-favorable legume meal.',
-      'High fullness at ~264 kcal per 300 g bowl.',
-      'Soaking and discarding soaking water reduces soluble potassium slightly; potassium remains ~245 mg/100 g.'
-    ),
     dataSource: 'Ingredient-calculated (USDA boiled white beans, tomato, EVOO)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -1972,15 +1527,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Les bêta-glucanes de l’orge épaississent le bouillon et modèrent la glycémie.',
       'ألياف البيتا جلوكان في الشعير تعطي قواماً متماسكاً وامتصاصاً سكرياً أبطأ.'
     ),
-    conditionNotes: standardSavoryNotes(
-      'Light soup (~33 g carbs per 280 g bowl); pair with an egg or yogurt for extra protein.',
-      'Low baseline sodium (~165 mg/100 g); herbs and caraway carry the aroma.',
-      'Olive oil + soluble barley fiber support cardiovascular health.',
-      'Light energy (~207 kcal/bowl); ideal light evening meal.',
-      'Comparatively low potassium (96 mg/100 g) and phosphorus (54 mg/100 g) per 100 g.'
-    ),
     dataSource: 'Ingredient-calculated (USDA barley grits, olive oil, garlic)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   // ================= TRADITIONAL DESSERTS =================
@@ -2019,12 +1567,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'La cuisson au four évite la friture, mais les dattes et le miel restent concentrés en sucres.',
       'الخبز في الفرن يتجنب دهون القلي، لكنه يظل مركزاً بالسكريات من التمر والعسل.'
     ),
-    conditionNotes: sweetPastryNotes(
-      'One 50 g baked piece supplies ~29 g carbs (~13 g sugar); skip honey glaze to cut sugar significantly.',
-      'Baking avoids oxidized frying oil, though smen/butter contributes ~7.2 g saturated fat/100 g.'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina, ghars dates, butter, honey)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2062,12 +1606,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Plus calorique et plus riche en graisses/sucres que la version au four.',
       'أعلى سعرات ودهوناً وسكراً من مقروض الكوشة المخبوز.'
     ),
-    conditionNotes: sweetPastryNotes(
-      '55 g fried piece carries ~32 g carbs (~17 g sugars); prefer the oven-baked Makroud El Koucha alternative.',
-      'Deep frying plus smen yields ~19.6 g fat/100 g (~235 kcal per single bite).'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina, dates, frying oil uptake, honey)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2106,12 +1646,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Forte saturation en sirop de sucre (34,2 g/100 g) entraînant un pic glycémique marqué.',
       'التشبع بالشربات (34.2 غ سكر/100 غ) يسبب ارتفاعاً سريعاً للسكر عند تناول قطعة كاملة.'
     ),
-    conditionNotes: sweetPastryNotes(
-      'One 95 g square supplies ~54 g carbs (~32 g simple sugar); cut half-squares (~45 g) if included.',
-      'Caloric density (~325 kcal per 95 g square) comes predominantly from sugar syrup and butter/smen.'
-    ),
     dataSource: 'Ingredient-calculated (USDA coarse semolina, almonds, sugar syrup, butter)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2149,12 +1685,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Combinaison calorique de farine raffinée, huile de friture et miel (~195 kcal par pièce).',
       'مزيج مرتفع السعرات من الدقيق المكرر وزيت القلي والعسل (~195 سعرة للحبة).'
     ),
-    conditionNotes: sweetPastryNotes(
-      'Each 45 g piece adds ~25 g carbs (half as simple honey sugars).',
-      'High total fat (~21.2 g/100 g) from deep frying; limit portion to 1 small piece occasionally.'
-    ),
     dataSource: 'Ingredient-calculated (USDA wheat flour, honey, sesame, frying oil uptake)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2192,12 +1724,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Le sucre glace en surface est vite absorbé, partiellement compensé par les amandes.',
       'طبقة السكر الناعم سريعة الامتصاص، بينما تخففها حشوة اللوز نسبياً.'
     ),
-    conditionNotes: sweetPastryNotes(
-      '1 crescent (40 g) delivers ~20 g carbs and ~12 g sugars; dusting off excess powdered sugar reduces added sugar.',
-      'Traditional smen/butter crust has ~8.6 g saturated fat/100 g; almond filling offers beneficial vitamin E and monounsaturated fat.'
-    ),
     dataSource: 'Ingredient-calculated (USDA wheat flour, almonds, butter, sugar)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2235,12 +1763,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Biscuit sec très énergétique (468 kcal/100 g) ; la version à la farine de pois chiches est plus riche en protéines.',
       'بسكويت جاف عالي السعرات (468 سعرة/100 غ)؛ النسخة بدقيق الحمص أغنى بالبروتين.'
     ),
-    conditionNotes: sweetPastryNotes(
-      '1 small cookie (35 g) has ~20 g carbs and ~164 kcal; easy to overeat due to light crumbly texture.',
-      'Contains ~24.4 g fat/100 g; preparing with vegetable/olive oil instead of smen cuts saturated fat.'
-    ),
     dataSource: 'Ingredient-calculated (USDA flour, sugar, oil/smen)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2278,12 +1802,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'La forte proportion d’amandes et noix augmente protéines et fibres mais la densité énergétique reste élevée.',
       'نسبة اللوز والجوز المرتفعة تزيد البروتين والألياف لكن السعرات والدهون تبقى عالية.'
     ),
-    conditionNotes: sweetPastryNotes(
-      '1 diamond (50 g) provides ~22 g carbs (~13.4 g sugars) and ~226 kcal.',
-      'Rich in nuts (~27 g fat/100 g); phosphorus (168 mg/100 g) and potassium (268 mg/100 g) merit attention in CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA flour, almonds, walnuts, honey, butter)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2321,12 +1841,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Charge glycémique très élevée (42,8 g sucres simples/100 g) entraînant un pic rapide.',
       'حمل سكري مرتفع جداً (42.8 غ سكر/100 غ) يسبب ارتفاعاً حاداً وسريعاً في سكر الدم.'
     ),
-    conditionNotes: sweetPastryNotes(
-      'One 65 g spiral contains ~42 g carbs including ~28 g pure sugar syrup; high caution in diabetes.',
-      'Combines refined sugar syrup with deep-frying oil; keep portions rare and very small.'
-    ),
     dataSource: 'Ingredient-calculated (USDA flour, sugar syrup, frying oil uptake)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2364,12 +1880,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Sans farine : l’abondance d’amandes (protéines et fibres) atténue la courbe glycémique par rapport aux biscuits de farine.',
       'خالية من الفرينة؛ وفرة اللوز والبروتين والألياف تبطئ امتصاص السكر مقارنة بالحلويات المصنوعة بالدقيق.'
     ),
-    conditionNotes: sweetPastryNotes(
-      '1 piece (35 g) has only ~12.7 g carbs (~10.5 g sugar) and 5 g protein, though caloric.',
-      'Very low saturated fat (2.3 g/100 g) and rich in almonds; however very high potassium (425 mg/100 g) and phosphorus (265 mg/100 g) — strict caution in CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA almonds, egg, sugar, honey)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2407,12 +1919,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'La farce riche en amandes freine l’absorption mais le sirop apporte ~14 g de sucres par pièce.',
       'عقدة اللوز تخفف الامتصاص قليلاً لكن الشربات تضيف نحو 14 غ سكر في الحبة.'
     ),
-    conditionNotes: sweetPastryNotes(
-      'One 45 g tartlet carries ~20 g carbs; savor half or one single piece after meals.',
-      'Almond base brings substantial potassium (315 mg/100 g) and phosphorus (198 mg/100 g) — caution in CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA almonds, egg, flour, butter, honey syrup)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2450,12 +1958,8 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Forte concentration énergétique et glucidique (dattes + semoule torréfiée + beurre).',
       'تركيز عالٍ من طاقة وسكريات التمر والسميد والزبدة.'
     ),
-    conditionNotes: sweetPastryNotes(
-      '50 g bite delivers ~29 g carbs (~16.4 g sugars); keep portions small (25–40 g).',
-      'Smen/butter gives 8.6 g saturated fat/100 g and dates raise potassium (368 mg/100 g) — caution in hyperlipidemia and CKD.'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina, dates, butter)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 
   makeDish({
@@ -2493,11 +1997,7 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       'Préparation riche en énergie, beurre et miel (~400 kcal pour 110 g).',
       'غني بالسعرات والزبدة والعسل (~400 سعرة في 110 غ).'
     ),
-    conditionNotes: sweetPastryNotes(
-      '110 g bowl supplies ~51 g carbs (~24 g honey/milk sugars); reduce honey drizzle to moderate glycemic load.',
-      'High saturated fat (7.8 g/100 g) from butter; walnuts add polyunsaturated fats if portioned carefully.'
-    ),
     dataSource: 'Ingredient-calculated (USDA semolina, butter, honey, walnuts, milk)',
-    dataOrigin: 'ingredient_calculated',
+    dataOrigin: 'estimated',
   }),
 ];

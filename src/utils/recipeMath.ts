@@ -1,4 +1,4 @@
-import {
+import type {
   CookingMethod,
   FoodItem,
   LocalizedText,
@@ -6,7 +6,7 @@ import {
   NutrientKey,
   NutrientProfile,
   RecipeIngredientEntry,
-} from '../types/nutrition';
+} from '../types/nutrition.ts';
 
 export const EMPTY_NUTRIENT_PROFILE: NutrientProfile = {
   energyKcal: 0,
@@ -119,6 +119,7 @@ export type RecipeCalculationOutput = {
   perServing: NullableNutrientProfile;
   per100gCooked: NullableNutrientProfile;
   incompleteNutrients: NutrientKey[];
+  excludedResearchItems: { foodId: string; name: LocalizedText; grams: number }[];
 };
 
 const ALL_NUTRIENT_KEYS: NutrientKey[] = [
@@ -152,6 +153,7 @@ export function calculateRecipeNutrition(
       perServing: { ...NULL_NUTRIENT_PROFILE },
       per100gCooked: { ...NULL_NUTRIENT_PROFILE },
       incompleteNutrients: [],
+      excludedResearchItems: [],
     };
   }
 
@@ -173,6 +175,7 @@ export function calculateRecipeNutrition(
     vitaminCMg: 0,
   };
   const missingSet = new Set<NutrientKey>();
+  const excludedResearchItems: { foodId: string; name: LocalizedText; grams: number }[] = [];
 
   let totalRawWeightG = 0;
   let validEntries = 0;
@@ -180,6 +183,11 @@ export function calculateRecipeNutrition(
   for (const entry of ingredients) {
     const food = foodLookup[entry.foodId];
     if (!food || !Number.isFinite(entry.grams) || entry.grams <= 0) continue;
+
+    if (food.dataOrigin === 'research_needed') {
+      excludedResearchItems.push({ foodId: food.id, name: food.name, grams: entry.grams });
+      continue;
+    }
 
     validEntries += 1;
     totalRawWeightG += entry.grams;
@@ -206,6 +214,7 @@ export function calculateRecipeNutrition(
       perServing: { ...NULL_NUTRIENT_PROFILE },
       per100gCooked: { ...NULL_NUTRIENT_PROFILE },
       incompleteNutrients: [],
+      excludedResearchItems,
     };
   }
 
@@ -244,6 +253,7 @@ export function calculateRecipeNutrition(
     perServing: roundProfile(totals, servings, 1),
     per100gCooked: roundProfile(totals, estimatedCookedWeightG, 100),
     incompleteNutrients: Array.from(missingSet),
+    excludedResearchItems,
   };
 }
 

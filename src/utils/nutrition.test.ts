@@ -31,7 +31,11 @@ import {
   exportEncyclopediaCsv,
   parseEncyclopediaCsv,
 } from './encyclopediaEngine';
-import { validateAllNutritionData } from './dataValidation';
+import {
+  computeAllCatalogCompletenessMatrix,
+  validateAllNutritionData,
+  validateNutritionCatalog,
+} from './dataValidation';
 import { ALGERIAN_DISHES } from '../data/algerianDishes';
 import { ALGERIAN_ENCYCLOPEDIA_DISHES } from '../data/algerianEncyclopediaDishes';
 import { ALGERIAN_ENCYCLOPEDIA_FOODS } from '../data/algerianEncyclopediaFoods';
@@ -168,9 +172,13 @@ test('Food portion calculator scales 100g composition and preserves null as Unav
 
   const klila = ALGERIAN_ENCYCLOPEDIA_FOODS.find((f) => f.id === 'klila-dried-cheese');
   assert.ok(klila);
+  assert.equal(klila.dataOrigin, 'research_needed');
+  assert.equal(klila.per100g.energyKcal, null);
+  assert.equal(klila.provisionalPer100g?.energyKcal, 365);
   const scaledKlila = calculateFoodPortion(klila.per100g, 50);
   assert.equal(scaledKlila.ok, true);
   if (scaledKlila.ok) {
+    assert.equal(scaledKlila.data.energyKcal, null);
     assert.equal(scaledKlila.data.potassiumMg, null);
     assert.equal(scaledKlila.data.phosphorusMg, null);
     assert.equal(formatNutrientValue(scaledKlila.data.potassiumMg, 0, 'en'), 'Unavailable');
@@ -274,14 +282,10 @@ test('Baseline 42 records are intact and expanded Algerian encyclopedia has zero
   assert.equal(converted.per100g.energyKcal, firstEncDish.per100g.energyKcal);
 });
 
-test('All Algerian dishes cover all 5 medical condition considerations', () => {
-  const conditions = ['diabetes', 'hypertension', 'cardiovascular', 'obesity', 'ckd'] as const;
+test('All Algerian dishes omit disease conditionNotes from dish objects', () => {
   const allDishes = buildUnifiedDishes();
   for (const dish of allDishes) {
-    const present = new Set(dish.conditionNotes.map((c) => c.condition));
-    for (const cond of conditions) {
-      assert.ok(present.has(cond), `${dish.id} missing ${cond}`);
-    }
+    assert.equal('conditionNotes' in dish, false, `${dish.id} must not expose conditionNotes`);
   }
 });
 
@@ -303,18 +307,33 @@ test('Recipe builder computes totals, handles unavailable nutrients accurately, 
   assert.ok((calc.per100gCooked.energyKcal ?? 0) > 140);
   assert.equal(calc.incompleteNutrients.length, 0);
 
-  // Now calculate with a research-needed ingredient missing potassium/phosphorus
-  const klilaCalc = calculateRecipeNutrition(
+  // Now calculate with a research-needed ingredient: excluded from totals and flagged
+  const klilaOnlyCalc = calculateRecipeNutrition(
     [{ uid: 'k1', foodId: 'klila-dried-cheese', grams: 50, selectedState: 'raw' }],
     lookup,
     1,
     'raw'
   );
-  assert.equal(klilaCalc.valid, true);
-  assert.equal(klilaCalc.totals.potassiumMg, null);
-  assert.ok(klilaCalc.incompleteNutrients.includes('potassiumMg'));
+  assert.equal(klilaOnlyCalc.valid, false);
+  assert.ok(klilaOnlyCalc.excludedResearchItems.some((item) => item.foodId === 'klila-dried-cheese'));
+  assert.equal(klilaOnlyCalc.totals.energyKcal, null);
+  assert.equal(klilaOnlyCalc.totals.potassiumMg, null);
 
-  const csv = buildRecipeCsvReport('Klila Test', 1, 'raw', klilaCalc);
+  // Mixed recipe ignores research_needed entry and computes only from verified ingredients
+  const mixedCalc = calculateRecipeNutrition(
+    [
+      { uid: 'c1', foodId: 'couscous-semolina-cooked', grams: 200, selectedState: 'cooked' },
+      { uid: 'k2', foodId: 'klila-dried-cheese', grams: 50, selectedState: 'raw' },
+    ],
+    lookup,
+    1,
+    'raw'
+  );
+  assert.equal(mixedCalc.valid, true);
+  assert.equal(mixedCalc.totals.energyKcal, 224);
+  assert.ok(mixedCalc.excludedResearchItems.some((item) => item.foodId === 'klila-dried-cheese'));
+
+  const csv = buildRecipeCsvReport('Klila Test', 1, 'raw', klilaOnlyCalc);
   assert.ok(csv.includes('"Potassium (mg)","Unavailable"'));
 });
 
@@ -363,11 +382,13 @@ test('Encyclopedia stats reconcile preserved, added, verified lab, calculated/es
   assert.equal(stats.existingDishesPreserved, 14);
   assert.equal(stats.existingFoodsPreserved, 28);
   assert.equal(stats.newRecordsAdded, ALGERIAN_ENCYCLOPEDIA_DISHES.length + ALGERIAN_ENCYCLOPEDIA_FOODS.length);
+  assert.equal(stats.verifiedLabCount, 0, 'No Algerian lab assay records exist yet');
+  assert.ok(stats.referenceTableCount >= 40, 'USDA FDC & CIQUAL records classify as reference_table');
   assert.equal(
-    stats.verifiedLabCount + stats.calculatedOrEstimatedCount + stats.researchNeededCount >= stats.totalCatalogCount,
+    stats.referenceTableCount + stats.verifiedLabCount + stats.calculatedOrEstimatedCount + stats.researchNeededCount >= stats.totalCatalogCount,
     true
   );
-  assert.ok(stats.researchNeededCount >= 8);
+  assert.ok(stats.researchNeededCount >= 9);
 });
 
 test('Scientific library records include valid institutional URLs and real sources', () => {
@@ -503,6 +524,7 @@ test('Onboarding visibility shows only for first-time visitors and respects save
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/admin'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/login'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/signup'), false);
+  assert.equal(shouldShowOnboardingOnLoad(null, '', '/conditions/hemodialysis'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/does-not-exist'), false);
 });
 
@@ -558,19 +580,21 @@ test('Full nutrition dataset passes validation with zero errors and propagates r
   const dishes = buildUnifiedDishes();
   const couscous = dishes.find((d) => d.id === 'couscous-algerois');
   assert.ok(couscous);
-  assert.equal(couscous.reviewedAt, '2026-03-15');
+  assert.equal(couscous.review, undefined, 'No fabricated expert review may ship in static data');
+  assert.equal(couscous.saltAssumption?.addedSaltG, 1.5);
   assert.ok(couscous.sourceUrl?.startsWith('https://'));
   assert.ok(couscous.nutrientRanges?.energyKcal);
+  assert.ok(couscous.nutrientRanges?.sodiumMg);
   assert.equal(couscous.extendedNutrients?.addedSugarG, 0);
   assert.equal(couscous.extendedNutrients?.cholesterolMg, null);
 
   const linkedFood = dishToFoodItem(couscous);
-  assert.equal(linkedFood.reviewedAt, couscous.reviewedAt);
+  assert.equal(linkedFood.review, undefined);
   assert.equal(linkedFood.sourceUrl, couscous.sourceUrl);
   assert.equal(linkedFood.extendedNutrients?.cholesterolMg, null);
 });
 
-import { getProfileClinicalWarnings, matchesMultilingualSearch } from './formatters';
+import { getClinicalMineralTierForServing as _unusedTierCheck, matchesMultilingualSearch } from './formatters';
 import { getMeasuresForDish, getMeasuresForFood } from './householdMeasures';
 
 test('Multilingual search handles Arabic normalization, Darija aliases, and typo tolerance', () => {
@@ -585,7 +609,7 @@ test('Multilingual search handles Arabic normalization, Darija aliases, and typo
   assert.equal(matchesMultilingualSearch('quantum-entanglement-soup', fields), false);
 });
 
-test('Household measures & clinical warnings return accurate Algerian units and never guess GL', () => {
+test('Household measures and upper-bound sodium range evaluation work without disease labels', () => {
   const chorba = ALGERIAN_DISHES.find((d) => d.id === 'chorba-frik');
   assert.ok(chorba);
   const measures = getMeasuresForDish(chorba);
@@ -599,8 +623,306 @@ test('Household measures & clinical warnings return accurate Algerian units and 
 
   const couscous = ALGERIAN_DISHES.find((d) => d.id === 'couscous-algerois');
   assert.ok(couscous);
-  const warnings = getProfileClinicalWarnings(couscous.per100g, couscous.servingSizeG, couscous);
-  assert.ok(warnings.some((w) => w.id === 'high_sodium'));
-  assert.ok(warnings.some((w) => w.id === 'high_gl'));
+  assert.equal(
+    _unusedTierCheck('sodiumMg', 90, 350, { sodiumMg: { min: 70, max: 220 } }),
+    'high'
+  );
 });
+
+test('Data validator rejects fake reviewers, future dates, unmasked research_needed values, and mismatched ingredient weights', () => {
+  const baseDish = structuredClone(ALGERIAN_DISHES[0]);
+  const badReviewerReport = validateNutritionCatalog(
+    [
+      {
+        ...baseDish,
+        id: 'test-fake-review',
+        review: { reviewerId: 'non-existent-reviewer', reviewedAt: '2026-01-10', scope: 'nutrient-values' },
+      },
+    ],
+    []
+  );
+  assert.ok(badReviewerReport.errors.some((e) => e.code === 'INVALID_REVIEWER'));
+
+  const unmaskedResearchFood = structuredClone(FOOD_COMPOSITION_DB[0]);
+  const badResearchReport = validateNutritionCatalog([], [
+    {
+      ...unmaskedResearchFood,
+      id: 'test-unmasked-research',
+      dataOrigin: 'research_needed',
+    },
+  ]);
+  assert.ok(badResearchReport.errors.some((e) => e.code === 'UNMASKED_RESEARCH_NUTRIENTS'));
+
+  const badWeightDish = structuredClone(ALGERIAN_DISHES[0]);
+  badWeightDish.id = 'test-bad-weight';
+  badWeightDish.servingSizeG = 500; // Ingredients still sum to 350g (>2% off)
+  const badWeightReport = validateNutritionCatalog([badWeightDish], []);
+  assert.ok(badWeightReport.errors.some((e) => e.code === 'RECIPE_WEIGHT_MISMATCH'));
+});
+import {
+  ERROR_MESSAGES,
+  SERVER_ERROR_CODES,
+  formatApiError,
+  localizeErrorCode,
+} from './errorMessages';
+
+test('Every standardized server error code has non-empty EN, FR, and AR translations', () => {
+  for (const code of SERVER_ERROR_CODES) {
+    const entry = ERROR_MESSAGES[code];
+    assert.ok(entry, `Missing ERROR_MESSAGES entry for ${code}`);
+    assert.ok(entry.en.trim().length > 4, `Empty EN translation for ${code}`);
+    assert.ok(entry.fr.trim().length > 4, `Empty FR translation for ${code}`);
+    assert.ok(entry.ar.trim().length > 4, `Empty AR translation for ${code}`);
+  }
+
+  assert.equal(
+    localizeErrorCode('TOTP_REQUIRED', 'fr'),
+    ERROR_MESSAGES.TOTP_REQUIRED.fr
+  );
+  assert.equal(
+    formatApiError({ code: 'DUPLICATE_RECORD', message: 'Duplicate raw' }, 'ar'),
+    ERROR_MESSAGES.DUPLICATE_RECORD.ar
+  );
+  assert.equal(
+    formatApiError({ message: 'Custom fallback' }, 'en'),
+    'Custom fallback'
+  );
+  assert.equal(
+    localizeErrorCode(undefined, 'fr'),
+    'Impossible de finaliser la requête.'
+  );
+});
+
+test('Phase 6: Completeness matrix computes provenance, non-null nutrient coverage, and unconfirmed specs', () => {
+  const matrix = computeAllCatalogCompletenessMatrix();
+  assert.ok(matrix.totalDishes > 0 && matrix.totalFoods > 0);
+  assert.equal(matrix.totalRecords, matrix.totalDishes + matrix.totalFoods);
+  assert.equal(matrix.originCounts.laboratory_measured, 0);
+  assert.equal(matrix.reviewAttestation.count, 0);
+  assert.ok(matrix.unconfirmedSpecs.some((s) => s.id === 'green-olives-brined'));
+  assert.ok(matrix.nutrientCoverage.energyKcal.pct > 50 && matrix.nutrientCoverage.energyKcal.pct < 100);
+  assert.ok(matrix.dishRecipeIngredients.count < matrix.totalDishes);
+});
+
+test('Phase 6: CSV export & import preserves provenance, sodium range, and never fabricates reviews', () => {
+  const csv = exportEncyclopediaCsv(ALGERIAN_DISHES.slice(0, 2), FOOD_COMPOSITION_DB.slice(0, 2));
+  const lines = csv.split('\n');
+  assert.ok(lines[0].includes('source_name,source_id,source_url,added_salt_g,salt_basis,specification_confirmed,sodium_range_min,sodium_range_max'));
+  assert.equal(lines[0].includes('reviewed'), false);
+
+  const importCsv = [
+    `${lines[0]},conditionNotes`,
+    '"food","test-cardoon-boiled","Wild Cardoon, Boiled","Cardon sauvage, Bouilli","خرشف مسلوق","Khorchof","Tell Atlas","vegetables","cooked","150","reference_table","pending_review","CIQUAL #20010","22","0.9","4.2","2.1","1.2","0.2","0.0","14","280","35","70","0.7","5.0","CIQUAL","20010","https://ciqual.anses.fr","","","true","10","20","[{""condition"":""diabetes""}]"',
+  ].join('\n');
+
+  const outcome = parseEncyclopediaCsv(importCsv, [], []);
+  assert.equal(outcome.errors.length, 0);
+  assert.equal(outcome.foodsToAdd.length, 1);
+  const imported = outcome.foodsToAdd[0];
+  assert.equal(imported.source?.name, 'CIQUAL');
+  assert.equal(imported.source?.id, '20010');
+  assert.equal(imported.source?.url, 'https://ciqual.anses.fr');
+  assert.equal(imported.specificationConfirmed, true);
+  assert.deepEqual(imported.nutrientRanges?.sodiumMg, { min: 10, max: 20 });
+  assert.equal(imported.review, undefined);
+  assert.equal('conditionNotes' in imported, false);
+});
+
+import { DISEASE_GUIDES, isRelaxationLevelMove } from '../data/diseaseGuides';
+import { validateDiseaseGuides } from './dataValidation';
+import { exportDiseaseGuidesToCsv, parseDiseaseGuidesCsv } from './diseaseGuideCsv';
+
+test('Condition Guides catalog includes 15 unreviewed Algerian guides, zero validator errors, and clean routing', () => {
+  assert.equal(DISEASE_GUIDES.length, 15);
+
+  for (const g of DISEASE_GUIDES) {
+    assert.equal(g.evidenceStatus, 'draft_pending_clinical_review', `${g.id} must be unreviewed draft`);
+    assert.equal(g.review, null, `${g.id} must not ship fabricated review`);
+    assert.ok(g.sources.length > 0, `${g.id} must cite at least one named clinical source`);
+  }
+
+  const guideIssues = validateDiseaseGuides(DISEASE_GUIDES);
+  const guideErrors = guideIssues.filter((i) => i.severity === 'error');
+  assert.equal(guideErrors.length, 0, `Unexpected guide validation errors: ${JSON.stringify(guideErrors)}`);
+  const fullReport = validateAllNutritionData();
+  assert.equal(fullReport.totalConditions, 15);
+
+  // Check routing helpers for /conditions and variants
+  assert.deepEqual(parseRouteFromPathname('/conditions'), { tab: 'conditions' });
+  assert.deepEqual(parseRouteFromPathname('/conditions/hemodialysis'), {
+    tab: 'conditions',
+    conditionId: 'hemodialysis',
+  });
+  assert.deepEqual(parseRouteFromPathname('/conditions/ckd-non-dialysis', '?variant=stages-4-5'), {
+    tab: 'conditions',
+    conditionId: 'ckd-non-dialysis',
+    conditionVariantId: 'stages-4-5',
+  });
+  assert.equal(
+    buildPathForRoute({ tab: 'conditions', conditionId: 'ckd-non-dialysis', conditionVariantId: 'stages-4-5' }),
+    '/conditions/ckd-non-dialysis?variant=stages-4-5'
+  );
+  assert.ok(getDocumentTitle({ tab: 'conditions', conditionId: 'hemodialysis' }, 'ar').includes('MIZANUTRA'));
+});
+
+test('Relaxation governance matrix, CSV export/import roundtrip, and Condition Guides validator checks', () => {
+  // All 9 level transitions
+  assert.equal(isRelaxationLevelMove('avoid', 'moderate'), true);
+  assert.equal(isRelaxationLevelMove('avoid', 'allowed'), true);
+  assert.equal(isRelaxationLevelMove('moderate', 'allowed'), true);
+  assert.equal(isRelaxationLevelMove('allowed', 'moderate'), false);
+  assert.equal(isRelaxationLevelMove('allowed', 'avoid'), false);
+  assert.equal(isRelaxationLevelMove('moderate', 'avoid'), false);
+  assert.equal(isRelaxationLevelMove('allowed', 'allowed'), false);
+  assert.equal(isRelaxationLevelMove('moderate', 'moderate'), false);
+  assert.equal(isRelaxationLevelMove('avoid', 'avoid'), false);
+
+  // CSV roundtrip across all 15 guides
+  const csv = exportDiseaseGuidesToCsv(DISEASE_GUIDES);
+  const parsed = parseDiseaseGuidesCsv(csv, DISEASE_GUIDES);
+  assert.equal(parsed.errors.length, 0);
+  assert.ok(parsed.rows.length > 150);
+
+  // Reject missing CSV columns and unknown foodGroup / guideId
+  const badCsv = parseDiseaseGuidesCsv('guide_id,level\ntype-2-diabetes,allowed', DISEASE_GUIDES);
+  assert.ok(badCsv.errors.length > 0);
+
+  // Validator rejects fake reviewer, duplicate foodId, broken foodId, and unsafe clinical claims
+  const badReviewGuide = structuredClone(DISEASE_GUIDES[0]);
+  badReviewGuide.evidenceStatus = 'clinically_reviewed';
+  badReviewGuide.review = { reviewerId: 'fake-reviewer', reviewerName: 'Fake', reviewedAt: '2026-01-01' };
+
+  const duplicateFoodGuide = structuredClone(DISEASE_GUIDES[1]);
+  if (duplicateFoodGuide.allowed && duplicateFoodGuide.avoid && duplicateFoodGuide.allowed[0]?.foodId) {
+    duplicateFoodGuide.avoid.push({
+      ...structuredClone(duplicateFoodGuide.allowed[0]),
+      id: 'dup-food-item-test',
+      level: 'avoid',
+    });
+  }
+
+  const unsafeClaimGuide = structuredClone(DISEASE_GUIDES[2]);
+  if (unsafeClaimGuide.allowed) {
+    unsafeClaimGuide.allowed[0].foodId = 'nonexistent-food-xyz';
+    unsafeClaimGuide.allowed[0].reason.en = 'Guaranteed cure; discontinue insulin and stop taking your medication.';
+  }
+
+  const badIssues = validateDiseaseGuides([badReviewGuide, duplicateFoodGuide, unsafeClaimGuide]);
+  assert.ok(badIssues.some((i) => i.code === 'INVALID_REVIEWER'));
+  assert.ok(badIssues.some((i) => i.code === 'DUPLICATE_FOOD_IN_VARIANT'));
+  assert.ok(badIssues.some((i) => i.code === 'BROKEN_FOOD_REF'));
+  assert.ok(badIssues.some((i) => i.code === 'UNSAFE_CLINICAL_CLAIM'));
+});
+
+test('Phase 4: All 60 foods provide EN/FR/AR specifications and honest unconfirmed flags', () => {
+  const fullReport = validateAllNutritionData();
+  assert.equal(fullReport.errors.length, 0);
+  const missingSpecWarnings = fullReport.warnings.filter((w) => w.code === 'MISSING_FOOD_SPECIFICATION');
+  assert.equal(missingSpecWarnings.length, 0);
+
+  const allFoods = [...FOOD_COMPOSITION_DB, ...ALGERIAN_ENCYCLOPEDIA_FOODS];
+  assert.equal(allFoods.length, 60);
+  for (const food of allFoods) {
+    assert.ok(food.specification?.en && food.specification.fr && food.specification.ar, `${food.id} must have localized specification`);
+  }
+
+  const unconfirmed = new Set(
+    fullReport.warnings.filter((w) => w.code === 'UNCONFIRMED_SPECIFICATION').map((w) => w.recordId)
+  );
+  assert.ok(unconfirmed.has('green-olives-brined'));
+  assert.ok(unconfirmed.has('frik-wheat-raw'));
+  assert.ok(unconfirmed.has('raib-fermented-milk'));
+  assert.ok(unconfirmed.has('lben-fermented-buttermilk'));
+});
+
+import { ALGERIAN_STAPLES, inferItemStapleIds } from '../data/algerianStaples';
+
+test('Phase 1 (Final Pass): Renal and non-renal guides cover Algerian staples without errors or bundled labels', () => {
+  const hd = DISEASE_GUIDES.find((g) => g.id === 'hemodialysis');
+  const ckd = DISEASE_GUIDES.find((g) => g.id === 'ckd-non-dialysis');
+  assert.ok(hd && ckd);
+  assert.equal(ALGERIAN_STAPLES.length, 30);
+
+  // Hemodialysis & CKD variants cover every required staple and carry zero BUNDLED_ITEM_LABEL warnings
+  const renalIssues = validateDiseaseGuides([hd, ckd]);
+  assert.equal(
+    renalIssues.filter((i) => i.severity === 'error').length,
+    0,
+    `Renal errors: ${JSON.stringify(renalIssues.filter((i) => i.severity === 'error'))}`
+  );
+  assert.equal(
+    renalIssues.filter((i) => i.code === 'BUNDLED_ITEM_LABEL').length,
+    0,
+    'Renal guides must have zero bundled labels'
+  );
+
+  // Hemodialysis explicitly differentiates dietary protein from CKD non-dialysis
+  const hdItems = [...(hd.allowed ?? []), ...(hd.moderate ?? []), ...(hd.avoid ?? [])];
+  assert.ok(
+    hdItems.some((i) => i.level === 'allowed' && /protein|egg|chicken|sardine/i.test(i.label.en)),
+    'Hemodialysis must explicitly allow high-biological-value protein'
+  );
+  const ckd45 = ckd.variants?.find((v) => v.id === 'stages-4-5');
+  assert.ok(ckd45);
+  assert.ok(
+    [...ckd45.moderate, ...ckd45.avoid].some((i) => /protein|chicken|beef/i.test(i.label.en)),
+    'CKD stage 4-5 must moderate/restrict excess protein compared with hemodialysis'
+  );
+
+  // Validator catches missing renal staple as error and missing non-renal staple as warning
+  const incompleteHd = structuredClone(hd);
+  incompleteHd.allowed = (incompleteHd.allowed ?? []).filter((i) => !inferItemStapleIds(i).includes('yogurt'));
+  incompleteHd.moderate = (incompleteHd.moderate ?? []).filter((i) => !inferItemStapleIds(i).includes('yogurt'));
+  incompleteHd.avoid = (incompleteHd.avoid ?? []).filter((i) => !inferItemStapleIds(i).includes('yogurt'));
+  const hdMissingIssues = validateDiseaseGuides([incompleteHd]);
+  assert.ok(hdMissingIssues.some((i) => i.severity === 'error' && i.code === 'MISSING_RENAL_STAPLE'));
+
+  const incompleteT2d = structuredClone(DISEASE_GUIDES[0]);
+  if (incompleteT2d.omittedStaples) {
+    delete incompleteT2d.omittedStaples['canned-fish'];
+  }
+  const t2dMissingIssues = validateDiseaseGuides([incompleteT2d]);
+  assert.ok(t2dMissingIssues.some((i) => i.severity === 'warning' && i.code === 'MISSING_STAPLE_COVERAGE'));
+});
+
+test('Phase 2 (Final Pass): Wording quality linter passes all 15 guides and catches EN/FR/AR overclaims', () => {
+  const cleanIssues = validateDiseaseGuides(DISEASE_GUIDES);
+  const wordingWarnings = cleanIssues.filter((i) => i.code === 'WORDING_QUALITY');
+  assert.equal(
+    wordingWarnings.length,
+    0,
+    `Unexpected wording warnings: ${JSON.stringify(wordingWarnings)}`
+  );
+
+  // Negative fixtures across EN, FR, AR
+  const badWordingGuide = structuredClone(DISEASE_GUIDES[0]);
+  if (badWordingGuide.allowed && badWordingGuide.allowed.length >= 3) {
+    badWordingGuide.allowed[0].reason.en = 'Ideal miracle food that completely prevents heart disease.';
+    badWordingGuide.allowed[1].reason.fr = 'Aliment miracle parfait qui prévient toujours le diabète.';
+    badWordingGuide.allowed[2].reason.ar = 'غذاء معجزة مثالي يمنع ارتفاع السكر نهائياً.';
+  }
+  const flagged = validateDiseaseGuides([badWordingGuide]).filter((i) => i.code === 'WORDING_QUALITY');
+  assert.ok(flagged.some((i) => i.message.includes('(en)')));
+  assert.ok(flagged.some((i) => i.message.includes('(fr)')));
+  assert.ok(flagged.some((i) => i.message.includes('(ar)')));
+});
+
+test('Phase 3 (Final Pass): Every guide has EN/FR/AR ramadanNote and omission triggers validator error', () => {
+  for (const g of DISEASE_GUIDES) {
+    assert.ok(
+      (g.ramadanNote?.en && g.ramadanNote.fr && g.ramadanNote.ar) ||
+        (g.ramadanNotApplicable?.en && g.ramadanNotApplicable.fr && g.ramadanNotApplicable.ar),
+      `${g.id} must have complete ramadanNote or ramadanNotApplicable`
+    );
+  }
+  const missingRamadanGuide = structuredClone(DISEASE_GUIDES[0]);
+  delete missingRamadanGuide.ramadanNote;
+  delete missingRamadanGuide.ramadanNotApplicable;
+  const issues = validateDiseaseGuides([missingRamadanGuide]);
+  assert.ok(
+    issues.some((i) => i.severity === 'error' && i.code === 'MISSING_RAMADAN_NOTE'),
+    'Missing ramadanNote without ramadanNotApplicable must emit an error'
+  );
+});
+
 

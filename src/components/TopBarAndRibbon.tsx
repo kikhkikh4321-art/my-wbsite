@@ -5,9 +5,11 @@ import {
   Calculator,
   CalendarDays,
   ChevronDown,
+  ClipboardCheck,
   Database,
   FileText,
   FlaskConical,
+  HeartPulse,
   Menu,
   Moon,
   Scale,
@@ -48,6 +50,7 @@ interface TopBarAndRibbonProps {
   experienceLabel?: string;
   onOpenExperiencePicker?: () => void;
   authUser?: AuthUser | null;
+  conditionGuidesEnabled?: boolean;
 }
 
 type DropdownId = 'encyclopedia' | 'tools' | 'research' | null;
@@ -68,6 +71,7 @@ export function TopBarAndRibbon({
   experienceLabel,
   onOpenExperiencePicker,
   authUser,
+  conditionGuidesEnabled = true,
 }: TopBarAndRibbonProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -121,11 +125,12 @@ export function TopBarAndRibbon({
   const isEncyclopediaActive =
     activeTab === 'dishes' || activeTab === 'database' || activeTab === 'admin';
   const isToolsActive =
+    activeTab === 'conditions' ||
     activeTab === 'calculators' ||
     activeTab === 'builder_compare' ||
     activeTab === 'ramadan' ||
     activeTab === 'diary';
-  const isResearchActive = activeTab === 'library_cms';
+  const isResearchActive = activeTab === 'library_cms' || activeTab === 'quality';
   const isAboutActive = activeTab === 'about';
 
   const themeToggleLabel =
@@ -296,6 +301,34 @@ export function TopBarAndRibbon({
 
             {openDropdown === 'tools' && (
               <div className="mz-animate-in mz-dropdown-panel absolute left-0 top-full mt-3 w-80 p-2 rtl:left-auto rtl:right-0">
+                {conditionGuidesEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => handleGo('conditions')}
+                    className={`mb-1 flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-start ${
+                      activeTab === 'conditions'
+                        ? 'bg-[var(--mz-primary-soft)]'
+                        : 'hover:bg-[var(--mz-surface-subtle)]'
+                    }`}
+                  >
+                    <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]">
+                      <HeartPulse className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold text-[var(--mz-ink-strong)]">
+                        {tr('Condition Guides', 'Guides Pathologies', 'أدلة الأمراض')}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] leading-snug text-[var(--mz-muted)]">
+                        {tr(
+                          '15 common conditions: Allowed, Moderate & Avoid Algerian food lists.',
+                          '15 pathologies : listes Autorisés, Modérés & À éviter.',
+                          '15 حالة صحية: قوائم المسموح والمعتدل والممنوع من الأغذية.'
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => handleGo('calculators')}
@@ -512,6 +545,32 @@ export function TopBarAndRibbon({
                     </span>
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleGo('quality')}
+                  className={`mt-1 flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-start ${
+                    activeTab === 'quality'
+                      ? 'bg-[var(--mz-primary-soft)]'
+                      : 'hover:bg-[var(--mz-surface-subtle)]'
+                  }`}
+                >
+                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]">
+                    <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-[var(--mz-ink-strong)]">
+                      {tr('Data Quality & Reviewers', 'Qualité & Réviseurs', 'جودة البيانات والمراجعون')}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-[var(--mz-muted)]">
+                      {tr(
+                        'Completeness matrix, reviewer allow-list, and error reporting.',
+                        'Matrice de complétude, réviseurs et signalements.',
+                        'مصفوفة الاكتمال، سجل المراجعين، والإبلاغ عن الأخطاء.'
+                      )}
+                    </span>
+                  </span>
+                </button>
               </div>
             )}
           </div>
@@ -647,6 +706,15 @@ export function TopBarAndRibbon({
                 active: activeTab === 'admin',
                 fn: () => handleGo('admin'),
               },
+              ...(conditionGuidesEnabled
+                ? [
+                    {
+                      label: tr('Condition Dietary Guides', 'Guides Pathologies', 'أدلة الأمراض الغذائية'),
+                      active: activeTab === 'conditions',
+                      fn: () => handleGo('conditions'),
+                    },
+                  ]
+                : []),
               {
                 label: t.navCalculators,
                 active: activeTab === 'calculators',
@@ -676,6 +744,11 @@ export function TopBarAndRibbon({
                 label: t.navLibraryCms,
                 active: activeTab === 'library_cms',
                 fn: () => handleGo('library_cms', { librarySubMode: 'library' }),
+              },
+              {
+                label: tr('Data Quality & Reviewers', 'Qualité & Réviseurs', 'جودة البيانات والمراجعون'),
+                active: activeTab === 'quality',
+                fn: () => handleGo('quality'),
               },
               ...(authUser
                 ? [

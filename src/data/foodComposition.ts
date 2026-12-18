@@ -15,6 +15,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 75,
     servingLabel: { en: '75 g dry (yields ~185 g steamed)', fr: '75 g sec (~185 g cuit)', ar: '75 غ جاف (ينتج ~185 غ مطبوخ)' },
     sourceRef: 'USDA FoodData Central #170286',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170286',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170286/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Dry uncooked durum wheat semolina (~10% moisture), unenriched/unsalted grain matched to USDA FDC #170286.',
+      fr: 'Semoule de blé dur sèche non cuite (~10 % d’eau), sans sel ajouté, alignée sur USDA FDC #170286.',
+      ar: 'سميد القمح الصلب الجاف غير المطبوخ (~10% رطوبة) ودون ملح مضاف، مطابق لمرجع USDA FDC #170286.',
+    },
     rawCookedPairId: 'couscous-semolina-cooked',
     moistureYieldNote: {
       en: 'Dry weight (~10% moisture). Absorbs ~1.4x water during steaming; never equate 100 g dry semolina to 100 g cooked couscous.',
@@ -50,6 +63,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 180,
     servingLabel: { en: '1 cup / 180 g cooked', fr: '1 tasse / 180 g cuit', ar: 'كوب / 180 غ مطبوخ' },
     sourceRef: 'USDA FoodData Central #169700',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '169700',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169700/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Steamed hydrated durum semolina couscous (~73% moisture), unsalted, matched to USDA FDC #169700.',
+      fr: 'Couscous de semoule de blé dur hydraté à la vapeur (~73 % d’eau), sans sel, aligné sur USDA FDC #169700.',
+      ar: 'كسكس سميد القمح الصلب المفوّر بالماء (~73% رطوبة) ودون ملح، مطابق لمرجع USDA FDC #169700.',
+    },
     rawCookedPairId: 'semolina-durum-raw',
     moistureYieldNote: {
       en: 'Hydrated state (~73% water): 100 g cooked couscous has roughly one-third the calories and carbohydrates of 100 g dry semolina.',
@@ -85,6 +111,18 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 45,
     servingLabel: { en: '45 g dry (for 2 soup bowls)', fr: '45 g sec (2 bols)', ar: '45 غ جاف (لصحنين)' },
     sourceRef: 'USDA FDC / FAO INFOODS Whole Grains',
+    source: {
+      name: 'USDA FDC / FAO INFOODS Whole Grains',
+      url: 'https://fdc.nal.usda.gov/',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: false,
+    specification: {
+      en: 'Dry cracked roasted immature green wheat (frik); relies on composite USDA/FAO whole-grain wheat values pending a single FDC cultivar ID or Algerian lab assay.',
+      fr: 'Blé vert torréfié concassé sec (frik) ; valeurs basées sur des tables génériques USDA/FAO de blé complet en attente d’une fiche cultivar ou analyse algérienne dédiée.',
+      ar: 'قمح أخضر محمص ومجروش جاف (فريك)؛ يعتمد على جداول حبوب القمح الكاملة العامة دون معرف FDC منفرد وبانتظار تحليل محلي.',
+    },
     moistureYieldNote: {
       en: 'Dry grain; triples in weight when simmered in soup broth.',
       fr: 'Grain sec ; triple de poids à la cuisson en soupe.',
@@ -119,6 +157,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: { en: '150 g cooked serving', fr: '150 g cuit', ar: '150 غ مطبوخ' },
     sourceRef: 'USDA FoodData Central #168878',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '168878',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/168878/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Boiled long-grain white rice (~68% moisture), unsalted, matched to USDA FDC #168878.',
+      fr: 'Riz blanc long grain bouilli à l’eau (~68 % d’eau), sans sel, aligné sur USDA FDC #168878.',
+      ar: 'أرز أبيض طويل الحبة مسلوق بالماء (~68% رطوبة) ودون ملح، مطابق لمرجع USDA FDC #168878.',
+    },
     moistureYieldNote: {
       en: 'Cooked hydrated rice (~68% water). Dry white rice is ~365 kcal/100 g.',
       fr: 'Riz cuit hydraté (~68 % eau). Le riz cru sec vaut ~365 kcal/100 g.',
@@ -155,6 +206,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 60,
     servingLabel: { en: '60 g dry (~145 g boiled)', fr: '60 g sec (~145 g cuit)', ar: '60 غ جاف (~145 غ مسلوق)' },
     sourceRef: 'USDA FoodData Central #173756',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '173756',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/173756/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Dry mature chickpea seeds (~8% moisture), unsoaked and unsalted, matched to USDA FDC #173756.',
+      fr: 'Pois chiches secs matures (~8 % d’eau), non trempés et sans sel, alignés sur USDA FDC #173756.',
+      ar: 'حمص جاف ناضج (~8% رطوبة) غير منقوع ودون ملح، مطابق لمرجع USDA FDC #173756.',
+    },
     rawCookedPairId: 'chickpeas-cooked',
     moistureYieldNote: {
       en: 'Dry weight (~8% moisture). Soaking and boiling increases weight ~2.4x and leaches a portion of potassium into discarded water.',
@@ -190,6 +254,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: { en: '150 g cooked', fr: '150 g cuit', ar: '150 غ مطبوخ' },
     sourceRef: 'USDA FoodData Central #173757',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '173757',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/173757/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Boiled and drained mature chickpeas (~60% moisture), unsalted, matched to USDA FDC #173757.',
+      fr: 'Pois chiches bouillis à l’eau et égouttés (~60 % d’eau), sans sel, alignés sur USDA FDC #173757.',
+      ar: 'حمص مسلوق ومصفى (~60% رطوبة) ودون ملح، مطابق لمرجع USDA FDC #173757.',
+    },
     rawCookedPairId: 'chickpeas-raw',
     moistureYieldNote: {
       en: 'Hydrated (~60% water). Nutrient density per 100 g is roughly 43% of dry raw chickpeas.',
@@ -225,6 +302,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 60,
     servingLabel: { en: '60 g dry (~170 g cooked)', fr: '60 g sec (~170 g cuit)', ar: '60 غ جاف (~170 غ مطبوخ)' },
     sourceRef: 'USDA FoodData Central #172420',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '172420',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/172420/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Dry raw brown/green lentils, whole mature seeds without salt, matched to USDA FDC #172420.',
+      fr: 'Lentilles brunes/vertes sèches crues, graines entières sans sel, alignées sur USDA FDC #172420.',
+      ar: 'عدس بني/أخضر جاف نيء كامل دون ملح، مطابق لمرجع USDA FDC #172420.',
+    },
     rawCookedPairId: 'lentils-cooked',
     moistureYieldNote: {
       en: 'Dry state. Expands ~2.8x when simmered.',
@@ -260,6 +350,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 170,
     servingLabel: { en: '170 g cooked', fr: '170 g cuit', ar: '170 غ مطبوخ' },
     sourceRef: 'USDA FoodData Central #172421',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '172421',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/172421/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Boiled and drained brown/green lentils (~70% moisture), unsalted, matched to USDA FDC #172421.',
+      fr: 'Lentilles bouillies et égouttées (~70 % d’eau), sans sel, alignées sur USDA FDC #172421.',
+      ar: 'عدس مسلوق ومصفى (~70% رطوبة) ودون ملح، مطابق لمرجع USDA FDC #172421.',
+    },
     rawCookedPairId: 'lentils-raw',
     moistureYieldNote: {
       en: 'Cooked hydrated state (~70% moisture).',
@@ -297,6 +400,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: { en: '1 medium zucchini (150 g)', fr: '1 courgette moyenne (150 g)', ar: 'حبة متوسطة (150 غ)' },
     sourceRef: 'USDA FoodData Central #169291',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '169291',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169291/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Fresh unpeeled raw zucchini (~95% moisture), matched to USDA FDC #169291.',
+      fr: 'Courgette fraîche crue non pelée (~95 % d’eau), alignée sur USDA FDC #169291.',
+      ar: 'كوسة خضراء طازجة بقشرها نيئة (~95% ماء)، مطابقة لمرجع USDA FDC #169291.',
+    },
     rawCookedPairId: 'zucchini-cooked',
     moistureYieldNote: {
       en: '95% water raw; loses ~15% water when boiled/steamed.',
@@ -332,10 +448,20 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: { en: '150 g cooked', fr: '150 g cuite', ar: '150 غ مطبوخة' },
     sourceRef: 'USDA FoodData Central #169292',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '169292',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169292/nutrients',
+      retrievedAt: null,
+    },
     sourceUrl: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169292/nutrients',
-    dataOrigin: 'laboratory_measured',
-    reviewedAt: '2026-03-15',
-    reviewedBy: 'MIZANUTRA Scientific Editorial Board',
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Boiled and drained zucchini without added salt, matched to USDA FDC #169292.',
+      fr: 'Courgette bouillie sans sel et égouttée, alignée sur USDA FDC #169292.',
+      ar: 'كوسة مسلوقة ومصفاة دون ملح مضاف، مطابقة لمرجع USDA FDC #169292.',
+    },
     rawCookedPairId: 'zucchini-raw',
     moistureYieldNote: {
       en: 'Boiling retains ~80% of potassium if broth is discarded, while Vitamin C drops from heat. USDA #169292 energy uses vegetable-specific Merrill-Watt factors (2.44/3.57/8.37).',
@@ -380,6 +506,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 125,
     servingLabel: { en: '1 medium tomato (125 g)', fr: '1 tomate moyenne (125 g)', ar: 'حبة متوسطة (125 غ)' },
     sourceRef: 'USDA FoodData Central #170457',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170457',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170457/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Fresh ripe red tomato, raw whole edible portion, matched to USDA FDC #170457.',
+      fr: 'Tomate rouge mûre fraîche crue, portion comestible entière, alignée sur USDA FDC #170457.',
+      ar: 'طماطم حمراء طازجة ناضجة نيئة كاملة الجزء المأكول، مطابقة لمرجع USDA FDC #170457.',
+    },
     moistureYieldNote: {
       en: 'Fresh tomatoes contain ~237 mg potassium per 100 g; concentrated tomato paste multiplies potassium and sodium by 4–5x.',
       fr: 'Crue : ~237 mg K/100 g ; le concentré de tomate multiplie potassium et sodium par 4 à 5.',
@@ -414,6 +553,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: { en: '150 g boiled', fr: '150 g cuite', ar: '150 غ مسلوقة' },
     sourceRef: 'USDA FoodData Central #170030',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170030',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170030/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Peeled white/flesh potato boiled in water without salt and drained, matched to USDA FDC #170030.',
+      fr: 'Pomme de terre pelée, bouillie à l’eau sans sel et égouttée, alignée sur USDA FDC #170030.',
+      ar: 'بطاطا مقشرة مسلوقة في الماء دون ملح ومصفاة، مطابقة لمرجع USDA FDC #170030.',
+    },
     moistureYieldNote: {
       en: 'Boiling peeled diced potatoes in abundant water reduces potassium (~328 mg/100 g vs ~425 mg raw) compared to baking.',
       fr: 'Bouillir les pommes de terre pelées en dés réduit le potassium (~328 mg/100 g contre ~425 mg cru).',
@@ -450,6 +602,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 30,
     servingLabel: { en: '3 medium dates (30 g)', fr: '3 dattes moyennes (30 g)', ar: '3 حبات تمر (30 غ)' },
     sourceRef: 'USDA FoodData Central #171726',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '171726',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/171726/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Semi-dry pitted Deglet Nour dates (~21% moisture), natural unglazed fruit matched to USDA FDC #171726.',
+      fr: 'Dattes Deglet Nour demi-sèches dénoyautées (~21 % d’eau), sans sirop ajouté, alignées sur USDA FDC #171726.',
+      ar: 'تمور دقلة نور نصف جافة منزوعة النوى (~21% رطوبة) ودون شراب مضاف، مطابقة لمرجع USDA FDC #171726.',
+    },
     moistureYieldNote: {
       en: 'Low-moisture natural fruit (~21% water), concentrated in carbohydrates, fiber, and potassium.',
       fr: 'Fruit peu hydraté (~21 % eau), concentré en glucides, fibres et potassium.',
@@ -484,6 +649,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 140,
     servingLabel: { en: '1 medium orange (140 g)', fr: '1 orange moyenne (140 g)', ar: 'برتقالة متوسطة (140 غ)' },
     sourceRef: 'USDA FoodData Central #169097',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '169097',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169097/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Fresh raw peeled sweet orange segments, whole fruit without juice extraction, matched to USDA FDC #169097.',
+      fr: 'Orange fraîche crue pelée, fruit entier non pressé, alignée sur USDA FDC #169097.',
+      ar: 'برتقال طازج نيء مقشر (ثمار كاملة دون عصر)، مطابق لمرجع USDA FDC #169097.',
+    },
     moistureYieldNote: {
       en: 'Whole fruit preserves 2.2 g fiber/100 g unlike strained juice.',
       fr: 'Le fruit entier préserve 2,2 g de fibres/100 g contrairement au jus filtré.',
@@ -520,6 +698,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 130,
     servingLabel: { en: '130 g raw (~100 g cooked)', fr: '130 g cru (~100 g cuit)', ar: '130 غ نيء (~100 غ مطبوخ)' },
     sourceRef: 'USDA FoodData Central #171077',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '171077',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/171077/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Raw boneless, skinless chicken breast meat without marinades or brining, matched to USDA FDC #171077.',
+      fr: 'Blanc de poulet cru sans os ni peau, nature non mariné, aligné sur USDA FDC #171077.',
+      ar: 'صدر دجاج نيء منزوع العظم والجلد دون تتبيل أو تمليح، مطابق لمرجع USDA FDC #171077.',
+    },
     rawCookedPairId: 'chicken-breast-cooked',
     moistureYieldNote: {
       en: 'Loses ~22–25% moisture during grilling/roasting, concentrating protein from 22.5 g to ~31 g per 100 g.',
@@ -555,6 +746,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 100,
     servingLabel: { en: '100 g cooked', fr: '100 g cuit', ar: '100 غ مطبوخ' },
     sourceRef: 'USDA FoodData Central #171477',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '171477',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/171477/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Skinless chicken breast grilled/roasted without added fat or salt, matched to USDA FDC #171477.',
+      fr: 'Blanc de poulet sans peau grillé sans matières grasses ni sel ajoutés, aligné sur USDA FDC #171477.',
+      ar: 'صدر دجاج منزوع الجلد مشوي دون دهون أو ملح مضاف، مطابق لمرجع USDA FDC #171477.',
+    },
     rawCookedPairId: 'chicken-breast-raw',
     moistureYieldNote: {
       en: 'Cooked yield (~75% of raw weight); higher nutrient concentration per 100 g due to water loss.',
@@ -590,6 +794,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 100,
     servingLabel: { en: '100 g cooked', fr: '100 g cuit', ar: '100 غ مطبوخ' },
     sourceRef: 'USDA FoodData Central #174032',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '174032',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/174032/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Lean trimmed braised beef chuck/shoulder meat, cooked without added salt, matched to USDA FDC #174032.',
+      fr: 'Épaule/paleron de bœuf maigre paré et braisé sans sel ajouté, aligné sur USDA FDC #174032.',
+      ar: 'لحم كتف بقر منزوع الشحم ومطهو دون ملح مضاف، مطابق لمرجع USDA FDC #174032.',
+    },
     moistureYieldNote: {
       en: 'Braised lean beef loses ~30% water relative to raw.',
       fr: 'Le bœuf braisé perd ~30 % d’eau par rapport au cru.',
@@ -624,6 +841,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 120,
     servingLabel: { en: '120 g raw fillets', fr: '120 g filets crus', ar: '120 غ فيليه نيء' },
     sourceRef: 'CIQUAL #26007 / FAO INFOODS',
+    source: {
+      name: 'ANSES CIQUAL / FAO INFOODS',
+      id: '26007',
+      url: 'https://ciqual.anses.fr/',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Fresh raw sardine fillets (Atlantic/Mediterranean pilchard), unsalted, matched to ANSES CIQUAL #26007.',
+      fr: 'Filets de sardine fraîche crue sans sel, alignés sur ANSES CIQUAL #26007.',
+      ar: 'شرائح سردين طازجة نيئة دون ملح، مطابقة لمرجع ANSES CIQUAL #26007.',
+    },
     rawCookedPairId: 'sardines-grilled-cooked',
     moistureYieldNote: {
       en: 'Fresh sardines contain far less sodium (~90 mg/100 g) than canned sardines (~307–420 mg/100 g).',
@@ -659,6 +889,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 100,
     servingLabel: { en: '100 g grilled', fr: '100 g grillées', ar: '100 غ مشوي' },
     sourceRef: 'CIQUAL #26008',
+    source: {
+      name: 'ANSES CIQUAL',
+      id: '26008',
+      url: 'https://ciqual.anses.fr/',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Dry-heat grilled Mediterranean sardine fillets without added salt, matched to ANSES CIQUAL #26008.',
+      fr: 'Sardines grillées à sec sans sel ajouté, alignées sur ANSES CIQUAL #26008.',
+      ar: 'سردين مشوي جافاً دون ملح مضاف، مطابق لمرجع ANSES CIQUAL #26008.',
+    },
     rawCookedPairId: 'sardines-raw',
     moistureYieldNote: {
       en: 'Dry heat grilling concentrates omega-3 lipids, protein, and minerals by ~20% vs raw.',
@@ -694,6 +937,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 50,
     servingLabel: { en: '1 medium egg (50 g)', fr: '1 œuf moyen (50 g)', ar: 'بيضة متوسطة (50 غ)' },
     sourceRef: 'USDA FoodData Central #171287',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '171287',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/171287/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Fresh whole raw chicken egg (yolk and albumen combined), matched to USDA FDC #171287.',
+      fr: 'Œuf de poule entier cru (blanc et jaune réunis), aligné sur USDA FDC #171287.',
+      ar: 'بيضة دجاج كاملة نيئة (الصفار والبياض معاً)، مطابقة لمرجع USDA FDC #171287.',
+    },
     rawCookedPairId: 'egg-boiled-cooked',
     moistureYieldNote: {
       en: 'Cooking eggs improves protein digestibility (~91% cooked vs ~51% raw) and inactivates avidin.',
@@ -729,6 +985,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 50,
     servingLabel: { en: '1 hard-boiled egg (50 g)', fr: '1 œuf dur (50 g)', ar: 'بيضة مسلوقة (50 غ)' },
     sourceRef: 'USDA FoodData Central #173424',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '173424',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/173424/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Whole chicken egg hard-boiled in shell without added salt or oil, matched to USDA FDC #173424.',
+      fr: 'Œuf entier cuit dur en coquille sans sel ni huile ajoutés, aligné sur USDA FDC #173424.',
+      ar: 'بيضة كاملة مسلوقة بقشرها دون ملح أو زيت مضاف، مطابقة لمرجع USDA FDC #173424.',
+    },
     rawCookedPairId: 'egg-whole-raw',
     moistureYieldNote: {
       en: 'Minimal moisture shift in shell boiling; high bioavailability protein.',
@@ -767,6 +1036,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 240,
     servingLabel: { en: '1 glass (240 mL)', fr: '1 verre (240 mL)', ar: 'كوب (240 مل)' },
     sourceRef: 'CIQUAL #19041 / USDA FDC',
+    source: {
+      name: 'ANSES CIQUAL / USDA FDC',
+      id: '19041',
+      url: 'https://ciqual.anses.fr/',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Standard pasteurized or UHT semi-skimmed cow milk (~1.5% milk fat), unflavored and unsweetened, matched to ANSES CIQUAL #19041.',
+      fr: 'Lait de vache demi-écrémé pasteurisé ou UHT (~1,5 % MG), nature sans sucre ajouté, aligné sur ANSES CIQUAL #19041.',
+      ar: 'حليب بقر نصف دسم مبستر أو معقم (~1.5% دهون) طبيعي غير محلى، مطابق لمرجع ANSES CIQUAL #19041.',
+    },
     moistureYieldNote: {
       en: 'Ready-to-consume pasteurized liquid.',
       fr: 'Liquide pasteurisé prêt à consommer.',
@@ -802,6 +1084,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 125,
     servingLabel: { en: '1 pot (125 g)', fr: '1 pot (125 g)', ar: 'علبة (125 غ)' },
     sourceRef: 'CIQUAL #19593',
+    source: {
+      name: 'ANSES CIQUAL',
+      id: '19593',
+      url: 'https://ciqual.anses.fr/',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Plain pasteurized and fermented cow-milk yogurt without added sugars or fruit, matched to ANSES CIQUAL #19593.',
+      fr: 'Yaourt nature fermenté au lait de vache sans sucre ni fruits ajoutés, aligné sur ANSES CIQUAL #19593.',
+      ar: 'ياغورت طبيعي مخمر من حليب البقر دون سكريات أو نكهات مضافة، مطابق لمرجع ANSES CIQUAL #19593.',
+    },
     moistureYieldNote: {
       en: 'Unsweetened natural yogurt contains ~4.7 g intrinsic lactose; sweetened flavored yogurts often reach 13–16 g sugar/100 g.',
       fr: 'Le yaourt nature ne contient que ~4,7 g de lactose ; les yaourts sucrés atteignent 13–16 g de sucres/100 g.',
@@ -838,6 +1133,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 14,
     servingLabel: { en: '1 tablespoon (14 g)', fr: '1 cuillère à soupe (14 g)', ar: 'ملعقة طعام (14 غ)' },
     sourceRef: 'USDA FoodData Central #171413',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '171413',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/171413/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Unrefined cold-pressed extra virgin olive oil (100% lipid reference), matched to USDA FDC #171413.',
+      fr: 'Huile d’olive vierge extra pressée à froid (référence 100 % lipides), alignée sur USDA FDC #171413.',
+      ar: 'زيت زيتون بكر ممتاز معصور على البارد (مرجع دهون 100%)، مطابق لمرجع USDA FDC #171413.',
+    },
     moistureYieldNote: {
       en: '100% lipid (0 mg sodium, 0 mg potassium, 0 mg phosphorus).',
       fr: '100 % lipides (0 mg sodium, 0 mg potassium, 0 mg phosphore).',
@@ -872,6 +1180,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 28,
     servingLabel: { en: '1 handful (~23 almonds / 28 g)', fr: '1 poignée (28 g)', ar: 'حفنة (28 غ)' },
     sourceRef: 'USDA FoodData Central #170567',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170567',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170567/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Whole raw unroasted and unsalted sweet almond kernels, matched to USDA FDC #170567.',
+      fr: 'Amandes douces entières crues, non grillées et non salées, alignées sur USDA FDC #170567.',
+      ar: 'حبات لوز حلو كاملة نيئة غير محمصة وغير مملحة، مطابقة لمرجع USDA FDC #170567.',
+    },
     moistureYieldNote: {
       en: 'Dense source of vitamin E, monounsaturated fat, fiber, potassium, and phosphorus.',
       fr: 'Source dense de vitamine E, graisses mono-insaturées, fibres, potassium et phosphore.',
@@ -906,6 +1227,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 15,
     servingLabel: { en: '1.5 tbsp (15 g)', fr: '1,5 c. à soupe (15 g)', ar: 'ملعقة ونصف (15 غ)' },
     sourceRef: 'USDA FoodData Central #170150',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170150',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170150/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Whole dried raw sesame seeds without salt or added oil, matched to USDA FDC #170150.',
+      fr: 'Graines de sésame entières séchées sans sel ni huile ajoutés, alignées sur USDA FDC #170150.',
+      ar: 'بذور سمسم (جلجلان) كاملة مجففة دون ملح أو زيت مضاف، مطابقة لمرجع USDA FDC #170150.',
+    },
     moistureYieldNote: {
       en: 'Rich in calcium (975 mg/100 g), iron, and phosphorus.',
       fr: 'Très riche en calcium (975 mg/100 g), fer et phosphore.',
@@ -943,6 +1277,20 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 30,
     servingLabel: { en: '1 heaped tbsp (30 g)', fr: '1 c. à soupe bombée (30 g)', ar: 'ملعقة طعام كبيرة (30 غ)' },
     sourceRef: 'CIQUAL #20172 / USDA FDC #170460',
+    source: {
+      name: 'ANSES CIQUAL / USDA FoodData Central',
+      id: '20172',
+      fdcId: '170460',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170460/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Canned double-concentrated tomato paste (salted 28% Brix standard formulation), matched to ANSES CIQUAL #20172 / USDA FDC #170460.',
+      fr: 'Double concentré de tomate appertisé (formulation salée standard 28 % Brix), aligné sur ANSES CIQUAL #20172 / USDA FDC #170460.',
+      ar: 'معجون طماطم معلب مضاعف التركيز (صيغة مملحة قياسية 28%)، مطابق لمرجع ANSES CIQUAL #20172 / USDA FDC #170460.',
+    },
     moistureYieldNote: {
       en: 'Concentrated paste contains ~1,014 mg potassium and ~780 mg sodium per 100 g (salted formulation).',
       fr: 'Contient ~1 014 mg de potassium et ~780 mg de sodium pour 100 g (version salée).',
@@ -978,6 +1326,19 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
     defaultServingG: 90,
     servingLabel: { en: '1 small drained tin (90 g)', fr: '1 petite boîte égouttée (90 g)', ar: 'علبة صغيرة مصفاة (90 غ)' },
     sourceRef: 'USDA FoodData Central #175139',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '175139',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/175139/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: {
+      en: 'Retort-canned sardines packed in oil, drained solids with softened edible bones and added salt, matched to USDA FDC #175139.',
+      fr: 'Sardines en conserve à l’huile égouttées, avec arêtes molles comestibles et sel, alignées sur USDA FDC #175139.',
+      ar: 'سردين معلب بالزيت مصفّى مع عظامه الطرية الصالحة للأكل والملح، مطابق لمرجع USDA FDC #175139.',
+    },
     moistureYieldNote: {
       en: 'Softened edible bones raise calcium (382 mg/100 g); brining elevates sodium (307 mg/100 g) vs fresh sardines (92 mg).',
       fr: 'Les arêtes molles élèvent le calcium (382 mg/100 g) ; le saumurage élève le sodium (307 mg/100 g).',

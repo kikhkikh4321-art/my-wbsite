@@ -12,19 +12,31 @@ import { TopBarAndRibbon } from './components/TopBarAndRibbon';
 import { OfflineIndicator } from './components/PWAControls';
 import { pickText, UI_TEXT } from './i18n/translations';
 import {
+  DISEASE_GUIDE_IDS,
+  type DiseaseGuide,
+  type DiseaseGuideApprovalState,
+  type DiseaseGuideOverride,
+} from './types/diseaseGuides';
+import {
   ActiveTab,
   AdminAuditEntry,
   AlgerianDish,
   ApprovalStatus,
+  AssumedRecipe,
   AuthStatusInfo,
   AuthUser,
   DailyDiaryEntry,
   EncyclopediaRecordOverride,
   FoodItem,
   Language,
+  LocalizedText,
   MealSlot,
   NullableNutrientProfile,
+  NutrientRangeMap,
   NutritionDataOrigin,
+  ReviewRecord,
+  SaltAssumption,
+  SourceMetadata,
   ThemeMode,
   UserExperienceId,
 } from './types/nutrition';
@@ -35,6 +47,7 @@ import {
   downloadAdminCsvExport,
   fetchAdminState,
   fetchAuthStatus,
+  fetchPublicConditions,
   fetchPublicEncyclopedia,
   importAdminCsv,
   logoutSession,
@@ -42,6 +55,7 @@ import {
   updateApprovalStatus,
   updateRecordNutrition,
 } from './utils/api';
+import { formatApiError } from './utils/errorMessages';
 import {
   buildUnifiedDishesFromSources,
   buildUnifiedFoodsFromSources,
@@ -61,6 +75,7 @@ import {
   RouteState,
 } from './utils/routing';
 import { syncSeoMetadata } from './utils/seo';
+import { isConditionGuidesEnabledClient } from './utils/featureFlags';
 import {
   loadLanguage,
   loadTheme,
@@ -117,9 +132,25 @@ const MealDiaryView = lazy(() =>
 const PrivacyTermsView = lazy(() =>
   import('./components/PrivacyTermsView').then((m) => ({ default: m.PrivacyTermsView }))
 );
+const DataQualityView = lazy(() =>
+  import('./components/DataQualityView').then((m) => ({ default: m.DataQualityView }))
+);
+const DiseaseGuidesView = lazy(() =>
+  import('./components/DiseaseGuidesView').then((m) => ({ default: m.DiseaseGuidesView }))
+);
 
 export default function App() {
-  const initialRoute = useMemo(() => parseRouteFromPathname(window.location.pathname), []);
+  const initialRoute = useMemo(() => {
+    const parsed = parseRouteFromPathname(window.location.pathname, window.location.search);
+    if (
+      parsed.tab === 'conditions' &&
+      parsed.conditionId &&
+      !(DISEASE_GUIDE_IDS as readonly string[]).includes(parsed.conditionId)
+    ) {
+      return { tab: 'not_found' as ActiveTab };
+    }
+    return parsed;
+  }, []);
 
   const [lang, setLang] = useState<Language>(() => loadLanguage());
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
@@ -145,6 +176,12 @@ export default function App() {
   );
   const [authMode, setAuthMode] = useState<'login' | 'signup'>(initialRoute.authMode ?? 'login');
   const [legalTab, setLegalTab] = useState<'privacy' | 'terms'>(initialRoute.legalTab ?? 'privacy');
+  const [selectedConditionId, setSelectedConditionId] = useState<string | undefined>(
+    initialRoute.conditionId
+  );
+  const [selectedConditionVariantId, setSelectedConditionVariantId] = useState<string | undefined>(
+    initialRoute.conditionVariantId
+  );
 
   const [compareIds, setCompareIds] = useState<string[]>([
     'dish:couscous-algerois',
@@ -161,6 +198,7 @@ export default function App() {
   const [pendingDishId, setPendingDishId] = useState<string | undefined>(initialRoute.dishId);
   const [pendingFoodId, setPendingFoodId] = useState<string | undefined>(initialRoute.foodId);
   const [queuedDiaryEntries, setQueuedDiaryEntries] = useState<Omit<DailyDiaryEntry, 'id'>[]>([]);
+  const [feedbackRecordKey, setFeedbackRecordKey] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   // Server-backed Auth & Encyclopedia Administration State (authToken stays strictly in JS memory)
@@ -171,6 +209,13 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [encyclopediaDishes, setEncyclopediaDishes] = useState<AlgerianDish[]>([]);
   const [encyclopediaFoods, setEncyclopediaFoods] = useState<FoodItem[]>([]);
+  const [baseDiseaseGuides, setBaseDiseaseGuides] = useState<DiseaseGuide[]>([]);
+  const [diseaseGuideOverrides, setDiseaseGuideOverrides] = useState<
+    Record<string, DiseaseGuideOverride>
+  >({});
+  const [diseaseGuideApprovals, setDiseaseGuideApprovals] = useState<
+    Record<string, DiseaseGuideApprovalState>
+  >({});
   const [adminDishes, setAdminDishes] = useState<AlgerianDish[]>([]);
   const [adminFoods, setAdminFoods] = useState<FoodItem[]>([]);
   const [approvalOverrides, setApprovalOverrides] = useState<Record<string, ApprovalStatus>>({});
@@ -183,25 +228,37 @@ export default function App() {
     setToast({ id: Date.now(), tone, text });
   }, []);
 
+  const conditionGuidesEnabled = isConditionGuidesEnabledClient(authStatus);
+
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [encDishesMod, encFoodsMod, statusRes, pubRes] = await Promise.all([
+        const [encDishesMod, encFoodsMod, diseaseMod, statusRes, pubRes] = await Promise.all([
           import('./data/algerianEncyclopediaDishes'),
           import('./data/algerianEncyclopediaFoods'),
+          import('./data/diseaseGuides'),
           fetchAuthStatus(null).catch(() => ({ user: null })),
           fetchPublicEncyclopedia().catch(() => null),
         ]);
         if (!active) return;
         setEncyclopediaDishes(encDishesMod.ALGERIAN_ENCYCLOPEDIA_DISHES);
         setEncyclopediaFoods(encFoodsMod.ALGERIAN_ENCYCLOPEDIA_FOODS);
+        setBaseDiseaseGuides(diseaseMod.DISEASE_GUIDES);
         setAuthStatus(statusRes);
         if (pubRes) {
           setAdminDishes(pubRes.publishedDishes);
           setAdminFoods(pubRes.publishedFoods);
           setApprovalOverrides(pubRes.approvalOverrides);
           setRecordOverrides(pubRes.recordOverrides);
+        }
+        const guidesActive = isConditionGuidesEnabledClient(statusRes);
+        if (guidesActive) {
+          const condRes = await fetchPublicConditions().catch(() => null);
+          if (active && condRes) {
+            setDiseaseGuideOverrides(condRes.diseaseGuideOverrides);
+            setDiseaseGuideApprovals(condRes.diseaseGuideApprovals);
+          }
         }
       } finally {
         if (active) setAuthLoading(false);
@@ -227,40 +284,52 @@ export default function App() {
         librarySubMode?: 'library' | 'cms';
         authMode?: 'login' | 'signup';
         legalTab?: 'privacy' | 'terms';
+        conditionId?: string;
+        conditionVariantId?: string;
       },
       options?: { replaceHistory?: boolean }
     ) => {
-      const nextDb = sub?.databaseSubMode ?? (tab === 'database' ? 'table' : databaseSubMode);
+      const resolvedTab: ActiveTab =
+        tab === 'conditions' && !conditionGuidesEnabled ? 'not_found' : tab;
+      const nextDb = sub?.databaseSubMode ?? (resolvedTab === 'database' ? 'table' : databaseSubMode);
       const nextBuilder = sub?.builderMode ?? builderCompareMode;
       const nextLib = sub?.librarySubMode ?? librarySubMode;
       const nextAuthMode = sub?.authMode ?? authMode;
       const nextLegalTab = sub?.legalTab ?? legalTab;
+      const nextConditionId = resolvedTab === 'conditions' ? sub?.conditionId : undefined;
+      const nextConditionVariantId =
+        resolvedTab === 'conditions' && nextConditionId ? sub?.conditionVariantId : undefined;
 
-      setActiveTab(tab);
+      setActiveTab(resolvedTab);
       if (sub?.databaseSubMode !== undefined || tab === 'database') setDatabaseSubMode(nextDb);
       if (sub?.builderMode !== undefined) setBuilderCompareMode(nextBuilder);
       if (sub?.librarySubMode !== undefined) setLibrarySubMode(nextLib);
       if (sub?.authMode !== undefined) setAuthMode(nextAuthMode);
       if (sub?.legalTab !== undefined) setLegalTab(nextLegalTab);
+      setSelectedConditionId(nextConditionId);
+      setSelectedConditionVariantId(nextConditionVariantId);
 
       const routeState: RouteState = {
-        tab,
+        tab: resolvedTab,
         databaseSubMode: nextDb,
         builderMode: nextBuilder,
         librarySubMode: nextLib,
         authMode: nextAuthMode,
         legalTab: nextLegalTab,
+        conditionId: nextConditionId,
+        conditionVariantId: nextConditionVariantId,
       };
-      if (tab !== 'dishes') {
+      if (resolvedTab !== 'dishes') {
         setSelectedDishModal(null);
         setPendingDishId(undefined);
       }
-      if (tab !== 'database') {
+      if (resolvedTab !== 'database') {
         setInitialFoodDetail(null);
         setPendingFoodId(undefined);
       }
       const targetPath = buildPathForRoute(routeState);
-      if (window.location.pathname !== targetPath && tab !== 'not_found') {
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (currentFull !== targetPath && resolvedTab !== 'not_found') {
         if (options?.replaceHistory) {
           window.history.replaceState(routeState, '', targetPath);
         } else {
@@ -269,18 +338,30 @@ export default function App() {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [authMode, builderCompareMode, databaseSubMode, legalTab, librarySubMode]
+    [authMode, builderCompareMode, conditionGuidesEnabled, databaseSubMode, legalTab, librarySubMode]
   );
 
   useEffect(() => {
     const onPopState = () => {
-      const parsed = parseRouteFromPathname(window.location.pathname);
+      const parsed = parseRouteFromPathname(window.location.pathname, window.location.search);
+      if (
+        parsed.tab === 'conditions' &&
+        parsed.conditionId &&
+        !(DISEASE_GUIDE_IDS as readonly string[]).includes(parsed.conditionId)
+      ) {
+        setActiveTab('not_found');
+        setSelectedConditionId(undefined);
+        setSelectedConditionVariantId(undefined);
+        return;
+      }
       setActiveTab(parsed.tab);
       if (parsed.databaseSubMode) setDatabaseSubMode(parsed.databaseSubMode);
       if (parsed.builderMode) setBuilderCompareMode(parsed.builderMode);
       if (parsed.librarySubMode) setLibrarySubMode(parsed.librarySubMode);
       if (parsed.authMode) setAuthMode(parsed.authMode);
       if (parsed.legalTab) setLegalTab(parsed.legalTab);
+      setSelectedConditionId(parsed.conditionId);
+      setSelectedConditionVariantId(parsed.conditionVariantId);
       setPendingDishId(parsed.dishId);
       setPendingFoodId(parsed.foodId);
       if (!parsed.dishId) setSelectedDishModal(null);
@@ -310,14 +391,106 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
+  const resolvedDiseaseGuides = useMemo(() => {
+    return baseDiseaseGuides
+      .map((base) => {
+        const ov = diseaseGuideOverrides[base.id];
+        if (!ov) return base;
+        const mergeList = (
+          items: NonNullable<DiseaseGuide['allowed']>,
+          variantKey: string
+        ) => {
+          const added = ov.addedItems?.[variantKey] ?? [];
+          return [...items, ...added]
+            .map((item) => {
+              const patch = ov.itemOverrides?.[`${variantKey}:${item.id}`];
+              return patch ? { ...item, ...patch, id: item.id } : item;
+            })
+            .filter((i) => !i.archived);
+        };
+        if (base.variants && base.variants.length > 0) {
+          return {
+            ...base,
+            summary: ov.summary ?? base.summary,
+            generalTips: ov.generalTips ?? base.generalTips,
+            ramadanNote: ov.ramadanNote !== undefined ? ov.ramadanNote : base.ramadanNote,
+            whenToSeeADoctor: ov.whenToSeeADoctor ?? base.whenToSeeADoctor,
+            evidenceStatus: ov.evidenceStatus ?? base.evidenceStatus,
+            review: ov.review !== undefined ? ov.review : base.review,
+            archived: ov.archived ?? base.archived,
+            variants: base.variants.map((v) => {
+              const merged = mergeList([...v.allowed, ...v.moderate, ...v.avoid], v.id);
+              return {
+                ...v,
+                allowed: merged.filter((i) => i.level === 'allowed'),
+                moderate: merged.filter((i) => i.level === 'moderate'),
+                avoid: merged.filter((i) => i.level === 'avoid'),
+              };
+            }),
+          };
+        }
+        const merged = mergeList(
+          [...(base.allowed ?? []), ...(base.moderate ?? []), ...(base.avoid ?? [])],
+          'default'
+        );
+        return {
+          ...base,
+          summary: ov.summary ?? base.summary,
+          generalTips: ov.generalTips ?? base.generalTips,
+          ramadanNote: ov.ramadanNote !== undefined ? ov.ramadanNote : base.ramadanNote,
+          whenToSeeADoctor: ov.whenToSeeADoctor ?? base.whenToSeeADoctor,
+          evidenceStatus: ov.evidenceStatus ?? base.evidenceStatus,
+          review: ov.review !== undefined ? ov.review : base.review,
+          archived: ov.archived ?? base.archived,
+          allowed: merged.filter((i) => i.level === 'allowed'),
+          moderate: merged.filter((i) => i.level === 'moderate'),
+          avoid: merged.filter((i) => i.level === 'avoid'),
+        };
+      })
+      .filter((g) => !g.archived && diseaseGuideApprovals[g.id] !== 'rejected');
+  }, [baseDiseaseGuides, diseaseGuideOverrides, diseaseGuideApprovals]);
+
+  const activeConditionGuide = useMemo(() => {
+    if (activeTab !== 'conditions' || !selectedConditionId) return null;
+    return resolvedDiseaseGuides.find((g) => g.id === selectedConditionId) ?? null;
+  }, [activeTab, selectedConditionId, resolvedDiseaseGuides]);
+
+  useEffect(() => {
+    if (!authLoading && activeTab === 'conditions' && !conditionGuidesEnabled) {
+      setActiveTab('not_found');
+      setSelectedConditionId(undefined);
+      setSelectedConditionVariantId(undefined);
+    }
+  }, [authLoading, activeTab, conditionGuidesEnabled]);
+
+  useEffect(() => {
+    if (
+      activeTab === 'conditions' &&
+      conditionGuidesEnabled &&
+      selectedConditionId &&
+      baseDiseaseGuides.length > 0 &&
+      !activeConditionGuide
+    ) {
+      setActiveTab('not_found');
+    }
+  }, [activeTab, conditionGuidesEnabled, selectedConditionId, baseDiseaseGuides.length, activeConditionGuide]);
+
   useEffect(() => {
     const currentDish = activeTab === 'dishes' ? selectedDishModal : null;
     const currentFood = activeTab === 'database' ? initialFoodDetail : null;
+    const effectiveTab: ActiveTab =
+      activeTab === 'conditions' && !conditionGuidesEnabled ? 'not_found' : activeTab;
     syncSeoMetadata({
       routeState: {
-        tab: activeTab,
+        tab: effectiveTab,
         dishId: currentDish?.id,
         foodId: currentFood?.id,
+        conditionId:
+          effectiveTab === 'conditions'
+            ? activeConditionGuide?.id ?? selectedConditionId
+            : undefined,
+        conditionVariantId:
+          effectiveTab === 'conditions' ? selectedConditionVariantId : undefined,
         databaseSubMode,
         builderMode: builderCompareMode,
         librarySubMode,
@@ -327,11 +500,13 @@ export default function App() {
       lang,
       selectedDish: currentDish,
       selectedFood: currentFood,
+      selectedCondition: effectiveTab === 'conditions' ? activeConditionGuide : null,
       overrideTitle: showOnboarding ? getOnboardingDocumentTitle(lang) : undefined,
     });
   }, [
     showOnboarding,
     activeTab,
+    conditionGuidesEnabled,
     databaseSubMode,
     builderCompareMode,
     librarySubMode,
@@ -340,6 +515,9 @@ export default function App() {
     lang,
     selectedDishModal,
     initialFoodDetail,
+    activeConditionGuide,
+    selectedConditionId,
+    selectedConditionVariantId,
   ]);
 
   useEffect(() => {
@@ -428,6 +606,25 @@ export default function App() {
     }
   }, []);
 
+  const selectConditionAndSyncUrl = useCallback(
+    (conditionId: string | undefined, variantId?: string) => {
+      setSelectedConditionId(conditionId);
+      setSelectedConditionVariantId(variantId);
+      const routeState: RouteState = {
+        tab: 'conditions',
+        conditionId,
+        conditionVariantId: variantId,
+      };
+      const targetPath = buildPathForRoute(routeState);
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (currentFull !== targetPath) {
+        window.history.pushState(routeState, '', targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
+
   const recipeSelectableFoods = useMemo(() => {
     const dishFoods = approvedDishes.map(dishToFoodItem);
     return [...approvedFoods, ...dishFoods];
@@ -473,13 +670,19 @@ export default function App() {
         }
         pushToast('success', `${user.displayName} (${user.role})`);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Authentication sync failed';
-        pushToast('error', msg);
+        pushToast(
+          'error',
+          formatApiError(err, lang, {
+            en: 'Authentication sync failed.',
+            fr: 'Échec de synchronisation de session.',
+            ar: 'تعذر مزامنة جلسة الدخول.',
+          })
+        );
       } finally {
         setAuthLoading(false);
       }
     },
-    [pushToast]
+    [lang, pushToast]
   );
 
   const handleSignOut = useCallback(async () => {
@@ -492,15 +695,18 @@ export default function App() {
       // ignore network error on logout
     }
     try {
-      const [status, pub] = await Promise.all([
+      const [status, pub, cond] = await Promise.all([
         fetchAuthStatus(null),
         fetchPublicEncyclopedia(),
+        fetchPublicConditions(),
       ]);
       setAuthStatus(status);
       setAdminDishes(pub.publishedDishes);
       setAdminFoods(pub.publishedFoods);
       setApprovalOverrides(pub.approvalOverrides);
       setRecordOverrides(pub.recordOverrides);
+      setDiseaseGuideOverrides(cond.diseaseGuideOverrides);
+      setDiseaseGuideApprovals(cond.diseaseGuideApprovals);
     } catch {
       setAuthStatus((prev) => ({ ...prev, user: null }));
     }
@@ -554,15 +760,35 @@ export default function App() {
     [pushToast, requireToken]
   );
 
+  const openFeedbackForRecord = useCallback(
+    (recordKey: string) => {
+      setFeedbackRecordKey(recordKey);
+      navigateTo('quality');
+      setTimeout(() => {
+        document.getElementById('report-error-section')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+    },
+    [navigateTo]
+  );
+
   const handleUpdateRecordNutrition = useCallback(
     async (
       kind: 'dish' | 'food',
       id: string,
       payload: {
         per100g?: Partial<NullableNutrientProfile>;
+        provisionalPer100g?: Partial<NullableNutrientProfile>;
+        nutrientRanges?: NutrientRangeMap;
         servingSizeG?: number;
         sourceRef?: string;
+        sourceUrl?: string;
+        source?: SourceMetadata;
+        assumedRecipe?: AssumedRecipe;
+        saltAssumption?: SaltAssumption;
+        specification?: LocalizedText;
+        specificationConfirmed?: boolean;
         dataOrigin?: NutritionDataOrigin;
+        review?: ReviewRecord | null;
       }
     ) => {
       const token = requireToken();
@@ -677,6 +903,7 @@ export default function App() {
         experienceLabel={activeExperienceLabel}
         onOpenExperiencePicker={handleOpenExperiencePicker}
         authUser={authStatus.user}
+        conditionGuidesEnabled={conditionGuidesEnabled}
       />
 
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-6 sm:px-6 lg:py-8">
@@ -741,6 +968,7 @@ export default function App() {
               }}
               onOpenAdmin={() => navigateTo('admin')}
               onOpenCompare={() => navigateTo('builder_compare', { builderMode: 'compare' })}
+              onReportError={openFeedbackForRecord}
             />
           )}
 
@@ -764,8 +992,40 @@ export default function App() {
               }}
               onOpenAdmin={() => navigateTo('admin')}
               isAdmin={authStatus.user?.role === 'admin'}
+              onReportError={openFeedbackForRecord}
             />
           )}
+
+          {activeTab === 'conditions' &&
+            (authLoading && !conditionGuidesEnabled ? (
+              <CatalogSkeleton rows={4} />
+            ) : conditionGuidesEnabled ? (
+              <DiseaseGuidesView
+                lang={lang}
+                guides={resolvedDiseaseGuides}
+                foods={approvedFoods}
+                dishes={approvedDishes}
+                selectedGuideId={selectedConditionId}
+                selectedVariantId={selectedConditionVariantId}
+                onSelectGuide={selectConditionAndSyncUrl}
+                onInspectFood={(food) => {
+                  navigateTo('database', { databaseSubMode: 'table' });
+                  selectFoodAndSyncUrl(food);
+                }}
+                onInspectDish={(dish) => {
+                  navigateTo('dishes');
+                  openDishAndSyncUrl(dish);
+                }}
+                onNavigate={navigateTo}
+                onReportError={openFeedbackForRecord}
+              />
+            ) : (
+              <NotFoundView
+                lang={lang}
+                onNavigate={navigateTo}
+                onOpenSearch={() => setSearchModalOpen(true)}
+              />
+            ))}
 
           {activeTab === 'admin' &&
             (authStatus.user?.role === 'admin' ? (
@@ -786,6 +1046,20 @@ export default function App() {
                 onCreateBackup={handleCreateBackup}
                 onSignOut={handleSignOut}
                 authToken={authToken}
+                onSyncPublicConditions={(payload) => {
+                  setDiseaseGuideOverrides(payload.diseaseGuideOverrides);
+                  if (payload.diseaseGuideApprovals) {
+                    setDiseaseGuideApprovals(payload.diseaseGuideApprovals);
+                  }
+                  if (payload.auditLog) {
+                    setAuditLog(payload.auditLog);
+                  }
+                }}
+                onRefreshAuth={async () => {
+                  if (!authToken) return;
+                  const status = await fetchAuthStatus(authToken);
+                  setAuthStatus(status);
+                }}
               />
             ) : (
               <AdminAuthGate
@@ -863,6 +1137,7 @@ export default function App() {
                 );
               }}
               onNavigate={navigateTo}
+              conditionGuidesEnabled={conditionGuidesEnabled}
             />
           )}
 
@@ -886,6 +1161,26 @@ export default function App() {
               stats={publicEncyclopediaStats}
               onNavigate={navigateTo}
               onNotify={pushToast}
+              conditionGuidesEnabled={conditionGuidesEnabled}
+            />
+          )}
+
+          {activeTab === 'quality' && (
+            <DataQualityView
+              lang={lang}
+              dishes={approvedDishes}
+              foods={approvedFoods}
+              initialRecordKey={feedbackRecordKey}
+              onInspectDish={(dish) => {
+                navigateTo('dishes');
+                openDishAndSyncUrl(dish);
+              }}
+              onInspectFood={(food) => {
+                navigateTo('database', { databaseSubMode: 'table' });
+                selectFoodAndSyncUrl(food);
+              }}
+              onNavigate={navigateTo}
+              onNotify={pushToast}
             />
           )}
 
@@ -896,6 +1191,13 @@ export default function App() {
               onTabChange={(next) => navigateTo('privacy', { legalTab: next })}
               onNavigate={navigateTo}
               authUser={authStatus.user}
+              authToken={authToken}
+              onAccountDeleted={() => {
+                setAuthToken(null);
+                setAuditLog([]);
+                setAuthStatus((prev) => ({ ...prev, user: null }));
+                navigateTo('dishes');
+              }}
               onNotify={pushToast}
             />
           )}
@@ -916,6 +1218,7 @@ export default function App() {
         onNavigate={navigateTo}
         experienceLabel={activeExperienceLabel}
         onChangeExperience={handleOpenExperiencePicker}
+        conditionGuidesEnabled={conditionGuidesEnabled}
       />
       <BackToTopButton label={t.backToTop} />
       <OfflineIndicator lang={lang} />
@@ -937,8 +1240,16 @@ export default function App() {
               navigateTo('database', { databaseSubMode: 'table' });
               selectFoodAndSyncUrl(food);
             }}
+            onSelectCondition={
+              conditionGuidesEnabled
+                ? (conditionId) => {
+                    navigateTo('conditions', { conditionId });
+                  }
+                : undefined
+            }
             onOpenCalculator={() => navigateTo('calculators')}
             onOpenLibrary={() => navigateTo('library_cms', { librarySubMode: 'library' })}
+            conditionGuidesEnabled={conditionGuidesEnabled}
           />
         </Suspense>
       )}

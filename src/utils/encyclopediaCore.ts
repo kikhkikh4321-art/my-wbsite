@@ -12,243 +12,300 @@ import type {
   NutrientKey,
   NutritionDataOrigin,
 } from '../types/nutrition.ts';
-import { normalizeFoodTerm } from './formatters.ts';
+import { NULL_NUTRIENT_PROFILE } from './recipeMath.ts';
+
+export { NULL_NUTRIENT_PROFILE };
 
 export const BASELINE_DISH_IDS = new Set(ALGERIAN_DISHES.map((d) => d.id));
 export const BASELINE_FOOD_IDS = new Set(FOOD_COMPOSITION_DB.map((f) => f.id));
 
-function applyDishOverride(
-  dish: AlgerianDish,
-  override?: EncyclopediaRecordOverride
-): AlgerianDish {
-  if (!override) return dish;
-  const mergedPer100g: NullableNutrientProfile = {
-    ...dish.per100g,
-    ...(override.per100g ?? {}),
-  };
-  const hasMissing = Object.values(mergedPer100g).some((v) => v === null);
+const VALID_ORIGINS: Set<NutritionDataOrigin> = new Set([
+  'reference_table',
+  'laboratory_measured',
+  'ingredient_calculated',
+  'estimated',
+  'research_needed',
+]);
+
+function normalizeNullableProfile(
+  partial: Partial<NullableNutrientProfile>
+): NullableNutrientProfile {
   return {
-    ...dish,
-    per100g: mergedPer100g,
-    servingSizeG: override.servingSizeG ?? dish.servingSizeG,
-    dataSource: override.sourceRef ?? dish.dataSource,
-    sourceUrl: override.sourceUrl ?? dish.sourceUrl,
-    dataOrigin: override.dataOrigin ?? dish.dataOrigin,
-    reviewedAt: override.reviewedAt ?? dish.reviewedAt,
-    reviewedBy: override.reviewedBy ?? dish.reviewedBy,
-    requiresResearch:
-      hasMissing || (override.dataOrigin ?? dish.dataOrigin) === 'research_needed',
+    ...NULL_NUTRIENT_PROFILE,
+    ...partial,
   };
 }
 
-function applyFoodOverride(
+function maskResearchProfile(
+  origin: NutritionDataOrigin,
+  per100g: NullableNutrientProfile,
+  existingProvisional?: Partial<NullableNutrientProfile>
+): { per100g: NullableNutrientProfile; provisionalPer100g?: NullableNutrientProfile } {
+  const normalizedExisting = existingProvisional
+    ? normalizeNullableProfile(existingProvisional)
+    : undefined;
+  if (origin === 'research_needed') {
+    const hasNumbers = Object.values(per100g).some((v) => v !== null);
+    return {
+      per100g: { ...NULL_NUTRIENT_PROFILE },
+      provisionalPer100g: normalizedExisting ?? (hasNumbers ? { ...per100g } : undefined),
+    };
+  }
+  return {
+    per100g,
+    provisionalPer100g: normalizedExisting,
+  };
+}
+
+export function applyDishOverride(
+  dish: AlgerianDish,
+  override?: EncyclopediaRecordOverride
+): AlgerianDish {
+  if (!override) {
+    const origin = dish.dataOrigin ?? 'estimated';
+    const masked = maskResearchProfile(origin, dish.per100g, dish.provisionalPer100g);
+    return {
+      ...dish,
+      dataOrigin: origin,
+      per100g: masked.per100g,
+      provisionalPer100g: masked.provisionalPer100g,
+      nutrientRanges: origin === 'research_needed' ? undefined : dish.nutrientRanges,
+      requiresResearch:
+        origin === 'research_needed' || Object.values(masked.per100g).some((v) => v === null),
+    };
+  }
+  const mergedProfile: NullableNutrientProfile = {
+    ...dish.per100g,
+    ...(override.per100g ?? {}),
+  };
+  const nextOrigin: NutritionDataOrigin = override.dataOrigin ?? dish.dataOrigin ?? 'estimated';
+  const masked = maskResearchProfile(
+    nextOrigin,
+    mergedProfile,
+    override.provisionalPer100g ?? dish.provisionalPer100g
+  );
+  const hasMissing = Object.values(masked.per100g).some((v) => v === null);
+  return {
+    ...dish,
+    per100g: masked.per100g,
+    provisionalPer100g: masked.provisionalPer100g,
+    nutrientRanges: nextOrigin === 'research_needed' ? undefined : dish.nutrientRanges,
+    servingSizeG: override.servingSizeG ?? dish.servingSizeG,
+    dataSource: override.sourceRef ?? dish.dataSource,
+    source: override.source ?? dish.source,
+    saltAssumption: override.saltAssumption ?? dish.saltAssumption,
+    assumedRecipe: override.assumedRecipe ?? dish.assumedRecipe,
+    dataOrigin: nextOrigin,
+    review: override.review ?? dish.review,
+    requiresResearch: hasMissing || nextOrigin === 'research_needed',
+  };
+}
+
+export function applyFoodOverride(
   food: FoodItem,
   override?: EncyclopediaRecordOverride
 ): FoodItem {
-  if (!override) return food;
-  const mergedPer100g: NullableNutrientProfile = {
+  if (!override) {
+    const origin = food.dataOrigin ?? 'reference_table';
+    const masked = maskResearchProfile(origin, food.per100g, food.provisionalPer100g);
+    return {
+      ...food,
+      dataOrigin: origin,
+      per100g: masked.per100g,
+      provisionalPer100g: masked.provisionalPer100g,
+      nutrientRanges: origin === 'research_needed' ? undefined : food.nutrientRanges,
+      requiresResearch:
+        origin === 'research_needed' || Object.values(masked.per100g).some((v) => v === null),
+    };
+  }
+  const mergedProfile: NullableNutrientProfile = {
     ...food.per100g,
     ...(override.per100g ?? {}),
   };
-  const hasMissing = Object.values(mergedPer100g).some((v) => v === null);
+  const nextOrigin: NutritionDataOrigin =
+    override.dataOrigin ?? food.dataOrigin ?? 'reference_table';
+  const masked = maskResearchProfile(
+    nextOrigin,
+    mergedProfile,
+    override.provisionalPer100g ?? food.provisionalPer100g
+  );
+  const hasMissing = Object.values(masked.per100g).some((v) => v === null);
   return {
     ...food,
-    per100g: mergedPer100g,
+    per100g: masked.per100g,
+    provisionalPer100g: masked.provisionalPer100g,
+    nutrientRanges: nextOrigin === 'research_needed' ? undefined : food.nutrientRanges,
     defaultServingG: override.servingSizeG ?? food.defaultServingG,
     sourceRef: override.sourceRef ?? food.sourceRef,
-    sourceUrl: override.sourceUrl ?? food.sourceUrl,
-    dataOrigin: override.dataOrigin ?? food.dataOrigin,
-    reviewedAt: override.reviewedAt ?? food.reviewedAt,
-    reviewedBy: override.reviewedBy ?? food.reviewedBy,
-    requiresResearch:
-      hasMissing || (override.dataOrigin ?? food.dataOrigin) === 'research_needed',
+    source: override.source ?? food.source,
+    specification: override.specification ?? food.specification,
+    specificationConfirmed: override.specificationConfirmed ?? food.specificationConfirmed,
+    dataOrigin: nextOrigin,
+    review: override.review ?? food.review,
+    requiresResearch: hasMissing || nextOrigin === 'research_needed',
   };
 }
 
 export function buildUnifiedDishesFromSources(
   encyclopediaDishes: AlgerianDish[],
-  adminDishes: AlgerianDish[] = [],
+  customDishes: AlgerianDish[] = [],
   approvalOverrides: Record<string, ApprovalStatus> = {},
   recordOverrides: Record<string, EncyclopediaRecordOverride> = {}
 ): AlgerianDish[] {
-  const baseNormalized: AlgerianDish[] = ALGERIAN_DISHES.map((d) =>
-    applyDishOverride(
-      {
-        ...d,
-        isBaseline: true,
-        dataOrigin: d.dataOrigin ?? 'ingredient_calculated',
-        approvalStatus: 'approved',
-        requiresResearch: false,
-      },
-      recordOverrides[`dish:${d.id}`]
-    )
-  );
-
-  const encNormalized: AlgerianDish[] = encyclopediaDishes.map((d) =>
-    applyDishOverride(
-      {
-        ...d,
-        isBaseline: false,
-        approvalStatus: approvalOverrides[`dish:${d.id}`] ?? d.approvalStatus ?? 'approved',
-      },
-      recordOverrides[`dish:${d.id}`]
-    )
-  );
-
-  const customNormalized: AlgerianDish[] = adminDishes
-    .filter((d) => !BASELINE_DISH_IDS.has(d.id))
-    .map((d) =>
-      applyDishOverride(
-        {
-          ...d,
-          isBaseline: false,
-          approvalStatus:
-            approvalOverrides[`dish:${d.id}`] ?? d.approvalStatus ?? 'pending_review',
-        },
-        recordOverrides[`dish:${d.id}`]
-      )
-    );
-
+  const baselineIds = new Set(ALGERIAN_DISHES.map((d) => d.id));
+  const combined = [...ALGERIAN_DISHES, ...encyclopediaDishes, ...customDishes];
   const seen = new Set<string>();
-  const out: AlgerianDish[] = [];
-  for (const d of [...baseNormalized, ...encNormalized, ...customNormalized]) {
-    if (seen.has(d.id)) continue;
-    seen.add(d.id);
-    out.push(d);
-  }
-  return out;
+
+  return combined
+    .filter((d) => {
+      if (seen.has(d.id)) return false;
+      seen.add(d.id);
+      return true;
+    })
+    .map((d) => {
+      const ov = recordOverrides[`dish:${d.id}`];
+      const updated = applyDishOverride(d, ov);
+      const isBaseline = d.isBaseline ?? baselineIds.has(d.id);
+      return {
+        ...updated,
+        isBaseline,
+        dataOrigin: updated.dataOrigin ?? 'estimated',
+        approvalStatus: approvalOverrides[`dish:${d.id}`] ?? updated.approvalStatus ?? 'approved',
+      };
+    });
 }
 
 export function buildUnifiedFoodsFromSources(
   encyclopediaFoods: FoodItem[],
-  adminFoods: FoodItem[] = [],
+  customFoods: FoodItem[] = [],
   approvalOverrides: Record<string, ApprovalStatus> = {},
   recordOverrides: Record<string, EncyclopediaRecordOverride> = {}
 ): FoodItem[] {
-  const baseNormalized: FoodItem[] = FOOD_COMPOSITION_DB.map((f) =>
-    applyFoodOverride(
-      {
-        ...f,
-        isBaseline: true,
-        dataOrigin: f.dataOrigin ?? 'laboratory_measured',
-        approvalStatus: 'approved',
-        requiresResearch: false,
-      },
-      recordOverrides[`food:${f.id}`]
-    )
-  );
-
-  const encNormalized: FoodItem[] = encyclopediaFoods.map((f) =>
-    applyFoodOverride(
-      {
-        ...f,
-        isBaseline: false,
-        approvalStatus: approvalOverrides[`food:${f.id}`] ?? f.approvalStatus ?? 'approved',
-      },
-      recordOverrides[`food:${f.id}`]
-    )
-  );
-
-  const customNormalized: FoodItem[] = adminFoods
-    .filter((f) => !BASELINE_FOOD_IDS.has(f.id))
-    .map((f) =>
-      applyFoodOverride(
-        {
-          ...f,
-          isBaseline: false,
-          approvalStatus:
-            approvalOverrides[`food:${f.id}`] ?? f.approvalStatus ?? 'pending_review',
-        },
-        recordOverrides[`food:${f.id}`]
-      )
-    );
-
+  const baselineIds = new Set(FOOD_COMPOSITION_DB.map((f) => f.id));
+  const combined = [...FOOD_COMPOSITION_DB, ...encyclopediaFoods, ...customFoods];
   const seen = new Set<string>();
-  const out: FoodItem[] = [];
-  for (const f of [...baseNormalized, ...encNormalized, ...customNormalized]) {
-    if (seen.has(f.id)) continue;
-    seen.add(f.id);
-    out.push(f);
-  }
-  return out;
+
+  return combined
+    .filter((f) => {
+      if (seen.has(f.id)) return false;
+      seen.add(f.id);
+      return true;
+    })
+    .map((f) => {
+      const ov = recordOverrides[`food:${f.id}`];
+      const updated = applyFoodOverride(f, ov);
+      const isBaseline = f.isBaseline ?? baselineIds.has(f.id);
+      return {
+        ...updated,
+        isBaseline,
+        dataOrigin: updated.dataOrigin ?? 'reference_table',
+        approvalStatus: approvalOverrides[`food:${f.id}`] ?? updated.approvalStatus ?? 'approved',
+      };
+    });
 }
 
-export function dishCategoryToFoodCategory(cat: AlgerianDish['category']): FoodCategory {
-  if (cat === 'bread_dough' || cat === 'flatbread_pastry') return 'breads_pastries';
-  if (cat === 'dessert') return 'desserts';
-  if (cat === 'traditional_drink') return 'beverages';
-  if (cat === 'legume_dish') return 'legumes';
-  return 'cereals';
-}
+const DISH_CATEGORY_TO_FOOD: Record<AlgerianDish['category'], FoodCategory> = {
+  couscous: 'cereals',
+  tajine_stew: 'prepared_dishes',
+  soup: 'prepared_dishes',
+  legume_dish: 'legumes',
+  flatbread_pastry: 'breads_pastries',
+  bread_dough: 'breads_pastries',
+  regional_dish: 'prepared_dishes',
+  dessert: 'desserts',
+  traditional_drink: 'beverages',
+};
 
 export function dishToFoodItem(dish: AlgerianDish): FoodItem {
+  const origin: NutritionDataOrigin = dish.dataOrigin ?? 'estimated';
+  const masked = maskResearchProfile(origin, dish.per100g, dish.provisionalPer100g);
   return {
     id: `dish-food-${dish.id}`,
+    linkedDishId: dish.id,
     name: dish.name,
     alternativeNames: dish.alternativeNames,
     region: dish.region,
     originNote: dish.originNote,
-    regionalVariations: dish.regionalVariations,
-    category: dishCategoryToFoodCategory(dish.category),
+    category: DISH_CATEGORY_TO_FOOD[dish.category] ?? 'prepared_dishes',
     state: dish.preparationState,
-    stateDetail: dish.servingLabel,
+    stateDetail:
+      dish.preparationState === 'cooked'
+        ? {
+            en: 'Prepared Algerian encyclopedia dish',
+            fr: 'Plat algérien préparé (encyclopédie)',
+            ar: 'طبق جزائري محضر (من الموسوعة)',
+          }
+        : {
+            en: 'Unheated / raw encyclopedia preparation',
+            fr: 'Préparation crue (encyclopédie)',
+            ar: 'تحضير غير مطهو (من الموسوعة)',
+          },
     defaultServingG: dish.servingSizeG,
     servingLabel: dish.servingLabel,
     sourceRef: dish.dataSource,
+    source: dish.source,
     sourceUrl: dish.sourceUrl,
-    dataOrigin: dish.dataOrigin ?? 'ingredient_calculated',
+    review: dish.review,
+    dataOrigin: origin,
     approvalStatus: dish.approvalStatus ?? 'approved',
-    requiresResearch: dish.requiresResearch,
+    requiresResearch: dish.requiresResearch ?? origin === 'research_needed',
     isBaseline: dish.isBaseline,
-    reviewedAt: dish.reviewedAt,
-    reviewedBy: dish.reviewedBy,
-    per100g: dish.per100g,
-    nutrientRanges: dish.nutrientRanges,
+    per100g: masked.per100g,
+    provisionalPer100g: masked.provisionalPer100g,
+    nutrientRanges: origin === 'research_needed' ? undefined : dish.nutrientRanges,
     extendedNutrients: dish.extendedNutrients,
-    moistureYieldNote: dish.description,
-    linkedDishId: dish.id,
+    moistureYieldNote: dish.cookingMethod,
   };
 }
 
 export function computeEncyclopediaStats(
-  allDishes: AlgerianDish[],
-  allFoods: FoodItem[]
+  dishes: AlgerianDish[],
+  foods: FoodItem[]
 ): EncyclopediaStats {
-  const existingDishesPreserved = allDishes.filter((d) => d.isBaseline).length;
-  const existingFoodsPreserved = allFoods.filter((f) => f.isBaseline).length;
-  const existingPreservedCount = existingDishesPreserved + existingFoodsPreserved;
-
   const combined = [
-    ...allDishes.map((d) => ({
-      isBaseline: Boolean(d.isBaseline),
-      dataOrigin: d.dataOrigin ?? 'ingredient_calculated',
+    ...dishes.map((d) => ({
+      dataOrigin: d.dataOrigin ?? ('estimated' as NutritionDataOrigin),
       approvalStatus: d.approvalStatus ?? 'approved',
+      isBaseline: Boolean(d.isBaseline),
       requiresResearch: Boolean(d.requiresResearch),
     })),
-    ...allFoods.map((f) => ({
-      isBaseline: Boolean(f.isBaseline),
-      dataOrigin: f.dataOrigin ?? 'laboratory_measured',
+    ...foods.map((f) => ({
+      dataOrigin: f.dataOrigin ?? ('reference_table' as NutritionDataOrigin),
       approvalStatus: f.approvalStatus ?? 'approved',
+      isBaseline: Boolean(f.isBaseline),
       requiresResearch: Boolean(f.requiresResearch),
     })),
   ];
 
-  const newRecordsAdded = combined.filter((c) => !c.isBaseline).length;
-  const verifiedLabCount = combined.filter((c) => c.dataOrigin === 'laboratory_measured').length;
+  const existingDishesPreserved = dishes.filter((d) => d.isBaseline).length;
+  const existingFoodsPreserved = foods.filter((f) => f.isBaseline).length;
+  const existingPreservedCount = existingDishesPreserved + existingFoodsPreserved;
+  const totalCatalogCount = combined.length;
+  const newRecordsAdded = Math.max(0, totalCatalogCount - existingPreservedCount);
+
+  const referenceTableCount = combined.filter(
+    (c) => c.dataOrigin === 'reference_table'
+  ).length;
+  const verifiedLabCount = combined.filter(
+    (c) => c.dataOrigin === 'laboratory_measured'
+  ).length;
   const calculatedOrEstimatedCount = combined.filter(
     (c) => c.dataOrigin === 'ingredient_calculated' || c.dataOrigin === 'estimated'
   ).length;
   const researchNeededCount = combined.filter(
     (c) => c.dataOrigin === 'research_needed' || c.requiresResearch
   ).length;
-  const pendingReviewCount = combined.filter((c) => c.approvalStatus === 'pending_review').length;
+  const pendingReviewCount = combined.filter(
+    (c) => c.approvalStatus === 'pending_review'
+  ).length;
 
   return {
     existingPreservedCount,
     existingDishesPreserved,
     existingFoodsPreserved,
     newRecordsAdded,
-    totalCatalogCount: combined.length,
+    totalCatalogCount,
+    referenceTableCount,
     verifiedLabCount,
     calculatedOrEstimatedCount,
     researchNeededCount,
@@ -256,118 +313,151 @@ export function computeEncyclopediaStats(
   };
 }
 
-export type DuplicateMatch = {
+/** Normalize Latin/French/Arabic/Darija text & numbers (3->a/ain, 7->h, 9->q, ch->sh, ou->u) for duplicate detection */
+export function normalizeFoodTerm(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/3/g, 'h')
+    .replace(/7/g, 'h')
+    .replace(/9/g, 'q')
+    .replace(/kh/g, 'x')
+    .replace(/gh/g, 'g')
+    .replace(/ch|sh/g, 's')
+    .replace(/ou|oo/g, 'u')
+    .replace(/ee|ea/g, 'i')
+    .replace(/aa/g, 'a')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export interface DuplicateMatch {
   kind: 'dish' | 'food';
   id: string;
   nameEn: string;
   nameFr: string;
   nameAr: string;
-  matchType: 'exact_name' | 'alias_or_spelling';
   matchedTerm: string;
-};
+  matchType: 'exact_name' | 'alias_similarity';
+}
 
-export function collectRecordTerms(record: {
-  name: { en: string; fr: string; ar: string };
-  alternativeNames?: string[];
-}): { primary: string[]; aliases: string[] } {
-  const primary = [record.name.en, record.name.fr, record.name.ar]
-    .map((s) => normalizeFoodTerm(s))
-    .filter(Boolean);
-  const aliases = (record.alternativeNames ?? [])
-    .map((s) => normalizeFoodTerm(s))
-    .filter(Boolean);
-  return { primary, aliases };
+export interface DuplicateCheckResult {
+  status: 'unique' | 'exact_duplicate' | 'possible_alias';
+  matches: DuplicateMatch[];
+}
+
+function tokenOverlapScore(a: string, b: string): number {
+  const ta = new Set(a.split(' ').filter((w) => w.length >= 3));
+  const tb = new Set(b.split(' ').filter((w) => w.length >= 3));
+  if (ta.size === 0 || tb.size === 0) return 0;
+  let shared = 0;
+  for (const w of ta) {
+    if (tb.has(w)) shared += 1;
+  }
+  return shared / Math.max(ta.size, tb.size);
 }
 
 export function detectDuplicateFood(
   candidate: {
-    nameEn: string;
+    nameEn?: string;
     nameFr?: string;
     nameAr?: string;
     alternativeNames?: string[];
     state?: FoodState;
   },
-  allDishes: AlgerianDish[],
-  allFoods: FoodItem[]
-): {
-  status: 'unique' | 'exact_duplicate' | 'possible_alias';
-  matches: DuplicateMatch[];
-} {
-  const candidatePrimary = [candidate.nameEn, candidate.nameFr ?? '', candidate.nameAr ?? '']
+  existingDishes: AlgerianDish[],
+  existingFoods: FoodItem[]
+): DuplicateCheckResult {
+  const candidateTerms = [
+    candidate.nameEn ?? '',
+    candidate.nameFr ?? '',
+    candidate.nameAr ?? '',
+    ...(candidate.alternativeNames ?? []),
+  ]
     .map((s) => normalizeFoodTerm(s))
     .filter((s) => s.length >= 2);
-  const candidateAliases = (candidate.alternativeNames ?? [])
-    .map((s) => normalizeFoodTerm(s))
-    .filter((s) => s.length >= 2);
+
+  if (candidateTerms.length === 0) {
+    return { status: 'unique', matches: [] };
+  }
 
   const matches: DuplicateMatch[] = [];
 
-  const checkAgainst = (
+  const scanEntry = (
     kind: 'dish' | 'food',
     id: string,
     name: { en: string; fr: string; ar: string },
-    alternativeNames?: string[],
-    itemState?: FoodState
+    aliases: string[] | undefined,
+    entryState?: FoodState
   ) => {
-    if (kind === 'food' && candidate.state && itemState && candidate.state !== itemState) {
+    // Allow raw and cooked pairs of the same food to coexist cleanly!
+    if (candidate.state && entryState && candidate.state !== entryState) {
       return;
     }
 
-    const existing = collectRecordTerms({ name, alternativeNames });
-    for (const cTerm of candidatePrimary) {
-      if (existing.primary.some((eTerm) => eTerm === cTerm)) {
+    const targetPrimary = [name.en, name.fr, name.ar]
+      .map(normalizeFoodTerm)
+      .filter(Boolean);
+    const targetAliases = (aliases ?? []).map(normalizeFoodTerm).filter(Boolean);
+
+    // 1. Exact normalized match on primary name -> exact duplicate
+    for (const ct of candidateTerms) {
+      if (targetPrimary.includes(ct)) {
         matches.push({
           kind,
           id,
           nameEn: name.en,
           nameFr: name.fr,
           nameAr: name.ar,
+          matchedTerm: ct,
           matchType: 'exact_name',
-          matchedTerm: cTerm,
-        });
-        return;
-      }
-      if (
-        existing.primary.some((eTerm) => eTerm.includes(cTerm) || cTerm.includes(eTerm)) ||
-        existing.aliases.some((aTerm) => aTerm === cTerm || aTerm.includes(cTerm) || cTerm.includes(aTerm))
-      ) {
-        matches.push({
-          kind,
-          id,
-          nameEn: name.en,
-          nameFr: name.fr,
-          nameAr: name.ar,
-          matchType: 'alias_or_spelling',
-          matchedTerm: cTerm,
         });
         return;
       }
     }
 
-    for (const cAlias of candidateAliases) {
-      if (
-        existing.primary.some((eTerm) => eTerm === cAlias) ||
-        existing.aliases.some((aTerm) => aTerm === cAlias)
-      ) {
+    // 2. Alias match or high token similarity -> possible duplicate / alias warning
+    for (const ct of candidateTerms) {
+      if (targetAliases.includes(ct)) {
         matches.push({
           kind,
           id,
           nameEn: name.en,
           nameFr: name.fr,
           nameAr: name.ar,
-          matchType: 'alias_or_spelling',
-          matchedTerm: cAlias,
+          matchedTerm: ct,
+          matchType: 'alias_similarity',
         });
         return;
+      }
+      for (const tp of targetPrimary) {
+        if (tokenOverlapScore(ct, tp) >= 0.72) {
+          matches.push({
+            kind,
+            id,
+            nameEn: name.en,
+            nameFr: name.fr,
+            nameAr: name.ar,
+            matchedTerm: tp,
+            matchType: 'alias_similarity',
+          });
+          return;
+        }
       }
     }
   };
 
-  for (const d of allDishes) {
-    checkAgainst('dish', d.id, d.name, d.alternativeNames);
+  for (const d of existingDishes) {
+    scanEntry('dish', d.id, d.name, d.alternativeNames, d.preparationState);
   }
-  for (const f of allFoods) {
-    checkAgainst('food', f.id, f.name, f.alternativeNames, f.state);
+  for (const f of existingFoods) {
+    scanEntry('food', f.id, f.name, f.alternativeNames, f.state);
   }
 
   if (matches.some((m) => m.matchType === 'exact_name')) {
@@ -379,36 +469,7 @@ export function detectDuplicateFood(
   return { status: 'unique', matches: [] };
 }
 
-const CSV_HEADERS = [
-  'kind',
-  'id',
-  'name_en',
-  'name_fr',
-  'name_ar',
-  'alternative_names',
-  'region_en',
-  'category',
-  'state',
-  'serving_g',
-  'data_origin',
-  'approval_status',
-  'source_ref',
-  'energy_kcal',
-  'protein_g',
-  'carbs_g',
-  'fiber_g',
-  'sugar_g',
-  'total_fat_g',
-  'saturated_fat_g',
-  'sodium_mg',
-  'potassium_mg',
-  'phosphorus_mg',
-  'calcium_mg',
-  'iron_mg',
-  'vitamin_c_mg',
-] as const;
-
-const NUTRIENT_ORDER: NutrientKey[] = [
+const NUTRIENT_COLUMNS: NutrientKey[] = [
   'energyKcal',
   'proteinG',
   'carbsG',
@@ -424,54 +485,109 @@ const NUTRIENT_ORDER: NutrientKey[] = [
   'vitaminCMg',
 ];
 
-function csvCell(val: string | number | null | undefined): string {
-  const str = val === null || val === undefined ? 'UNAVAILABLE' : String(val);
+function csvEscape(val: string | number | boolean | null | undefined): string {
+  if (val === null || val === undefined) return 'UNAVAILABLE';
+  const str = String(val);
   return `"${str.replace(/"/g, '""')}"`;
 }
 
-export function exportEncyclopediaCsv(allDishes: AlgerianDish[], allFoods: FoodItem[]): string {
-  const rows: string[] = [CSV_HEADERS.map((h) => csvCell(h)).join(',')];
+export function exportEncyclopediaCsv(
+  dishes: AlgerianDish[],
+  foods: FoodItem[]
+): string {
+  const header = [
+    'kind',
+    'id',
+    'name_en',
+    'name_fr',
+    'name_ar',
+    'alternative_names',
+    'region_en',
+    'category',
+    'state',
+    'serving_g',
+    'data_origin',
+    'approval_status',
+    'source_ref',
+    'energy_kcal',
+    'protein_g',
+    'carbs_g',
+    'fiber_g',
+    'sugar_g',
+    'total_fat_g',
+    'saturated_fat_g',
+    'sodium_mg',
+    'potassium_mg',
+    'phosphorus_mg',
+    'calcium_mg',
+    'iron_mg',
+    'vitamin_c_mg',
+    'source_name',
+    'source_id',
+    'source_url',
+    'added_salt_g',
+    'salt_basis',
+    'specification_confirmed',
+    'sodium_range_min',
+    'sodium_range_max',
+  ].join(',');
 
-  for (const d of allDishes) {
-    const vals = NUTRIENT_ORDER.map((k) => csvCell(d.per100g[k]));
+  const rows: string[] = [header];
+
+  for (const d of dishes) {
     rows.push(
       [
-        csvCell('dish'),
-        csvCell(d.id),
-        csvCell(d.name.en),
-        csvCell(d.name.fr),
-        csvCell(d.name.ar),
-        csvCell((d.alternativeNames ?? []).join(' | ')),
-        csvCell(d.region.en),
-        csvCell(d.category),
-        csvCell(d.preparationState),
-        csvCell(d.servingSizeG),
-        csvCell(d.dataOrigin ?? 'ingredient_calculated'),
-        csvCell(d.approvalStatus ?? 'approved'),
-        csvCell(d.dataSource),
-        ...vals,
+        csvEscape('dish'),
+        csvEscape(d.id),
+        csvEscape(d.name.en),
+        csvEscape(d.name.fr),
+        csvEscape(d.name.ar),
+        csvEscape((d.alternativeNames ?? []).join(' | ')),
+        csvEscape(d.region.en),
+        csvEscape(d.category),
+        csvEscape(d.preparationState),
+        csvEscape(d.servingSizeG),
+        csvEscape(d.dataOrigin ?? 'estimated'),
+        csvEscape(d.approvalStatus ?? 'approved'),
+        csvEscape(d.dataSource),
+        ...NUTRIENT_COLUMNS.map((k) => csvEscape(d.per100g[k])),
+        csvEscape(d.source?.name ?? ''),
+        csvEscape(d.source?.fdcId ?? d.source?.id ?? ''),
+        csvEscape(d.source?.url ?? d.sourceUrl ?? ''),
+        csvEscape(d.saltAssumption?.addedSaltG ?? null),
+        csvEscape(d.saltAssumption?.basis ?? ''),
+        csvEscape(''),
+        csvEscape(d.nutrientRanges?.sodiumMg?.min ?? null),
+        csvEscape(d.nutrientRanges?.sodiumMg?.max ?? null),
       ].join(',')
     );
   }
 
-  for (const f of allFoods) {
-    const vals = NUTRIENT_ORDER.map((k) => csvCell(f.per100g[k]));
+  for (const f of foods) {
     rows.push(
       [
-        csvCell('food'),
-        csvCell(f.id),
-        csvCell(f.name.en),
-        csvCell(f.name.fr),
-        csvCell(f.name.ar),
-        csvCell((f.alternativeNames ?? []).join(' | ')),
-        csvCell(f.region?.en ?? ''),
-        csvCell(f.category),
-        csvCell(f.state),
-        csvCell(f.defaultServingG),
-        csvCell(f.dataOrigin ?? 'laboratory_measured'),
-        csvCell(f.approvalStatus ?? 'approved'),
-        csvCell(f.sourceRef),
-        ...vals,
+        csvEscape('food'),
+        csvEscape(f.id),
+        csvEscape(f.name.en),
+        csvEscape(f.name.fr),
+        csvEscape(f.name.ar),
+        csvEscape((f.alternativeNames ?? []).join(' | ')),
+        csvEscape(f.region?.en ?? ''),
+        csvEscape(f.category),
+        csvEscape(f.state),
+        csvEscape(f.defaultServingG),
+        csvEscape(f.dataOrigin ?? 'reference_table'),
+        csvEscape(f.approvalStatus ?? 'approved'),
+        csvEscape(f.sourceRef),
+        ...NUTRIENT_COLUMNS.map((k) => csvEscape(f.per100g[k])),
+        csvEscape(f.source?.name ?? ''),
+        csvEscape(f.source?.fdcId ?? f.source?.id ?? ''),
+        csvEscape(f.source?.url ?? f.sourceUrl ?? ''),
+        csvEscape(null),
+        csvEscape(''),
+        csvEscape(f.specificationConfirmed === undefined ? '' : f.specificationConfirmed),
+        csvEscape(f.nutrientRanges?.sodiumMg?.min ?? null),
+        csvEscape(f.nutrientRanges?.sodiumMg?.max ?? null),
       ].join(',')
     );
   }
@@ -480,119 +596,66 @@ export function exportEncyclopediaCsv(allDishes: AlgerianDish[], allFoods: FoodI
 }
 
 export function getBlankEncyclopediaCsvTemplate(): string {
-  const sample = [
-    csvCell('food'),
-    csvCell('custom-barley-couscous-cooked'),
-    csvCell('Barley Couscous, Steamed (Cooked)'),
-    csvCell('Couscous d’Orge, Cuit à la Vapeur'),
-    csvCell('كسكس الشعير مطهو على البخار'),
-    csvCell('Sekssou chair | Couscous orge'),
-    csvCell('Origin not attributed / Multi-regional'),
-    csvCell('cereals'),
-    csvCell('cooked'),
-    csvCell(180),
-    csvCell('estimated'),
-    csvCell('pending_review'),
-    csvCell('Estimated from steamed barley reference'),
-    csvCell(124),
-    csvCell(3.9),
-    csvCell(24.5),
-    csvCell(3.4),
-    csvCell(0.4),
-    csvCell(0.6),
-    csvCell('UNAVAILABLE'),
-    csvCell(6),
-    csvCell('UNAVAILABLE'),
-    csvCell('UNAVAILABLE'),
-    csvCell('UNAVAILABLE'),
-    csvCell('UNAVAILABLE'),
-    csvCell(0),
-  ].join(',');
-  return [CSV_HEADERS.map((h) => csvCell(h)).join(','), sample].join('\n');
+  return [
+    'kind,id,name_en,name_fr,name_ar,alternative_names,region_en,category,state,serving_g,data_origin,approval_status,source_ref,energy_kcal,protein_g,carbs_g,fiber_g,sugar_g,total_fat_g,saturated_fat_g,sodium_mg,potassium_mg,phosphorus_mg,calcium_mg,iron_mg,vitamin_c_mg,source_name,source_id,source_url,added_salt_g,salt_basis,specification_confirmed,sodium_range_min,sodium_range_max',
+    '"food","sample-desert-truffle","Desert Truffle (Terfass), Boiled","Terfass (Truffe du Désert), Bouilli","الترفاس مسلوق","Terfes | Terfass","Sahara & Steppe","vegetables","cooked","120","research_needed","pending_review","Needs local lab analysis","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","UNAVAILABLE","","","","UNAVAILABLE","","","UNAVAILABLE","UNAVAILABLE"',
+  ].join('\n');
 }
 
-function parseCsvLines(raw: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
+function splitCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
   let inQuotes = false;
-
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    const next = raw[i + 1];
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
     if (inQuotes) {
-      if (ch === '"' && next === '"') {
-        cell += '"';
-        i++;
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i += 1;
       } else if (ch === '"') {
         inQuotes = false;
       } else {
-        cell += ch;
+        cur += ch;
       }
     } else if (ch === '"') {
       inQuotes = true;
     } else if (ch === ',') {
-      row.push(cell);
-      cell = '';
-    } else if (ch === '\n' || (ch === '\r' && next === '\n')) {
-      if (ch === '\r') i++;
-      row.push(cell);
-      if (row.some((c) => c.trim() !== '')) rows.push(row);
-      row = [];
-      cell = '';
-    } else if (ch !== '\r') {
-      cell += ch;
+      out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
     }
   }
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    if (row.some((c) => c.trim() !== '')) rows.push(row);
-  }
-  return rows;
+  out.push(cur.trim());
+  return out;
 }
 
-function parseNullableNumberCell(raw: string | undefined): number | null {
-  if (!raw) return null;
-  const trimmed = raw.trim().toUpperCase();
-  if (!trimmed || trimmed === 'UNAVAILABLE' || trimmed === 'NA' || trimmed === 'N/A' || trimmed === 'NULL' || trimmed === '-') {
+function parseNullableNumber(cell: string | undefined): number | null {
+  if (!cell) return null;
+  const clean = cell.trim().toUpperCase();
+  if (!clean || clean === 'UNAVAILABLE' || clean === 'NULL' || clean === 'NA' || clean === '-') {
     return null;
   }
-  const n = Number(trimmed);
+  const n = Number(cell.replace(',', '.'));
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-export type CsvImportResult = {
+export interface CsvImportOutcome {
   foodsToAdd: FoodItem[];
   skippedDuplicates: { name: string; reason: string }[];
   errors: string[];
-};
-
-const VALID_FOOD_CATEGORIES = new Set<FoodCategory>([
-  'fruits',
-  'vegetables',
-  'cereals',
-  'legumes',
-  'meat',
-  'fish',
-  'eggs',
-  'dairy',
-  'oils',
-  'nuts',
-  'seeds',
-  'packaged',
-  'spices',
-  'preserved',
-  'beverages',
-  'breads_pastries',
-  'desserts',
-]);
+}
 
 export function parseEncyclopediaCsv(
   csvText: string,
-  allDishes: AlgerianDish[],
-  allFoods: FoodItem[]
-): CsvImportResult {
-  const lines = parseCsvLines(csvText);
+  existingDishes: AlgerianDish[],
+  existingFoods: FoodItem[]
+): CsvImportOutcome {
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
   if (lines.length < 2) {
     return {
       foodsToAdd: [],
@@ -601,107 +664,154 @@ export function parseEncyclopediaCsv(
     };
   }
 
-  const headerMap = new Map<string, number>();
-  lines[0].forEach((col, idx) => {
-    headerMap.set(col.trim().toLowerCase(), idx);
-  });
-
-  if (!headerMap.has('name_en')) {
-    return {
-      foodsToAdd: [],
-      skippedDuplicates: [],
-      errors: ['Missing required column "name_en".'],
-    };
-  }
-
-  const getCol = (row: string[], col: string) => {
-    const idx = headerMap.get(col);
-    return idx !== undefined ? (row[idx] ?? '').trim() : '';
+  const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
+  const col = (row: string[], name: string): string => {
+    const idx = headers.indexOf(name);
+    return idx >= 0 ? row[idx] ?? '' : '';
   };
 
   const foodsToAdd: FoodItem[] = [];
   const skippedDuplicates: { name: string; reason: string }[] = [];
   const errors: string[] = [];
 
-  for (let r = 1; r < lines.length; r++) {
-    const row = lines[r];
-    const nameEn = getCol(row, 'name_en');
+  for (let i = 1; i < lines.length; i += 1) {
+    const cells = splitCsvLine(lines[i]);
+    const nameEn = col(cells, 'name_en');
     if (!nameEn) {
-      errors.push(`Row ${r + 1}: missing name_en.`);
+      errors.push(`Row ${i + 1}: Missing required name_en.`);
       continue;
     }
-
-    const nameFr = getCol(row, 'name_fr') || nameEn;
-    const nameAr = getCol(row, 'name_ar') || nameEn;
-    const aliases = getCol(row, 'alternative_names')
-      .split('|')
+    const nameFr = col(cells, 'name_fr') || nameEn;
+    const nameAr = col(cells, 'name_ar') || nameEn;
+    const aliases = col(cells, 'alternative_names')
+      .split(/[|;]/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const stateRaw = getCol(row, 'state').toLowerCase();
+    const stateRaw = col(cells, 'state').toLowerCase();
     const state: FoodState = stateRaw === 'raw' ? 'raw' : 'cooked';
-    const rawCat = getCol(row, 'category').toLowerCase() as FoodCategory;
-    const category: FoodCategory = VALID_FOOD_CATEGORIES.has(rawCat) ? rawCat : 'cereals';
 
     const dup = detectDuplicateFood(
       { nameEn, nameFr, nameAr, alternativeNames: aliases, state },
-      allDishes,
-      [...allFoods, ...foodsToAdd]
+      existingDishes,
+      [...existingFoods, ...foodsToAdd]
     );
     if (dup.status === 'exact_duplicate') {
       skippedDuplicates.push({
         name: nameEn,
-        reason: `Exact duplicate of "${dup.matches[0]?.nameEn}"`,
+        reason: `Exact duplicate of ${dup.matches[0]?.nameEn ?? 'existing record'}`,
       });
       continue;
     }
 
-    const servingG = Number(getCol(row, 'serving_g')) || 100;
-    const rawOrigin = getCol(row, 'data_origin') as NutritionDataOrigin;
-    const dataOrigin: NutritionDataOrigin =
-      rawOrigin === 'laboratory_measured' ||
-      rawOrigin === 'ingredient_calculated' ||
-      rawOrigin === 'estimated' ||
-      rawOrigin === 'research_needed'
-        ? rawOrigin
-        : 'estimated';
+    const rawId = col(cells, 'id')
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g, '');
+    const id = rawId || `csv-${nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32)}-${i}`;
 
-    const per100g: NullableNutrientProfile = {
-      energyKcal: parseNullableNumberCell(getCol(row, 'energy_kcal')),
-      proteinG: parseNullableNumberCell(getCol(row, 'protein_g')),
-      carbsG: parseNullableNumberCell(getCol(row, 'carbs_g')),
-      fiberG: parseNullableNumberCell(getCol(row, 'fiber_g')),
-      sugarG: parseNullableNumberCell(getCol(row, 'sugar_g')),
-      totalFatG: parseNullableNumberCell(getCol(row, 'total_fat_g')),
-      saturatedFatG: parseNullableNumberCell(getCol(row, 'saturated_fat_g')),
-      sodiumMg: parseNullableNumberCell(getCol(row, 'sodium_mg')),
-      potassiumMg: parseNullableNumberCell(getCol(row, 'potassium_mg')),
-      phosphorusMg: parseNullableNumberCell(getCol(row, 'phosphorus_mg')),
-      calciumMg: parseNullableNumberCell(getCol(row, 'calcium_mg')),
-      ironMg: parseNullableNumberCell(getCol(row, 'iron_mg')),
-      vitaminCMg: parseNullableNumberCell(getCol(row, 'vitamin_c_mg')),
+    const rawOrigin = col(cells, 'data_origin').toLowerCase() as NutritionDataOrigin;
+    const parsedProfile: NullableNutrientProfile = {
+      energyKcal: parseNullableNumber(col(cells, 'energy_kcal')),
+      proteinG: parseNullableNumber(col(cells, 'protein_g')),
+      carbsG: parseNullableNumber(col(cells, 'carbs_g')),
+      fiberG: parseNullableNumber(col(cells, 'fiber_g')),
+      sugarG: parseNullableNumber(col(cells, 'sugar_g')),
+      totalFatG: parseNullableNumber(col(cells, 'total_fat_g')),
+      saturatedFatG: parseNullableNumber(col(cells, 'saturated_fat_g')),
+      sodiumMg: parseNullableNumber(col(cells, 'sodium_mg')),
+      potassiumMg: parseNullableNumber(col(cells, 'potassium_mg')),
+      phosphorusMg: parseNullableNumber(col(cells, 'phosphorus_mg')),
+      calciumMg: parseNullableNumber(col(cells, 'calcium_mg')),
+      ironMg: parseNullableNumber(col(cells, 'iron_mg')),
+      vitaminCMg: parseNullableNumber(col(cells, 'vitamin_c_mg')),
     };
 
-    const rawId = getCol(row, 'id').replace(/[^a-z0-9-_]/gi, '-').toLowerCase();
-    const id =
-      rawId && !BASELINE_FOOD_IDS.has(rawId) && !allFoods.some((f) => f.id === rawId)
-        ? rawId
-        : `csv-${Date.now()}-${r}`;
+    const hasMissing = Object.values(parsedProfile).some((v) => v === null);
+    let dataOrigin: NutritionDataOrigin = VALID_ORIGINS.has(rawOrigin)
+      ? rawOrigin
+      : hasMissing
+      ? 'research_needed'
+      : 'estimated';
 
-    const hasMissing = NUTRIENT_ORDER.some((k) => per100g[k] === null);
+    if (dataOrigin === 'laboratory_measured' && hasMissing) {
+      dataOrigin = 'research_needed';
+    }
+
+    const masked = maskResearchProfile(dataOrigin, parsedProfile);
+    const servingG = Math.max(1, Number(col(cells, 'serving_g')) || 100);
+    const categoryRaw = col(cells, 'category') as FoodCategory;
+    const validCategories: FoodCategory[] = [
+      'fruits',
+      'vegetables',
+      'cereals',
+      'legumes',
+      'meat',
+      'fish',
+      'eggs',
+      'dairy',
+      'oils',
+      'nuts',
+      'seeds',
+      'spices',
+      'preserved',
+      'beverages',
+      'packaged',
+      'breads_pastries',
+      'desserts',
+      'prepared_dishes',
+    ];
+    const category: FoodCategory = validCategories.includes(categoryRaw)
+      ? categoryRaw
+      : 'prepared_dishes';
+
+    const regionEn = col(cells, 'region_en');
+    const sourceName = col(cells, 'source_name').trim();
+    const sourceId = col(cells, 'source_id').trim();
+    const sourceUrlRaw = col(cells, 'source_url').trim();
+    const validSourceUrl = /^https?:\/\//i.test(sourceUrlRaw) ? sourceUrlRaw : undefined;
+    const sourceMeta =
+      sourceName && (sourceId || validSourceUrl)
+        ? {
+            name: sourceName,
+            ...(sourceId ? { id: sourceId } : {}),
+            ...(validSourceUrl ? { url: validSourceUrl } : {}),
+          }
+        : undefined;
+
+    const specConfirmedCell = col(cells, 'specification_confirmed').trim().toLowerCase();
+    const specificationConfirmed =
+      specConfirmedCell === 'true'
+        ? true
+        : specConfirmedCell === 'false'
+        ? false
+        : undefined;
+
+    const naMin = parseNullableNumber(col(cells, 'sodium_range_min'));
+    const naMax = parseNullableNumber(col(cells, 'sodium_range_max'));
+    const nutrientRanges =
+      dataOrigin !== 'research_needed' &&
+      naMin !== null &&
+      naMax !== null &&
+      naMax >= naMin
+        ? { sodiumMg: { min: naMin, max: naMax } }
+        : undefined;
 
     foodsToAdd.push({
       id,
       name: { en: nameEn, fr: nameFr, ar: nameAr },
       alternativeNames: aliases.length > 0 ? aliases : undefined,
-      region: getCol(row, 'region_en')
-        ? { en: getCol(row, 'region_en'), fr: getCol(row, 'region_en'), ar: getCol(row, 'region_en') }
-        : undefined,
+      region: regionEn
+        ? { en: regionEn, fr: regionEn, ar: regionEn }
+        : {
+            en: 'Origin not attributed (regional variant unverified)',
+            fr: 'Origine non attribuée',
+            ar: 'الأصل الجهوي غير منسوب دون مصدر موثق',
+          },
       category,
       state,
       stateDetail: {
         en: state === 'raw' ? 'Raw / uncooked' : 'Cooked / prepared',
-        fr: state === 'raw' ? 'Cru' : 'Cuit / préparé',
-        ar: state === 'raw' ? 'نيء' : 'مطبوخ / محضر',
+        fr: state === 'raw' ? 'Cru' : 'Cuit',
+        ar: state === 'raw' ? 'نيء' : 'مطبوخ',
       },
       defaultServingG: servingG,
       servingLabel: {
@@ -709,16 +819,21 @@ export function parseEncyclopediaCsv(
         fr: `Portion ${servingG} g`,
         ar: `حصة ${servingG} غ`,
       },
-      sourceRef: getCol(row, 'source_ref') || 'Admin CSV import (requires source audit)',
-      dataOrigin: hasMissing && dataOrigin !== 'laboratory_measured' ? 'research_needed' : dataOrigin,
+      sourceRef: col(cells, 'source_ref') || 'CSV imported catalog entry (pending reference verification)',
+      ...(sourceMeta ? { source: sourceMeta } : {}),
+      ...(validSourceUrl ? { sourceUrl: validSourceUrl } : {}),
+      ...(specificationConfirmed !== undefined ? { specificationConfirmed } : {}),
+      dataOrigin,
       approvalStatus: 'pending_review',
       requiresResearch: hasMissing || dataOrigin === 'research_needed',
       isBaseline: false,
-      per100g,
+      per100g: masked.per100g,
+      provisionalPer100g: masked.provisionalPer100g,
+      ...(nutrientRanges ? { nutrientRanges } : {}),
       moistureYieldNote: {
-        en: 'Imported via Encyclopedia Administration CSV tool. Unavailable nutrients are kept blank (never 0).',
-        fr: 'Importé via l’outil CSV. Les valeurs manquantes restent non disponibles.',
-        ar: 'تم الاستيراد عبر أداة الإدارة CSV؛ القيم غير المتوفرة تبقى غير متوفرة وليست صفراً.',
+        en: 'Imported via CSV template; missing fields remain Unavailable rather than 0.',
+        fr: 'Importé via CSV ; les valeurs absentes restent Non disponibles.',
+        ar: 'تم الاستيراد عبر CSV؛ القيم الناقصة تبقى غير متوفرة.',
       },
     });
   }

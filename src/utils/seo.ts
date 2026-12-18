@@ -1,4 +1,5 @@
 import { pickText } from '../i18n/translations';
+import type { DiseaseGuide } from '../types/diseaseGuides';
 import { AlgerianDish, FoodItem, Language } from '../types/nutrition';
 import { buildPathForRoute, getDocumentTitle, RouteState } from './routing';
 
@@ -35,8 +36,12 @@ function buildDescription(
   routeState: RouteState,
   lang: Language,
   selectedDish?: AlgerianDish | null,
-  selectedFood?: FoodItem | null
+  selectedFood?: FoodItem | null,
+  selectedCondition?: DiseaseGuide | null
 ): string {
+  if (selectedCondition) {
+    return pickText(selectedCondition.summary, lang);
+  }
   if (selectedDish) {
     return pickText(selectedDish.description, lang);
   }
@@ -59,9 +64,23 @@ function buildDescription(
   }
   if (routeState.tab === 'ramadan') {
     return {
-      en: 'Evidence-based Algerian Ramadan nutrition guide featuring balanced Iftar & Suhoor menus plus diabetes and hypertension fasting safety.',
-      fr: 'Guide nutritionnel algérien du Ramadan : suggestions équilibrées d’Iftar et Sahour et précautions cliniques pour diabète et hypertension.',
-      ar: 'دليل التغذية الجزائرية في رمضان: وجبات إفطار وسحور متوازنة مع إرشادات السلامة لمرضى السكري وارتفاع الضغط.',
+      en: 'Evidence-based Algerian Ramadan nutrition guide featuring balanced Iftar & Suhoor menus, hydration pacing, and nutrient breakdowns.',
+      fr: 'Guide nutritionnel algérien du Ramadan : suggestions équilibrées d’Iftar et Sahour, hydratation et analyse nutritionnelle.',
+      ar: 'دليل التغذية الجزائرية في رمضان: وجبات إفطار وسحور متوازنة وتوزيع السوائل وتحليل المغذيات.',
+    }[lang];
+  }
+  if (routeState.tab === 'quality') {
+    return {
+      en: 'Live MIZANUTRA catalog completeness matrix, provenance audit, expert reviewer roster, and public correction reporting.',
+      fr: 'Matrice de complétude en direct de MIZANUTRA, audit des sources, registre des réviseurs et signalement d’erreurs.',
+      ar: 'مصفوفة اكتمال بيانات ميزانوترا، تدقيق المصادر العلمية، سجل المراجعين الخبراء، ونموذج الإبلاغ عن الأخطاء.',
+    }[lang];
+  }
+  if (routeState.tab === 'conditions') {
+    return {
+      en: 'Dietary guidance by common Algerian health condition (Allowed, Acceptable in moderation, Avoid) with cultural food pairings and guideline sources.',
+      fr: 'Guides alimentaires par pathologie fréquente en Algérie (Autorisés, Modérés, À éviter) avec repères culturels et sources cliniques.',
+      ar: 'الأدلة الغذائية لأكثر الحالات الصحية شيوعاً في الجزائر (مسموح، مقبول باعتدال، يُتجنب) مع أمثلة من المطبخ الجزائري ومصادر سريرية.',
     }[lang];
   }
   return descriptions[lang];
@@ -72,22 +91,38 @@ export function syncSeoMetadata(params: {
   lang: Language;
   selectedDish?: AlgerianDish | null;
   selectedFood?: FoodItem | null;
+  selectedCondition?: DiseaseGuide | null;
   overrideTitle?: string;
 }): void {
-  const { routeState, lang, selectedDish, selectedFood, overrideTitle } = params;
+  const {
+    routeState,
+    lang,
+    selectedDish,
+    selectedFood,
+    selectedCondition,
+    overrideTitle,
+  } = params;
   const baseOrigin = window.location.origin;
   const routePath = buildPathForRoute(routeState);
   const canonicalUrl = `${baseOrigin}${routePath}`;
   const ogImage = `${baseOrigin}/og-card.jpg`;
 
   let title = overrideTitle ?? getDocumentTitle(routeState, lang);
-  if (selectedDish) {
+  if (selectedCondition) {
+    title = `${pickText(selectedCondition.name, lang)} | MIZANUTRA`;
+  } else if (selectedDish) {
     title = `${pickText(selectedDish.name, lang)} (${selectedDish.servingSizeG} g) | MIZANUTRA`;
   } else if (selectedFood) {
     title = `${pickText(selectedFood.name, lang)} | MIZANUTRA`;
   }
 
-  const description = buildDescription(routeState, lang, selectedDish, selectedFood);
+  const description = buildDescription(
+    routeState,
+    lang,
+    selectedDish,
+    selectedFood,
+    selectedCondition
+  );
 
   document.title = title;
   upsertMeta('name', 'description', description);
@@ -95,7 +130,7 @@ export function syncSeoMetadata(params: {
   upsertMeta('property', 'og:description', description);
   upsertMeta('property', 'og:url', canonicalUrl);
   upsertMeta('property', 'og:image', ogImage);
-  upsertMeta('property', 'og:type', selectedDish ? 'article' : 'website');
+  upsertMeta('property', 'og:type', selectedDish || selectedCondition ? 'article' : 'website');
   upsertMeta('name', 'twitter:title', title);
   upsertMeta('name', 'twitter:description', description);
   upsertMeta('name', 'twitter:image', ogImage);
@@ -114,28 +149,34 @@ export function syncSeoMetadata(params: {
   }
 
   if (selectedDish) {
-    const nutritionInfo: Record<string, string> = {
-      '@type': 'NutritionInformation',
-      servingSize: `${selectedDish.servingSizeG} g`,
-    };
-    const cal = perServingValue(selectedDish.per100g.energyKcal, selectedDish.servingSizeG);
-    const pro = perServingValue(selectedDish.per100g.proteinG, selectedDish.servingSizeG);
-    const carb = perServingValue(selectedDish.per100g.carbsG, selectedDish.servingSizeG);
-    const fib = perServingValue(selectedDish.per100g.fiberG, selectedDish.servingSizeG);
-    const sug = perServingValue(selectedDish.per100g.sugarG, selectedDish.servingSizeG);
-    const fat = perServingValue(selectedDish.per100g.totalFatG, selectedDish.servingSizeG);
-    const sat = perServingValue(selectedDish.per100g.saturatedFatG, selectedDish.servingSizeG);
-    const sod = perServingValue(selectedDish.per100g.sodiumMg, selectedDish.servingSizeG);
-    if (cal !== undefined) nutritionInfo.calories = `${cal} kcal`;
-    if (pro !== undefined) nutritionInfo.proteinContent = `${pro} g`;
-    if (carb !== undefined) nutritionInfo.carbohydrateContent = `${carb} g`;
-    if (fib !== undefined) nutritionInfo.fiberContent = `${fib} g`;
-    if (sug !== undefined) nutritionInfo.sugarContent = `${sug} g`;
-    if (fat !== undefined) nutritionInfo.fatContent = `${fat} g`;
-    if (sat !== undefined) nutritionInfo.saturatedFatContent = `${sat} g`;
-    if (sod !== undefined) nutritionInfo.sodiumContent = `${sod} mg`;
+    const isResearchPending = selectedDish.dataOrigin === 'research_needed';
+    const nutritionInfo: Record<string, string> | undefined = isResearchPending
+      ? undefined
+      : (() => {
+          const info: Record<string, string> = {
+            '@type': 'NutritionInformation',
+            servingSize: `${selectedDish.servingSizeG} g`,
+          };
+          const cal = perServingValue(selectedDish.per100g.energyKcal, selectedDish.servingSizeG);
+          const pro = perServingValue(selectedDish.per100g.proteinG, selectedDish.servingSizeG);
+          const carb = perServingValue(selectedDish.per100g.carbsG, selectedDish.servingSizeG);
+          const fib = perServingValue(selectedDish.per100g.fiberG, selectedDish.servingSizeG);
+          const sug = perServingValue(selectedDish.per100g.sugarG, selectedDish.servingSizeG);
+          const fat = perServingValue(selectedDish.per100g.totalFatG, selectedDish.servingSizeG);
+          const sat = perServingValue(selectedDish.per100g.saturatedFatG, selectedDish.servingSizeG);
+          const sod = perServingValue(selectedDish.per100g.sodiumMg, selectedDish.servingSizeG);
+          if (cal !== undefined) info.calories = `${cal} kcal`;
+          if (pro !== undefined) info.proteinContent = `${pro} g`;
+          if (carb !== undefined) info.carbohydrateContent = `${carb} g`;
+          if (fib !== undefined) info.fiberContent = `${fib} g`;
+          if (sug !== undefined) info.sugarContent = `${sug} g`;
+          if (fat !== undefined) info.fatContent = `${fat} g`;
+          if (sat !== undefined) info.saturatedFatContent = `${sat} g`;
+          if (sod !== undefined) info.sodiumContent = `${sod} mg`;
+          return info;
+        })();
 
-    scriptEl.textContent = JSON.stringify({
+    const recipePayload: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'Recipe',
       name: pickText(selectedDish.name, lang),
@@ -148,8 +189,25 @@ export function syncSeoMetadata(params: {
       recipeYield: pickText(selectedDish.servingLabel, lang),
       recipeIngredient: selectedDish.ingredients
         ? selectedDish.ingredients.map((i) => `${pickText(i.name, lang)} (${i.weightG} g)`)
+        : selectedDish.assumedRecipe?.ingredients
+        ? selectedDish.assumedRecipe.ingredients.map((i) => `${pickText(i.name, lang)} (${i.weightG} g)`)
         : [pickText(selectedDish.keyIngredients, lang)],
-      nutrition: nutritionInfo,
+      additionalType: `https://schema.org/${selectedDish.dataOrigin}`,
+    };
+    if (nutritionInfo) {
+      recipePayload.nutrition = nutritionInfo;
+    }
+
+    scriptEl.textContent = JSON.stringify(recipePayload);
+  } else if (selectedCondition || routeState.tab === 'conditions') {
+    scriptEl.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: title,
+      description,
+      inLanguage: lang,
+      url: canonicalUrl,
+      image: ogImage,
     });
   } else {
     scriptEl.textContent = JSON.stringify({

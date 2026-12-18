@@ -8,7 +8,7 @@ import {
   Printer,
   Trash2,
 } from 'lucide-react';
-import { pickText } from '../i18n/translations';
+import { pickText, UI_TEXT } from '../i18n/translations';
 import type {
   ActiveTab,
   AlgerianDish,
@@ -23,6 +23,7 @@ import type {
   NutrientKey,
 } from '../types/nutrition';
 import { fetchDailyDiary, saveDailyDiary } from '../utils/api';
+import { formatApiError } from '../utils/errorMessages';
 import {
   formatNutrientValue,
   matchesMultilingualSearch,
@@ -141,7 +142,10 @@ export function MealDiaryView({
         dish: d,
         food: null as FoodItem | null,
         label: pickText(d.name, lang),
-        badge: tr('Dish', 'Plat', 'طبق'),
+        badge:
+          d.dataOrigin === 'research_needed'
+            ? UI_TEXT[lang].researchInProgress
+            : tr('Dish', 'Plat', 'طبق'),
       }));
     const fOpts = foods
       .filter((f) =>
@@ -159,7 +163,12 @@ export function MealDiaryView({
         dish: null as AlgerianDish | null,
         food: f,
         label: pickText(f.name, lang),
-        badge: f.state === 'raw' ? tr('Raw', 'Cru', 'نيء') : tr('Cooked', 'Cuit', 'مطبوخ'),
+        badge:
+          f.dataOrigin === 'research_needed'
+            ? UI_TEXT[lang].researchInProgress
+            : f.state === 'raw'
+            ? tr('Raw', 'Cru', 'نيء')
+            : tr('Cooked', 'Cuit', 'مطبوخ'),
       }));
     return [...dOpts, ...fOpts].slice(0, 80);
   }, [dishes, foods, itemFilter, lang]);
@@ -242,7 +251,14 @@ export function MealDiaryView({
           setSyncState('saved_cloud');
         } catch (err) {
           setSyncState('error');
-          onNotify?.('error', err instanceof Error ? err.message : 'Unable to save diary.');
+          onNotify?.(
+            'error',
+            formatApiError(err, lang, {
+              en: 'Unable to save diary.',
+              fr: 'Impossible d’enregistrer le journal.',
+              ar: 'تعذر حفظ المفكرة الغذائية.',
+            })
+          );
         } finally {
           setSaving(false);
         }
@@ -298,7 +314,14 @@ export function MealDiaryView({
       } catch (err) {
         if (active) {
           setSyncState('error');
-          onNotify?.('error', err instanceof Error ? err.message : 'Unable to load diary.');
+          onNotify?.(
+            'error',
+            formatApiError(err, lang, {
+              en: 'Unable to load diary.',
+              fr: 'Impossible de charger le journal.',
+              ar: 'تعذر تحميل المفكرة الغذائية.',
+            })
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -343,6 +366,17 @@ export function MealDiaryView({
   const dailySummary = useMemo(() => {
     const totals = {} as NullableNutrientProfile;
     const incompleteKeys: NutrientKey[] = [];
+    const excludedResearchNames: string[] = [];
+    let includedCount = 0;
+
+    for (const entry of entries) {
+      const record = entry.itemKind === 'dish' ? dishMap[entry.itemId] : foodMap[entry.itemId];
+      if (record?.dataOrigin === 'research_needed') {
+        excludedResearchNames.push(pickText(entry.label, lang));
+      } else {
+        includedCount += 1;
+      }
+    }
 
     for (const k of TRACKED_KEYS) {
       let anyNull = false;
@@ -350,8 +384,11 @@ export function MealDiaryView({
       let sum = 0;
 
       for (const entry of entries) {
-        const source =
-          entry.itemKind === 'dish' ? dishMap[entry.itemId]?.per100g : foodMap[entry.itemId]?.per100g;
+        const record = entry.itemKind === 'dish' ? dishMap[entry.itemId] : foodMap[entry.itemId];
+        if (record?.dataOrigin === 'research_needed') {
+          continue;
+        }
+        const source = record?.per100g;
         if (!source) {
           anyNull = true;
           continue;
@@ -366,11 +403,16 @@ export function MealDiaryView({
       }
 
       if (anyNull) incompleteKeys.push(k);
-      totals[k] = entries.length === 0 ? 0 : !hasAnyNumber ? null : Number(sum.toFixed(1));
+      totals[k] =
+        entries.length === 0
+          ? 0
+          : includedCount === 0 || !hasAnyNumber
+          ? null
+          : Number(sum.toFixed(1));
     }
 
-    return { totals, incompleteKeys };
-  }, [entries, dishMap, foodMap]);
+    return { totals, incompleteKeys, excludedResearchNames };
+  }, [entries, dishMap, foodMap, lang]);
 
   const progressCards = [
     {
@@ -750,6 +792,16 @@ export function MealDiaryView({
             </span>
           </div>
 
+          {dailySummary.excludedResearchNames.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]"
+            >
+              <p>{UI_TEXT[lang].researchExcludedWarning}</p>
+              <p className="mt-0.5 font-normal">{dailySummary.excludedResearchNames.join(' · ')}</p>
+            </div>
+          )}
+
           {loading ? (
             <p className="py-6 text-center text-xs text-[var(--mz-muted)]">
               {tr('Loading diary...', 'Chargement...', 'جاري تحميل المفكرة...')}
@@ -774,10 +826,10 @@ export function MealDiaryView({
                     </h3>
                     <div className="space-y-2">
                       {slotEntries.map((entry) => {
-                        const profile =
-                          entry.itemKind === 'dish'
-                            ? dishMap[entry.itemId]?.per100g
-                            : foodMap[entry.itemId]?.per100g;
+                        const rec =
+                          entry.itemKind === 'dish' ? dishMap[entry.itemId] : foodMap[entry.itemId];
+                        const isResearch = rec?.dataOrigin === 'research_needed';
+                        const profile = isResearch ? undefined : rec?.per100g;
                         const kcal = profile
                           ? scaleNullableNutrient(profile.energyKcal, entry.grams, 'perServing', 0)
                           : null;

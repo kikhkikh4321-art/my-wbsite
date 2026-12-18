@@ -4,8 +4,22 @@ import path from 'node:path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+import {
+  resolveBuildSiteUrl,
+  resolveConditionGuidesEnabled,
+} from './server/releaseConfig.ts';
+
+export default defineConfig(({ command }) => {
+  if (command === 'build') {
+    resolveBuildSiteUrl();
+  }
+  const conditionGuidesEnabled = resolveConditionGuidesEnabled();
   return {
+    define: {
+      'import.meta.env.VITE_ENABLE_CONDITION_GUIDES': JSON.stringify(
+        String(conditionGuidesEnabled)
+      ),
+    },
     plugins: [
       react(),
       tailwindcss(),

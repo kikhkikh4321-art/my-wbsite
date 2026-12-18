@@ -5,7 +5,9 @@ import type {
   LocalizedText,
   NullableNutrientProfile,
   NutritionDataOrigin,
+  SourceMetadata,
 } from '../types/nutrition.ts';
+import { NULL_NUTRIENT_PROFILE } from '../utils/recipeMath.ts';
 
 function lt(en: string, fr: string, ar: string): LocalizedText {
   return { en, fr, ar };
@@ -23,14 +25,19 @@ type FoodInput = {
   defaultServingG: number;
   servingLabel: LocalizedText;
   sourceRef: string;
+  source?: SourceMetadata;
   dataOrigin: NutritionDataOrigin;
   requiresResearch?: boolean;
   per100g: NullableNutrientProfile;
+  provisionalPer100g?: NullableNutrientProfile;
+  specification?: LocalizedText;
+  specificationConfirmed?: boolean;
   rawCookedPairId?: string;
   moistureYieldNote: LocalizedText;
 };
 
 function makeFood(input: FoodInput): FoodItem {
+  const isResearch = input.dataOrigin === 'research_needed';
   return {
     id: input.id,
     name: input.name,
@@ -43,11 +50,15 @@ function makeFood(input: FoodInput): FoodItem {
     defaultServingG: input.defaultServingG,
     servingLabel: input.servingLabel,
     sourceRef: input.sourceRef,
+    source: input.source,
     dataOrigin: input.dataOrigin,
     approvalStatus: 'approved',
-    requiresResearch: input.requiresResearch ?? input.dataOrigin === 'research_needed',
+    requiresResearch: input.requiresResearch ?? isResearch,
     isBaseline: false,
-    per100g: input.per100g,
+    per100g: isResearch ? { ...NULL_NUTRIENT_PROFILE } : input.per100g,
+    provisionalPer100g: isResearch ? (input.provisionalPer100g ?? input.per100g) : input.provisionalPer100g,
+    specification: input.specification,
+    specificationConfirmed: input.specificationConfirmed,
     rawCookedPairId: input.rawCookedPairId,
     moistureYieldNote: input.moistureYieldNote,
   };
@@ -65,7 +76,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 60,
     servingLabel: lt('60 g dry (~155 g boiled)', '60 g sec (~155 g cuit)', '60 غ جاف (~155 غ مطبوخ)'),
     sourceRef: 'USDA FoodData Central #173742',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '173742',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/173742/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Dry raw mature broad (fava) bean seeds without soaking or salt, matched to USDA FDC #173742.',
+      'Fèves sèches matures crues sans trempage ni sel, alignées sur USDA FDC #173742.',
+      'بذور فول يابس ناضجة نيئة دون نقع أو ملح، مطابقة لمرجع USDA FDC #173742.'
+    ),
     rawCookedPairId: 'broad-beans-boiled-cooked',
     moistureYieldNote: lt(
       'Dry weight; absorbs ~1.6x water during soaking and simmering. Staple in Dobara Biskria and winter broths.',
@@ -98,7 +121,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 160,
     servingLabel: lt('1 cup / 160 g cooked', '1 tasse / 160 g cuit', 'كوب / 160 غ مطبوخ'),
     sourceRef: 'USDA FoodData Central #173743',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '173743',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/173743/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Boiled and drained mature broad (fava) beans (~71% moisture) without added salt, matched to USDA FDC #173743.',
+      'Fèves matures bouillies et égouttées (~71 % d’eau) sans sel ajouté, alignées sur USDA FDC #173743.',
+      'فول ناضج مسلوق ومصفى (~71% رطوبة) دون ملح مضاف، مطابق لمرجع USDA FDC #173743.'
+    ),
     rawCookedPairId: 'broad-beans-dry-raw',
     moistureYieldNote: lt(
       'Hydrated cooked state (~71% water). Note: individuals with G6PD deficiency (favism) must medically avoid broad beans.',
@@ -131,7 +166,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 65,
     servingLabel: lt('65 g dry (~165 g cooked)', '65 g sec (~165 g cuit)', '65 غ جاف (~165 غ مطبوخ)'),
     sourceRef: 'USDA FoodData Central #175200',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '175200',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/175200/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Dry uncooked mature white/cannellini beans (~11% moisture) without salt, matched to USDA FDC #175200.',
+      'Haricots blancs secs crus (~11 % d’eau) sans sel, alignés sur USDA FDC #175200.',
+      'لوبيا بيضاء جافة نيئة (~11% رطوبة) دون ملح، مطابقة لمرجع USDA FDC #175200.'
+    ),
     rawCookedPairId: 'white-beans-boiled-cooked',
     moistureYieldNote: lt(
       'Dry weight (~11% water). Discarding overnight soaking water helps lower soluble oligosaccharides and potassium.',
@@ -164,7 +211,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 175,
     servingLabel: lt('1 cup / 175 g cooked', '1 tasse / 175 g cuit', 'كوب / 175 غ مطبوخ'),
     sourceRef: 'USDA FoodData Central #175201',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '175201',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/175201/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Boiled and drained white beans (~63% moisture) without added salt, matched to USDA FDC #175201.',
+      'Haricots blancs bouillis à l’eau et égouttés (~63 % d’eau) sans sel, alignés sur USDA FDC #175201.',
+      'لوبيا بيضاء مسلوقة ومصفاة (~63% رطوبة) دون ملح، مطابقة لمرجع USDA FDC #175201.'
+    ),
     rawCookedPairId: 'white-beans-dry-raw',
     moistureYieldNote: lt(
       'Hydrated state (~63% water); roughly one-third the kcal and one-third the potassium of dry white beans.',
@@ -199,7 +258,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 60,
     servingLabel: lt('60 g flour (yields ~95 g kesra)', '60 g farine (~95 g kesra)', '60 غ دقيق (~95 غ كسرة)'),
     sourceRef: 'USDA FoodData Central #170283',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170283',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170283/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Dry uncooked stone-ground whole barley flour retaining bran and germ, matched to USDA FDC #170283.',
+      'Farine complète d’orge moulue à sec conservant son et germe, alignée sur USDA FDC #170283.',
+      'دقيق الشعير الكامل الجاف المحتفظ بالنخالة والجنين، مطابق لمرجع USDA FDC #170283.'
+    ),
     moistureYieldNote: lt(
       'Dry flour rich in soluble beta-glucan fiber (10.1 g/100 g) used in Kesra Chaïr and Hsou/Tchicha.',
       'Farine sèche riche en bêta-glucanes (10,1 g/100 g), base de la Kesra Chaïr.',
@@ -232,6 +303,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     servingLabel: lt('1 cup / 180 g cooked', '1 tasse / 180 g cuit', 'كوب / 180 غ مطبوخ'),
     sourceRef: 'CIQUAL ANSES #9616 / Whole-wheat steamed estimate',
     dataOrigin: 'estimated',
+    specificationConfirmed: false,
+    specification: lt(
+      'Steamed whole-wheat semolina couscous without salt; uses CIQUAL #9616 proxy estimate pending dedicated Algerian whole-semolina assay.',
+      'Couscous de semoule complète cuit à la vapeur sans sel ; estimation dérivée de CIQUAL #9616 en attente de fiche dédiée.',
+      'كسكس القمح الكامل المفور دون ملح؛ تقدير مستند إلى مرجع تقريبي بانتظار بيانات مخبرية مخصصة.'
+    ),
     moistureYieldNote: lt(
       'Retains cereal bran, yielding more than double the fiber and iron of refined semolina couscous.',
       'Conserve le son de blé : deux fois plus de fibres que le couscous raffiné.',
@@ -267,6 +344,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     servingLabel: lt('30 g paste (~1.5 tbsp)', '30 g pâte', '30 غ عجينة غرس'),
     sourceRef: 'USDA FDC Medjool/Deglet baseline adjusted for date paste hydration',
     dataOrigin: 'estimated',
+    specificationConfirmed: false,
+    specification: lt(
+      'Pressed pitted soft Ghars date paste; estimated from USDA Medjool/Deglet baseline adjusted for paste hydration pending Algerian oasis lab assay.',
+      'Pâte de dattes molles Ghars dénoyautées ; estimation ajustée depuis les références USDA en attente d’analyse locale.',
+      'عجينة تمر الغرس منزوع النوى؛ تقدير مبني على مراجع التمور وبانتظار تحليل مخبري للغرس الجزائري.'
+    ),
     moistureYieldNote: lt(
       'Pressed soft oasis date filling used in Makroud, Bradj, and Rfis Tounsi; very dense in sugars and potassium.',
       'Pâte de dattes molles utilisée dans Makroud, Bradj et Rfis ; très concentrée en sucres et potassium.',
@@ -299,7 +382,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 40,
     servingLabel: lt('2–3 dried figs (40 g)', '2–3 figues sèches (40 g)', '2–3 حبات تين مجفف (40 غ)'),
     sourceRef: 'USDA FoodData Central #174665',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '174665',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/174665/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Sun-dried whole figs without added sugar or syrup, matched to USDA FDC #174665.',
+      'Figues entières séchées au soleil sans sucre ni sirop ajouté, alignées sur USDA FDC #174665.',
+      'تين مجفف كامل تحت الشمس دون سكر أو شراب مضاف، مطابق لمرجع USDA FDC #174665.'
+    ),
     moistureYieldNote: lt(
       'Sun-drying concentrates calcium (162 mg/100 g), fiber (9.8 g/100 g), potassium (680 mg/100 g), and sugars.',
       'Le séchage concentre calcium (162 mg), fibres (9,8 g), potassium (680 mg) et sucres.',
@@ -331,7 +426,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 120,
     servingLabel: lt('1 medium bowl arils (120 g)', '1 bol de grains (120 g)', 'كوب حبيبات (120 غ)'),
     sourceRef: 'USDA FoodData Central #169134',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '169134',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169134/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Fresh raw edible pomegranate arils (whole seeds and juice sacs), matched to USDA FDC #169134.',
+      'Arilles fraîches crues de grenade (graines entières comestibles), alignées sur USDA FDC #169134.',
+      'حبيبات رمان طازجة نيئة كاملة الصالحة للأكل، مطابقة لمرجع USDA FDC #169134.'
+    ),
     moistureYieldNote: lt(
       'Whole arils retain 4.0 g fiber/100 g; freshly pressed juice removes fiber and raises sugar absorption rate.',
       'Les graines entières conservent 4,0 g de fibres/100 g contrairement au jus pressé.',
@@ -363,7 +470,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: lt('2 peeled fruits (150 g)', '2 figues de Barbarie (150 g)', 'حبتان مقشرتان (150 غ)'),
     sourceRef: 'USDA FoodData Central #169099',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '169099',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169099/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Fresh peeled raw prickly pear cactus fruit (pulp and edible seeds), matched to USDA FDC #169099.',
+      'Figue de Barbarie fraîche pelée crue (pulpe et pépins comestibles), alignée sur USDA FDC #169099.',
+      'تين شوكي طازج مقشر نيء (اللب والبذور)، مطابق لمرجع USDA FDC #169099.'
+    ),
     moistureYieldNote: lt(
       'Hydrating summer fruit (~87% water) with edible seeds providing insoluble fiber, vitamin C, and magnesium.',
       'Fruit estival hydratant (~87 % d’eau), riche en vitamine C et fibres des pépins.',
@@ -395,7 +514,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 15,
     servingLabel: lt('1 tbsp (15 g)', '1 c. à soupe (15 g)', 'ملعقة كبيرة (15 غ)'),
     sourceRef: 'USDA FoodData Central #170497',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170497',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170497/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Dried milled carob pod pulp powder (unsweetened), matched to USDA FDC #170497.',
+      'Farine de pulpe de caroube séchée moulue non sucrée, alignée sur USDA FDC #170497.',
+      'دقيق لب قرون الخروب المجففة والمطحونة غير المحلى، مطابق لمرجع USDA FDC #170497.'
+    ),
     moistureYieldNote: lt(
       'Caffeine-free traditional Algerian mountain pod rich in dietary fiber (39.8 g/100 g), natural polyphenols, and calcium (348 mg/100 g).',
       'Gousse traditionnelle sans caféine très riche en fibres (39,8 g/100 g) et calcium (348 mg/100 g).',
@@ -429,7 +560,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 140,
     servingLabel: lt('2 medium bottoms (140 g)', '2 fonds moyens (140 g)', 'حبتان متوسطتان (140 غ)'),
     sourceRef: 'USDA FoodData Central #169206',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '169206',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169206/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Trimmed globe artichoke hearts/bottoms boiled in water without salt and drained, matched to USDA FDC #169206.',
+      'Fonds d’artichauts parés, bouillis à l’eau sans sel et égouttés, alignés sur USDA FDC #169206.',
+      'قلوب القرنون المسلوقة في الماء دون ملح والمصفاة، مطابقة لمرجع USDA FDC #169206.'
+    ),
     moistureYieldNote: lt(
       'Rich in prebiotic inulin fiber (5.7 g/100 g) and potassium; central ingredient in Dolma Qarnoun.',
       'Riche en fibres prébiotiques (inuline 5,7 g/100 g) ; base de la Dolma Qarnoun.',
@@ -461,7 +604,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: lt('1 cup cubed (150 g)', '1 tasse (150 g cuit)', 'كوب مقطع (150 غ)'),
     sourceRef: 'USDA FoodData Central #170466',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170466',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170466/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Boiled cubed turnip root without added salt, drained, matched to USDA FDC #170466.',
+      'Navet cuit à l’eau sans sel ajouté et égoutté, aligné sur USDA FDC #170466.',
+      'لفت مسلوق في الماء دون ملح مضاف ومصفى، مطابق لمرجع USDA FDC #170466.'
+    ),
     moistureYieldNote: lt(
       'Classic couscous broth vegetable: very low calorie (22 kcal/100 g) and low glycemic load.',
       'Légume phare du couscous : très léger (22 kcal/100 g) et très faible charge glycémique.',
@@ -493,7 +648,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 80,
     servingLabel: lt('1 medium carrot (80 g)', '1 carotte moyenne (80 g)', 'حبة متوسطة (80 غ)'),
     sourceRef: 'USDA FoodData Central #170393',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170393',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170393/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Fresh peeled raw orange carrot, matched to USDA FDC #170393.',
+      'Carotte fraîche crue pelée, alignée sur USDA FDC #170393.',
+      'جزر طازج مقشر نيء، مطابق لمرجع USDA FDC #170393.'
+    ),
     rawCookedPairId: 'carrot-boiled-cooked',
     moistureYieldNote: lt(
       'Raw crunchy state preserves slightly higher vitamin C than prolonged broth boiling.',
@@ -526,7 +693,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 100,
     servingLabel: lt('1 cup slices (100 g)', '100 g cuite', '100 غ مطبوخ'),
     sourceRef: 'USDA FoodData Central #170394',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170394',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170394/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Peeled carrot boiled in water without added salt and drained, matched to USDA FDC #170394.',
+      'Carotte pelée bouillie sans sel ajouté et égouttée, alignée sur USDA FDC #170394.',
+      'جزر مقشر مسلوق في الماء دون ملح مضاف ومصفى، مطابق لمرجع USDA FDC #170394.'
+    ),
     rawCookedPairId: 'carrot-raw',
     moistureYieldNote: lt(
       'Boiling lowers potassium slightly (~235 vs 320 mg) via leaching and increases beta-carotene bioavailability with olive oil.',
@@ -562,6 +741,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     servingLabel: lt('1 traditional glass (240 mL)', '1 verre (240 mL)', 'كوب تقليدي (240 مل)'),
     sourceRef: 'USDA Cultured Buttermilk Lowfat #171261 / CIQUAL fermented milk',
     dataOrigin: 'estimated',
+    specificationConfirmed: false,
+    specification: lt(
+      'Traditional churned skimmed fermented milk (lben); estimated from USDA lowfat cultured buttermilk #171261 pending Algerian dairy composition assay.',
+      'Lben traditionnel baratté après séparation du beurre ; estimation basée sur le babeurre fermenté maigre USDA #171261 en attente d’analyse locale.',
+      'لبن تقليدي ممخوض منزوع الزبدة؛ تقدير مستند إلى مرجع مخيض اللبن الأمريكي بانتظار تحليل الألبان الجزائرية.'
+    ),
     moistureYieldNote: lt(
       'Traditional churned fermented milk paired with couscous and dates; naturally low fat after butter (zebda) separation.',
       'Lait fermenté baratté après extraction du beurre ; pauvre en matières grasses.',
@@ -595,6 +780,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     sourceRef: 'Estimated from whole cultured yogurt/milk; traditional raw-milk batch variability requires lab testing',
     dataOrigin: 'research_needed',
     requiresResearch: true,
+    specificationConfirmed: false,
+    specification: lt(
+      'Whole unskimmed traditionally curdled fermented milk (raïb); artisanal raw-milk fermentation and fat/mineral composition vary widely and await laboratory testing.',
+      'Raïb traditionnel entier fermenté ; la composition en lipides et minéraux varie fortement selon les élevages et reste en attente d’analyse.',
+      'رايب تقليدي كامل الدسم مخثر؛ تختلف نسب الدهون والمعادن حسب مصدر الحليب وبانتظار تحليل مخبري.'
+    ),
     moistureYieldNote: lt(
       'Whole-fat unskimmed fermented curd retains cream fat unlike lben; trace mineral variance requires regional testing.',
       'Conserve sa matière grasse contrairement au lben ; la variabilité fermière justifie des analyses complémentaires.',
@@ -627,6 +818,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     servingLabel: lt('50 g fresh slice', '50 g portion', 'قطعة (50 غ)'),
     sourceRef: 'CIQUAL / USDA Queso Fresco & Fresh Farm Cheese profile',
     dataOrigin: 'estimated',
+    specificationConfirmed: false,
+    specification: lt(
+      'Fresh unripened drained white curd cheese (jben); estimated from CIQUAL/USDA fresh cheese reference, with household sodium varying by brining.',
+      'Fromage frais artisanal égoutté non affiné (jben) ; estimation issue des références fromage frais, sodium variable selon le salage.',
+      'جبن بلدي طازج غير معتق؛ تقدير مستند إلى مراجع الأجبان الطازجة مع تباين الصوديوم حسب التمليح.'
+    ),
     moistureYieldNote: lt(
       'Higher moisture than aged cheddar; sodium varies widely from lightly salted artisanal to heavily brined styles.',
       'Plus humide que les fromages affinés ; le sodium varie fortement selon le salage artisanal.',
@@ -661,6 +858,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     sourceRef: 'Pending Algerian laboratory nutrient assay — unavailable fields kept null',
     dataOrigin: 'research_needed',
     requiresResearch: true,
+    specificationConfirmed: false,
+    specification: lt(
+      'Sun-dried hard fermented cheese curd (klila); sheep/goat/cow milk ratios and artisanal salting vary regionally and lack lab composition data.',
+      'Caillé fermenté séché au soleil (klila) ; la matière première laitière et le salage varient selon les régions sans données de laboratoire.',
+      'خثارة لبن مخمرة ومجففة بالشمس (كليلة)؛ يختلف مصدر الحليب ودرجة التمليح إقليمياً ولا توجد تحاليل مخبرية معتمدة بعد.'
+    ),
     moistureYieldNote: lt(
       'Concentrated sun-dried dairy protein used in Zviti, couscous, and soups; mineral levels depend strongly on salting and sheep/goat/cow milk origin.',
       'Concentré laitier séché ; la teneur minérale exacte nécessite des dosages de laboratoire.',
@@ -692,7 +895,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 10,
     servingLabel: lt('1 tsp / 5–10 g', '1 c. à café (10 g)', 'ملعقة صغيرة (5–10 غ)'),
     sourceRef: 'USDA Butter Oil / Anhydrous Ghee #171314',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '171314',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/171314/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Anhydrous clarified butterfat (~99.5% milk lipids, moisture removed), matched to USDA FDC #171314.',
+      'Beurre clarifié anhydre (~99,5 % lipides laitiers sans eau), aligné sur USDA FDC #171314.',
+      'سمن حيواني صافي خالٍ من الماء (~99.5% دهون الحليب)، مطابق لمرجع USDA FDC #171314.'
+    ),
     moistureYieldNote: lt(
       'Nearly 100% fat (~62% saturated fat). Sparing measurement (~1 tsp) greatly affects caloric and LDL-cholesterol profile.',
       'Quasi 100 % lipides (~62 % saturés) ; doser à la petite cuillère ou remplacer par l’huile d’olive.',
@@ -726,7 +941,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 150,
     servingLabel: lt('1 tea glass (150 mL)', '1 verre à thé (150 mL)', 'كأس شاي (150 مل)'),
     sourceRef: 'USDA Brewed Green Tea #171917',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '171917',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/171917/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Brewed green tea infusion without added sugar, matched to USDA FDC #171917 (prepared without sugar).',
+      'Infusion de thé vert sans sucre ajouté, alignée sur USDA FDC #171917.',
+      'منقوع الشاي الأخضر دون سكر مضاف، مطابق لمرجع USDA FDC #171917.'
+    ),
     moistureYieldNote: lt(
       'Zero calories and rich in polyphenols; contains caffeine (~12 mg/100 mL) and tannins that may reduce non-heme iron absorption if drunk with meals.',
       'Sans calories et riche en polyphénols ; boire à distance des repas riches en fer.',
@@ -757,8 +984,14 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     stateDetail: lt('Brewed green tea (~12 g sugar per 100 mL reference)', 'Infusion sucrée (~12 g sucre/100 mL)', 'شاي محلى تقليدياً (~12 غ سكر/100 مل)'),
     defaultServingG: 150,
     servingLabel: lt('1 glass (150 mL)', '1 verre (150 mL)', 'كأس شاي (150 مل)'),
-    sourceRef: 'Calculated from brewed green tea + ~12% sucrose weight/volume',
-    dataOrigin: 'ingredient_calculated',
+    sourceRef: 'Estimated from brewed green tea + ~12% sucrose weight/volume',
+    dataOrigin: 'estimated',
+    specificationConfirmed: false,
+    specification: lt(
+      'Sweetened green mint tea calculated from brewed green tea + ~12% sucrose weight/volume assumption; actual household/Saharan sugar varies.',
+      'Thé vert à la menthe sucré calculé sur une base de ~12 % de saccharose ajouté ; le sucrage réel varie selon les foyers.',
+      'شاي أخضر بالنعناع محلى محسوب على أساس تقديري (~12% سكر مضاف) وتختلف كمية السكر فعلياً حسب التحضير.'
+    ),
     moistureYieldNote: lt(
       'Traditional multi-round mint tea (especially Saharan 3-glass service) can supply 18–25 g added sugar per glass.',
       'Le service traditionnel en plusieurs verres sucrés peut apporter 18 à 25 g de sucres ajoutés par verre.',
@@ -793,6 +1026,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     sourceRef: 'Homemade formulation estimate — artisanal sugar & milk ratios vary widely',
     dataOrigin: 'research_needed',
     requiresResearch: true,
+    specificationConfirmed: false,
+    specification: lt(
+      'Traditional lemon, water, sugar, and orange-blossom beverage (cherbet, optionally with milk); street and household sugar/dairy recipes vary without standardized assay.',
+      'Boisson traditionnelle au citron, eau, sucre et fleur d’oranger (cherbet) ; formulations artisanales non standardisées en attente d’analyse.',
+      'مشروب شربات تقليدي بالليمون والماء والسكر وماء الزهر (وأحياناً الحليب)؛ تختلف وصفات الباعة والبيوت دون معيار مخبري موحد.'
+    ),
     moistureYieldNote: lt(
       'Sugar and milk additions vary greatly between street vendors and home recipes; verify commercial labels where packaged.',
       'La teneur en sucre et lait varie fortement selon les préparations artisanales.',
@@ -826,7 +1065,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 100,
     servingLabel: lt('100 g cooked edible meat', '100 g viande cuite', '100 غ لحم مطبوخ'),
     sourceRef: 'USDA FoodData Central #172536',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '172536',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/172536/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Lean-only trimmed braised lamb shoulder cooked without added salt, matched to USDA FDC #172536.',
+      'Épaule d’agneau braisée et parée du gras visible, sans sel ajouté, alignée sur USDA FDC #172536.',
+      'كتف غنم مطهو ومنزوع الشحم الظاهر دون ملح مضاف، مطابق لمرجع USDA FDC #172536.'
+    ),
     moistureYieldNote: lt(
       'Fat-trimmed lamb provides ~28.4 g protein and 4.3 g saturated fat/100 g; untrimmed fatty cuts exceed 10 g sat fat/100 g.',
       'L’agneau dégraissé réduit nettement les graisses saturées par rapport aux morceaux gras.',
@@ -858,7 +1109,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 90,
     servingLabel: lt('2 sausages (90 g cooked)', '2 saucisses (90 g cuit)', 'حبتان مشويتان (90 غ)'),
     sourceRef: 'CIQUAL ANSES #30150 (Merguez cooked)',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'ANSES CIQUAL',
+      id: '30150',
+      url: 'https://ciqual.anses.fr/',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Cooked/grilled seasoned beef/lamb merguez sausage, matched to ANSES CIQUAL #30150.',
+      'Saucisse merguez bœuf/agneau épicée et grillée, alignée sur ANSES CIQUAL #30150.',
+      'نقانق المرقاز المتبلة والمشوية (لحم بقر/غنم)، مطابقة لمرجع ANSES CIQUAL #30150.'
+    ),
     moistureYieldNote: lt(
       'High in sodium (~880 mg/100 g) and saturated fat (~8.2 g/100 g); butcher blends vary significantly in fat-to-lean ratio.',
       'Riche en sodium (~880 mg/100 g) et graisses saturées (~8,2 g/100 g) ; teneur variable selon l’artisan.',
@@ -890,7 +1153,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 140,
     servingLabel: lt('1 fillet (140 g cooked)', '1 filet (140 g cuit)', 'شريحة واحدة (140 غ)'),
     sourceRef: 'CIQUAL ANSES #26032 (Gilthead seabream, cooked)',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'ANSES CIQUAL',
+      id: '26032',
+      url: 'https://ciqual.anses.fr/',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Cooked gilthead sea bream fillet without added fat or salt, matched to ANSES CIQUAL #26032.',
+      'Filet de dorade royale cuit sans matière grasse ni sel ajouté, aligné sur ANSES CIQUAL #26032.',
+      'شريحة سمك الدوراد مطهوة دون دهون أو ملح مضاف، مطابقة لمرجع ANSES CIQUAL #26032.'
+    ),
     moistureYieldNote: lt(
       'Lean Mediterranean white fish rich in high-biological-value protein (23.4 g/100 g) and very low saturated fat.',
       'Poisson blanc méditerranéen riche en protéines et très pauvre en graisses saturées.',
@@ -922,7 +1197,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 28,
     servingLabel: lt('1 handful / 28 g', '1 poignée / 28 g', 'حفنة واحدة (28 غ)'),
     sourceRef: 'USDA FoodData Central #170187',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'USDA FoodData Central SR Legacy',
+      fdcId: '170187',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/170187/nutrients',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Raw unsalted shelled walnut halves, matched to USDA FDC #170187.',
+      'Cerneaux de noix crus non salés, alignés sur USDA FDC #170187.',
+      'أنصاف حبات الجوز المقشرة النيئة غير المملحة، مطابقة لمرجع USDA FDC #170187.'
+    ),
     moistureYieldNote: lt(
       'Rich in plant alpha-linolenic omega-3 fatty acids (ALA); used in Baklawa and Rfis Constantinois.',
       'Riche en acides gras oméga-3 végétaux (ALA) ; utilisé dans la Baklawa et le Rfis.',
@@ -957,6 +1244,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     servingLabel: lt('1 tsp / 5 g', '1 c. à café (5 g)', 'ملعقة صغيرة (5 غ)'),
     sourceRef: 'Estimated from culinary spice seed tables (USDA cumin/nigella literature)',
     dataOrigin: 'estimated',
+    specificationConfirmed: false,
+    specification: lt(
+      'Whole dried nigella sativa (black cumin) seeds; derived from culinary seed literature tables pending FDC/CIQUAL standardized entry.',
+      'Graines entières séchées de nigelle (sanoudj) ; estimation issue de la littérature en attente d’entrée FDC/CIQUAL dédiée.',
+      'بذور السانوج (حبة البركة) الجافة الكاملة؛ تقدير مستند إلى الأدبيات الغذائية بانتظار معرف مرجعي قياسي.'
+    ),
     moistureYieldNote: lt(
       'Used by the teaspoon on Khobz Eddar, Kesra, and Matlouh; minimal macro contribution at typical culinary doses.',
       'Employée à la petite cuillère sur les pains algériens.',
@@ -990,6 +1283,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     sourceRef: 'Blend composition varies by herbalist (coriander, cumin, ginger, turmeric, cinnamon, rosebud) — lab assay unavailable',
     dataOrigin: 'research_needed',
     requiresResearch: true,
+    specificationConfirmed: false,
+    specification: lt(
+      'Non-standardized dry Ras El Hanout herbalist spice blend (10–25 botanicals); composition and mineral content vary by producer without batch lab analysis.',
+      'Mélange d’épices Ras El Hanout non standardisé (10 à 25 plantes) ; composition variable sans analyse minérale de laboratoire.',
+      'خلطة توابل رأس الحانوت غير الموحدة (10–25 نوعاً)؛ تختلف النسب والمعادن حسب العطّار دون تحليل مخبري.'
+    ),
     moistureYieldNote: lt(
       'Proprietary regional spice mixes contain 10–25 botanicals; exact mineral values require batch-specific laboratory analysis.',
       'Mélange de 10 à 25 épices selon l’herboriste ; analyse spécifique requise.',
@@ -1021,7 +1320,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     defaultServingG: 10,
     servingLabel: lt('1 tsp / 10 g condiment', '1 c. à café (10 g)', 'ملعقة صغيرة (10 غ)'),
     sourceRef: 'CIQUAL ANSES #11153 (Harissa sauce/paste)',
-    dataOrigin: 'laboratory_measured',
+    source: {
+      name: 'ANSES CIQUAL',
+      id: '11153',
+      url: 'https://ciqual.anses.fr/',
+      retrievedAt: null,
+    },
+    dataOrigin: 'reference_table',
+    specificationConfirmed: true,
+    specification: lt(
+      'Prepared salted chili, garlic, and caraway harissa paste, matched to ANSES CIQUAL #11153.',
+      'Purée de piment rouge harissa salée à l’ail et carvi, alignée sur ANSES CIQUAL #11153.',
+      'معجون هريسة الفلفل الأحمر والثوم والكروية المملح، مطابق لمرجع ANSES CIQUAL #11153.'
+    ),
     moistureYieldNote: lt(
       'Potent sodium source (~2050 mg Na/100 g = ~205 mg per 10 g teaspoon) alongside capsaicin and caraway.',
       'Condiment très salé (~2050 mg Na/100 g, soit ~205 mg par cuillère à café de 10 g).',
@@ -1052,8 +1363,20 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     stateDetail: lt('Brine-cured whole/pitted green olives', 'Olives vertes en saumure', 'زيتون مرقد في المحلول الملحي'),
     defaultServingG: 30,
     servingLabel: lt('8–10 medium olives (30 g)', '8–10 olives (30 g)', '8–10 حبات زيتون (30 غ)'),
-    sourceRef: 'USDA FoodData Central #169094',
-    dataOrigin: 'laboratory_measured',
+    sourceRef: 'USDA FoodData Central #169094 (Olives, ripe, canned — specification mismatch flagged)',
+    source: {
+      name: 'USDA FoodData Central SR Legacy (Olives, ripe, canned — green brine spec unconfirmed)',
+      fdcId: '169094',
+      url: 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169094/nutrients',
+      retrievedAt: null,
+    },
+    specificationConfirmed: false,
+    specification: lt(
+      'Warning: Cited USDA FDC #169094 covers ripe canned olives rather than Algerian brined green olives; sodium and fat differ by brining method and cultivar.',
+      'Avertissement : la fiche USDA FDC #169094 correspond aux olives mûres en conserve et non aux olives vertes algériennes en saumure ; le sodium varie selon la saumure.',
+      'تنبيه: مرجع USDA FDC #169094 يصف الزيتون الأسود المعلب وليس الزيتون الأخضر الجزائري المملح؛ قد يختلف الصوديوم والدهون حسب طريقة التخليل.'
+    ),
+    dataOrigin: 'reference_table',
     moistureYieldNote: lt(
       'Rinsing and boiling brined olives briefly (as in Tajine Zitoune) lowers surface sodium substantially vs eating straight from brine.',
       'Le rinçage et le blanchiment (comme pour le Tajine Zitoune) réduisent fortement le sodium par rapport aux olives crues en saumure.',
@@ -1087,6 +1410,12 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     sourceRef: 'Pending quantitative mineral & sodium lab assay for artisanal Algerian gueddid',
     dataOrigin: 'research_needed',
     requiresResearch: true,
+    specificationConfirmed: false,
+    specification: lt(
+      'Artisanal sun-dried and heavily salted lamb/beef gueddid strips; curing salt concentration and fat retention vary widely without Algerian lab assays.',
+      'Lanières de viande séchée et fortement salée (gueddid) ; la teneur en sodium et lipides varie sans analyse de laboratoire locale.',
+      'شرائح لحم غنم أو بقر مجففة ومملحة (القديد)؛ تختلف نسبة الملح والدهون دون تحليل مخبري محلي موثق.'
+    ),
     moistureYieldNote: lt(
       'Dehydration and curing concentrate protein and sodium dramatically; desalt by soaking and boiling before use in soups or regional couscous.',
       'La salaison et le séchage concentrent fortement sodium et protéines ; dessaler avant emploi.',

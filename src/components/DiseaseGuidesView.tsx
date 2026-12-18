@@ -1,0 +1,1053 @@
+import { useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowUpRight,
+  Ban,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Flag,
+  HelpCircle,
+  Moon,
+  Printer,
+  Search,
+  ShieldCheck,
+  Stethoscope,
+} from 'lucide-react';
+import { getGuideItemsForVariant } from '../data/diseaseGuides';
+import { pickText } from '../i18n/translations';
+import type {
+  DiseaseClinicalCategory,
+  DiseaseFoodGroup,
+  DiseaseGuide,
+  DiseaseGuideItem,
+  DiseaseGuideLevel,
+} from '../types/diseaseGuides';
+import type { ActiveTab, AlgerianDish, FoodItem, Language } from '../types/nutrition';
+import { matchesMultilingualSearch } from '../utils/formatters';
+import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
+
+interface DiseaseGuidesViewProps {
+  lang: Language;
+  guides: DiseaseGuide[];
+  foods: FoodItem[];
+  dishes: AlgerianDish[];
+  selectedGuideId?: string;
+  selectedVariantId?: string;
+  onSelectGuide: (guideId: string | undefined, variantId?: string) => void;
+  onInspectFood: (food: FoodItem) => void;
+  onInspectDish: (dish: AlgerianDish) => void;
+  onNavigate: (tab: ActiveTab) => void;
+  onReportError: (recordKey: string) => void;
+}
+
+const CATEGORY_LABELS: Record<DiseaseClinicalCategory | 'all', { en: string; fr: string; ar: string }> = {
+  all: { en: 'All Conditions', fr: 'Toutes', ar: 'جميع الحالات' },
+  metabolic_cardio: { en: 'Metabolic & Heart', fr: 'Métabolique & Cœur', ar: 'الأيض والقلب' },
+  renal: { en: 'Kidney & Dialysis', fr: 'Rein & Dialyse', ar: 'الكلى والتصفية' },
+  digestive: { en: 'Digestive', fr: 'Digestif', ar: 'الجهاز الهضمي' },
+  bone_blood: { en: 'Bone, Joint & Blood', fr: 'Os, Articulations & Sang', ar: 'العظام والمفاصل والدم' },
+  maternal: { en: 'Maternal', fr: 'Maternité', ar: 'صحة الأم' },
+};
+
+const FOOD_GROUP_LABELS: Record<DiseaseFoodGroup | 'all', { en: string; fr: string; ar: string }> = {
+  all: { en: 'All food groups', fr: 'Toutes catégories d’aliments', ar: 'كل المجموعات الغذائية' },
+  grains_breads: { en: 'Grains & Breads', fr: 'Céréales & Pains', ar: 'الحبوب والخبز' },
+  legumes: { en: 'Legumes', fr: 'Légumineuses', ar: 'البقوليات' },
+  vegetables: { en: 'Vegetables', fr: 'Légumes', ar: 'الخضروات' },
+  fruits: { en: 'Fruits', fr: 'Fruits', ar: 'الفواكه' },
+  proteins: { en: 'Proteins (Fish, Poultry, Meat, Eggs)', fr: 'Protéines (Poisson, Volaille, Viande, Œufs)', ar: 'البروتينات (سمك، دواجن، لحوم، بيض)' },
+  dairy: { en: 'Dairy & Fermented Milk', fr: 'Laitages & Fermentés', ar: 'الألبان ومشتقاتها' },
+  fats_oils: { en: 'Fats, Oils & Nuts', fr: 'Matières Grasses & Oléagineux', ar: 'الزيوت والمكسرات' },
+  beverages: { en: 'Beverages', fr: 'Boissons', ar: 'المشروبات' },
+  spices_condiments: { en: 'Spices, Olives & Condiments', fr: 'Épices, Olives & Condiments', ar: 'التوابل والزيتون والمنكهات' },
+  sweets_snacks: { en: 'Sweets & Pastries', fr: 'Pâtisseries & Douceurs', ar: 'الحلويات والمقليات' },
+};
+
+export function DiseaseGuidesView({
+  lang,
+  guides,
+  foods,
+  dishes,
+  selectedGuideId,
+  selectedVariantId,
+  onSelectGuide,
+  onInspectFood,
+  onInspectDish,
+  onNavigate,
+  onReportError,
+}: DiseaseGuidesViewProps) {
+  const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+
+  // Directory filters
+  const [directorySearch, setDirectorySearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<DiseaseClinicalCategory | 'all'>('all');
+
+  // Detail filters & methodology panel
+  const [itemSearch, setItemSearch] = useState('');
+  const [foodGroupFilter, setFoodGroupFilter] = useState<DiseaseFoodGroup | 'all'>('all');
+  const [expandedWhyIds, setExpandedWhyIds] = useState<Record<string, boolean>>({});
+  const [expandAllWhy, setExpandAllWhy] = useState(false);
+  const [showMethodology, setShowMethodology] = useState(false);
+
+  const foodById = useMemo(() => {
+    const map = new Map<string, FoodItem>();
+    for (const f of foods) map.set(f.id, f);
+    return map;
+  }, [foods]);
+
+  const dishById = useMemo(() => {
+    const map = new Map<string, AlgerianDish>();
+    for (const d of dishes) map.set(d.id, d);
+    return map;
+  }, [dishes]);
+
+  const selectedGuide = useMemo(
+    () => (selectedGuideId ? guides.find((g) => g.id === selectedGuideId) : undefined),
+    [guides, selectedGuideId]
+  );
+
+  const filteredDirectoryGuides = useMemo(() => {
+    return guides.filter((guide) => {
+      if (selectedCategory !== 'all' && guide.category !== selectedCategory) return false;
+      if (!directorySearch.trim()) return true;
+      const itemLabels = guide.variants
+        ? guide.variants.flatMap((v) =>
+            [...v.allowed, ...v.moderate, ...v.avoid].flatMap((i) => [
+              i.label.en,
+              i.label.fr,
+              i.label.ar,
+            ])
+          )
+        : [...(guide.allowed ?? []), ...(guide.moderate ?? []), ...(guide.avoid ?? [])].flatMap(
+            (i) => [i.label.en, i.label.fr, i.label.ar]
+          );
+      return matchesMultilingualSearch(directorySearch, [
+        guide.name.en,
+        guide.name.fr,
+        guide.name.ar,
+        guide.shortName.en,
+        guide.shortName.fr,
+        guide.shortName.ar,
+        guide.summary.en,
+        guide.summary.fr,
+        guide.summary.ar,
+        ...(guide.aliases ?? []),
+        ...itemLabels,
+      ]);
+    });
+  }, [guides, selectedCategory, directorySearch]);
+
+  const openGuideDetail = (guideId: string) => {
+    setItemSearch('');
+    setFoodGroupFilter('all');
+    setExpandedWhyIds({});
+    setExpandAllWhy(false);
+    onSelectGuide(guideId);
+  };
+
+  const toggleWhy = (itemId: string) => {
+    setExpandedWhyIds((prev) => ({
+      ...prev,
+      [itemId]: !prev[itemId],
+    }));
+  };
+
+  const methodologyPanel = showMethodology ? (
+    <section
+      aria-label={tr('How these guides are made', 'Comment ces guides sont élaborés', 'كيف تُعد هذه الأدلة')}
+      data-testid="conditions-methodology-panel"
+      className="mz-card p-5 sm:p-6 space-y-3 border-[var(--mz-primary-border)]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm font-bold text-[var(--mz-ink-strong)]">
+          <BookOpen className="h-4 w-4 text-[var(--mz-primary)]" aria-hidden="true" />
+          <h2>
+            {tr(
+              'How These Condition Guides Are Made',
+              'Méthodologie des Guides par Pathologie',
+              'منهجية إعداد الأدلة الغذائية للأمراض'
+            )}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowMethodology(false)}
+          className="cursor-pointer text-xs font-semibold text-[var(--mz-primary)] hover:underline whitespace-nowrap shrink-0"
+        >
+          {tr('Close', 'Fermer', 'إغلاق')}
+        </button>
+      </div>
+      <div className="grid grid-cols-1 gap-4 text-xs leading-relaxed text-[var(--mz-muted)] md:grid-cols-3">
+        <div className="space-y-1">
+          <p className="font-semibold text-[var(--mz-ink-strong)]">
+            {tr('1. Named Public Guidelines', '1. Recommandations Officielles Nommées', '1. إرشادات سريرية مسماة')}
+          </p>
+          <p>
+            {tr(
+              'Food lists synthesize published medical nutrition guidance from WHO, ADA, IDF-DAR, KDIGO, KDOQI, ESC/EAS, ESPEN, ECCO, AGA, ESPGHAN, ACR, EASL, IOF, and FIGO adapted to everyday Algerian cuisine.',
+              'Les listes synthétisent les recommandations publiées (OMS, ADA, IDF-DAR, KDIGO, ESC/EAS, ESPEN, ECCO, ESPGHAN, EASL, IOF, FIGO) adaptées au contexte culinaire algérien.',
+              'تستخلص القوائم توصيات هيئات علمية معتمدة (منظمة الصحة العالمية، ADA، IDF-DAR، KDIGO، ESPEN، EASL، FIGO...) مع تكييفها للمطبخ الجزائري.'
+            )}
+          </p>
+        </div>
+        <div className="space-y-1">
+          <p className="font-semibold text-[var(--mz-ink-strong)]">
+            {tr('2. Honest Draft Status & Safety', '2. Statut Brouillon & Prudence Clinique', '2. حالة المسودة والضوابط')}
+          </p>
+          <p>
+            {tr(
+              'Every guide explicitly states "Draft — pending clinical review" until signed off by a credentialed human clinician from our allow-list. No nutrient figures, prevalence stats, or dosages are ever fabricated.',
+              'Chaque guide affiche explicitement « Brouillon — en attente de validation clinique » tant qu’il n’est pas signé par un clinicien agréé. Aucune donnée n’est inventée.',
+              'يحمل كل دليل حالة «مسودة قيد المراجعة السريرية» بصدق حتى يراجعه طبيب أو أخصائي مسجل في قائمة المراجعين، دون أي أرقام أو نسب مختلقة.'
+            )}
+          </p>
+        </div>
+        <div className="space-y-1">
+          <p className="font-semibold text-[var(--mz-ink-strong)]">
+            {tr('3. Three-Level Governance', '3. Gouvernance à Trois Niveaux', '3. حوكمة المستويات الثلاثة')}
+          </p>
+          <p>
+            {tr(
+              'Moving a food to a less restrictive list (Avoid → Moderate or Moderate → Allowed) is blocked on the server unless performed by an allow-listed reviewer with a written clinical justification.',
+              'Le passage d’un aliment vers un niveau moins restrictif (À éviter → Modéré → Autorisé) est bloqué sur le serveur sans réviseur agréé et justification écrite.',
+              'يمنع النظام نقل أي غذاء إلى فئة أقل تقييداً (من يُتجنب إلى باعتدال أو مسموح) دون مراجع معتمد وتبرير علمي موثق.'
+            )}
+          </p>
+        </div>
+      </div>
+    </section>
+  ) : null;
+
+  // ============================================================================
+  // DETAIL VIEW (/conditions/:id)
+  // ============================================================================
+  if (selectedGuide) {
+    const { activeVariantId, allowed, moderate, avoid } = getGuideItemsForVariant(
+      selectedGuide,
+      selectedVariantId
+    );
+    const activeVariant = selectedGuide.variants?.find((v) => v.id === activeVariantId);
+
+    const filterItems = (items: DiseaseGuideItem[]) =>
+      items.filter((item) => {
+        if (foodGroupFilter !== 'all' && item.foodGroup !== foodGroupFilter) return false;
+        if (!itemSearch.trim()) return true;
+        return matchesMultilingualSearch(itemSearch, [
+          item.label.en,
+          item.label.fr,
+          item.label.ar,
+          item.reason.en,
+          item.reason.fr,
+          item.reason.ar,
+          item.portionNote?.en,
+          item.portionNote?.fr,
+          item.portionNote?.ar,
+        ]);
+      });
+
+    const filteredAllowed = filterItems(allowed);
+    const filteredModerate = filterItems(moderate);
+    const filteredAvoid = filterItems(avoid);
+    const totalFiltered = filteredAllowed.length + filteredModerate.length + filteredAvoid.length;
+
+    const sectionSpecs: Array<{
+      level: DiseaseGuideLevel;
+      title: string;
+      subtitle: string;
+      items: DiseaseGuideItem[];
+      allCount: number;
+      boxClass: string;
+      headerClass: string;
+      Icon: typeof CheckCircle2;
+    }> = [
+      {
+        level: 'allowed',
+        title: tr('Allowed', 'Aliments Autorisés', 'مسموح به'),
+        subtitle: tr(
+          'Foundational foods well aligned with standard guidelines for this condition.',
+          'Aliments de base adaptés aux recommandations nutritionnelles de cette pathologie.',
+          'أغذية أساسية تتناسب عادة مع الإرشادات الغذائية لهذه الحالة.'
+        ),
+        items: filteredAllowed,
+        allCount: allowed.length,
+        boxClass: 'border-[var(--mz-good-border)]',
+        headerClass: 'bg-[var(--mz-good-bg)] text-[var(--mz-good-text)] border-b border-[var(--mz-good-border)]',
+        Icon: CheckCircle2,
+      },
+      {
+        level: 'moderate',
+        title: tr('Acceptable in moderation', 'Acceptables avec Modération', 'مقبول باعتدال'),
+        subtitle: tr(
+          'Depends on portion size, preparation frequency, and individual laboratory targets.',
+          'Dépend de la portion, de la fréquence et des bilans biologiques individuels.',
+          'يعتمد على حجم الحصة وتكرار التناول والنتائج المخبرية لكل مريض.'
+        ),
+        items: filteredModerate,
+        allCount: moderate.length,
+        boxClass: 'border-[var(--mz-mod-border)]',
+        headerClass: 'bg-[var(--mz-mod-bg)] text-[var(--mz-mod-text)] border-b border-[var(--mz-mod-border)]',
+        Icon: AlertTriangle,
+      },
+      {
+        level: 'avoid',
+        title: tr('Avoid', 'À Éviter', 'يُتجنب'),
+        subtitle: tr(
+          'Routine avoidance or strict restriction is advised in clinical dietary guidance.',
+          'Aliments généralement déconseillés ou à limiter strictement selon les recommandations.',
+          'أغذية يُنصح بتجنبها أو تقييدها بشدة وفق الإرشادات السريرية.'
+        ),
+        items: filteredAvoid,
+        allCount: avoid.length,
+        boxClass: 'border-[var(--mz-high-border)]',
+        headerClass: 'bg-[var(--mz-high-bg)] text-[var(--mz-high-text)] border-b border-[var(--mz-high-border)]',
+        Icon: Ban,
+      },
+    ];
+
+    const isClinicallyReviewed =
+      selectedGuide.evidenceStatus === 'clinically_reviewed' && Boolean(selectedGuide.review);
+
+    return (
+      <div data-testid="condition-detail-view" className="mz-animate-in space-y-6">
+        {/* Top Action Bar */}
+        <div className="no-print flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            data-testid="back-to-conditions"
+            onClick={() => onSelectGuide(undefined)}
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] whitespace-nowrap"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+            <span>{tr('All Condition Guides', 'Tous les Guides', 'كل أدلة الأمراض')}</span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowMethodology((v) => !v)}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)] whitespace-nowrap"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+              <span>{tr('How these guides are made', 'Méthodologie', 'كيف تُعد هذه الأدلة')}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="condition-report-error"
+              onClick={() => onReportError(`condition:${selectedGuide.id}`)}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)] whitespace-nowrap"
+            >
+              <Flag className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+              <span>{tr('Report an error', 'Signaler une erreur', 'إبلاغ عن خطأ')}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="condition-print-button"
+              onClick={() => window.print()}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--mz-btn-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] whitespace-nowrap"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tr('Print / Save PDF', 'Imprimer / PDF', 'طباعة / حفظ PDF')}</span>
+            </button>
+          </div>
+        </div>
+
+        {methodologyPanel}
+
+        {/* Draft / Review Status Banner */}
+        <div
+          role="status"
+          data-testid="condition-review-banner"
+          className={`flex items-start gap-3 rounded-xl border p-4 text-xs leading-relaxed ${
+            isClinicallyReviewed
+              ? 'border-[var(--mz-good-border)] bg-[var(--mz-good-bg)] text-[var(--mz-good-text)]'
+              : 'border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] text-[var(--mz-mod-text)]'
+          }`}
+        >
+          {isClinicallyReviewed ? (
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
+          <div className="space-y-0.5">
+            {isClinicallyReviewed && selectedGuide.review ? (
+              <>
+                <p className="font-bold">
+                  {tr('Clinically reviewed', 'Validé cliniquement', 'مراجع سريرياً')} —{' '}
+                  {selectedGuide.review.reviewerName} ({selectedGuide.review.reviewedAt})
+                </p>
+                {selectedGuide.review.notes && <p>{selectedGuide.review.notes}</p>}
+              </>
+            ) : (
+              <>
+                <p className="font-bold">
+                  {tr(
+                    'Draft — pending clinical review',
+                    'Brouillon — en attente de validation clinique',
+                    'مسودة — قيد المراجعة السريرية'
+                  )}
+                </p>
+                <p>
+                  {tr(
+                    'Compiled conservatively from named public clinical guidelines. This educational guide has not yet been individually signed off by an allow-listed Algerian specialist and must not replace personalized medical advice.',
+                    'Synthèse prudente issue de recommandations publiques nommées. Ce guide éducatif n’a pas encore été signé par un clinicien agréé et ne remplace pas un avis médical personnalisé.',
+                    'محتوى تمهيدي مستمد من إرشادات علمية عامة مسماة، لم يوقع عليه بعد مختص من سجل المراجعين، ولا يغني عن استشارة الطبيب أو أخصائي التغذية.'
+                  )}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Hero Header & Counts */}
+        <section className="mz-card p-6 sm:p-8 space-y-5">
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[var(--mz-subtle)]">
+              {CATEGORY_LABELS[selectedGuide.category][lang]}
+            </p>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--mz-ink-strong)] sm:text-3xl">
+              {pickText(selectedGuide.name, lang)}
+            </h1>
+            <p className="max-w-3xl text-sm leading-relaxed text-[var(--mz-muted)]">
+              {pickText(selectedGuide.summary, lang)}
+            </p>
+          </div>
+
+          {/* Compact Counts Strip */}
+          <div
+            data-testid="condition-counts-strip"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--mz-border)] pt-4 text-xs font-semibold tabular-nums"
+          >
+            <span className="inline-flex items-center gap-1.5 text-[var(--mz-good-text)]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {allowed.length} {tr('Allowed', 'Autorisés', 'مسموح')}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-[var(--mz-subtle)]">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[var(--mz-mod-text)]">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {moderate.length} {tr('Moderate', 'Modérés', 'باعتدال')}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-[var(--mz-subtle)]">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[var(--mz-high-text)]">
+              <Ban className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {avoid.length} {tr('Avoid', 'À éviter', 'يُتجنب')}
+              </span>
+            </span>
+          </div>
+
+          {/* Variant Tabs (CKD stages, Crohn's remission vs flare) */}
+          {selectedGuide.variants && selectedGuide.variants.length > 0 && (
+            <div className="space-y-3 border-t border-[var(--mz-border)] pt-4">
+              <div
+                role="tablist"
+                aria-label={tr('Clinical stage or phase', 'Stade ou phase clinique', 'المرحلة السريرية')}
+                className="inline-flex flex-wrap gap-1.5 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-1"
+              >
+                {selectedGuide.variants.map((variant) => {
+                  const isActive = variant.id === activeVariantId;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      data-testid={`variant-tab-${variant.id}`}
+                      onClick={() => onSelectGuide(selectedGuide.id, variant.id)}
+                      className={`min-h-[38px] cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        isActive
+                          ? 'bg-[var(--mz-btn-primary)] text-white shadow-xs'
+                          : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
+                      }`}
+                    >
+                      {pickText(variant.label, lang)}
+                    </button>
+                  );
+                })}
+              </div>
+              {activeVariant && (
+                <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
+                  {pickText(activeVariant.summary, lang)}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Filter & Search Bar inside Guide */}
+        <section className="no-print mz-card p-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mz-subtle)]"
+                aria-hidden="true"
+              />
+              <label htmlFor="condition-item-search" className="sr-only">
+                {tr('Search foods in this guide', 'Rechercher un aliment dans ce guide', 'ابحث داخل الدليل')}
+              </label>
+              <input
+                id="condition-item-search"
+                type="search"
+                value={itemSearch}
+                onChange={(e) => setItemSearch(e.target.value)}
+                placeholder={tr(
+                  'Search foods or explanations inside this guide...',
+                  'Filtrer les aliments ou explications dans ce guide...',
+                  'ابحث عن الأغذية أو التفسيرات داخل هذا الدليل...'
+                )}
+                className="w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] py-2 pe-3 ps-9 text-xs text-[var(--mz-ink-strong)] placeholder:text-[var(--mz-subtle)]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="condition-food-group-filter" className="sr-only">
+                {tr('Filter by food group', 'Filtrer par groupe alimentaire', 'تصفية حسب المجموعة الغذائية')}
+              </label>
+              <select
+                id="condition-food-group-filter"
+                value={foodGroupFilter}
+                onChange={(e) => setFoodGroupFilter(e.target.value as DiseaseFoodGroup | 'all')}
+                className="min-h-[38px] rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--mz-ink-strong)]"
+              >
+                {(Object.keys(FOOD_GROUP_LABELS) as Array<DiseaseFoodGroup | 'all'>).map((grp) => (
+                  <option key={grp} value={grp}>
+                    {FOOD_GROUP_LABELS[grp][lang]}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setExpandAllWhy((v) => !v)}
+                className="min-h-[38px] cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-primary)] hover:border-[var(--mz-primary)] whitespace-nowrap"
+              >
+                {expandAllWhy
+                  ? tr('Collapse all "Why?"', 'Réduire les explications', 'إخفاء كل التفسيرات')
+                  : tr('Expand all "Why?"', 'Tout déplier', 'عرض كل التفسيرات')}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {totalFiltered === 0 && (
+          <div className="mz-card p-8 text-center space-y-2">
+            <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">
+              {tr('No matching items in this view', 'Aucun aliment correspondant', 'لا توجد نتائج مطابقة في هذا الفرز')}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setItemSearch('');
+                setFoodGroupFilter('all');
+              }}
+              className="cursor-pointer text-xs font-semibold text-[var(--mz-primary)] hover:underline"
+            >
+              {tr('Reset guide filters', 'Réinitialiser les filtres', 'إعادة ضبط الفلاتر')}
+            </button>
+          </div>
+        )}
+
+        {/* Three Categorized Food Lists */}
+        <div className="space-y-6">
+          {sectionSpecs.map(({ level, title, subtitle, items, allCount, boxClass, headerClass, Icon }) => (
+            <section
+              key={level}
+              data-testid={`condition-section-${level}`}
+              className={`overflow-hidden rounded-2xl border bg-[var(--mz-surface)] shadow-xs ${boxClass}`}
+            >
+              <div className={`px-5 py-4 ${headerClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <h2 className="font-display text-lg font-bold">{title}</h2>
+                  </div>
+                  <span className="font-mono text-xs font-bold tabular-nums">
+                    {items.length}
+                    {items.length !== allCount ? ` / ${allCount}` : ''}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs opacity-90">{subtitle}</p>
+              </div>
+
+              {items.length === 0 ? (
+                <p className="px-5 py-4 text-xs text-[var(--mz-muted)]">
+                  {tr(
+                    'No entries match the current search or food-group filter.',
+                    'Aucun élément ne correspond au filtre actif.',
+                    'لا توجد عناصر مطابقة للبحث أو الفلتر الحالي.'
+                  )}
+                </p>
+              ) : (
+                <ul className="divide-y divide-[var(--mz-border)]">
+                  {items.map((item) => {
+                    const isOpen = expandAllWhy || Boolean(expandedWhyIds[item.id]);
+                    const linkedFood = item.foodId ? foodById.get(item.foodId) : undefined;
+                    const linkedDish = !linkedFood && item.dishId ? dishById.get(item.dishId) : undefined;
+
+                    return (
+                      <li key={item.id} className="px-5 py-4 space-y-2.5">
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">
+                              {pickText(item.label, lang)}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--mz-subtle)]">
+                              <span>{FOOD_GROUP_LABELS[item.foodGroup][lang]}</span>
+                              {item.confidence === 'individualize' && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span
+                                    data-testid={`item-confidence-${item.id}`}
+                                    className="inline-flex items-center gap-1 font-medium text-[var(--mz-mod-text)]"
+                                  >
+                                    <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    <span>
+                                      {tr(
+                                        'Depends on your allowance / tolerance',
+                                        'Selon votre tolérance / bilan',
+                                        'تبعاً لحدودك / تحملك المسموح'
+                                      )}
+                                    </span>
+                                  </span>
+                                </>
+                              )}
+                              {linkedFood && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <a
+                                    href={`/foods/${encodeURIComponent(linkedFood.id)}`}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      onInspectFood(linkedFood);
+                                    }}
+                                    className="inline-flex items-center gap-1 font-semibold text-[var(--mz-primary)] hover:underline"
+                                  >
+                                    <span>{tr('View food nutrients', 'Fiche nutriment', 'بيانات الغذاء')}</span>
+                                    <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  </a>
+                                </>
+                              )}
+                              {linkedDish && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <a
+                                    href={`/dishes/${encodeURIComponent(linkedDish.id)}`}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      onInspectDish(linkedDish);
+                                    }}
+                                    className="inline-flex items-center gap-1 font-semibold text-[var(--mz-primary)] hover:underline"
+                                  >
+                                    <span>{tr('View dish profile', 'Fiche du plat', 'ملف الطبق')}</span>
+                                    <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  </a>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            data-testid={`why-toggle-${item.id}`}
+                            aria-expanded={isOpen}
+                            onClick={() => toggleWhy(item.id)}
+                            className="no-print inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] whitespace-nowrap"
+                          >
+                            <span>{tr('Why?', 'Pourquoi ?', 'لماذا؟')}</span>
+                            {isOpen ? (
+                              <ChevronUp className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5 text-[var(--mz-muted)]" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+
+                        <div
+                          className={`mz-print-expand rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3 text-xs leading-relaxed text-[var(--mz-ink)] ${
+                            isOpen ? 'block' : 'hidden'
+                          }`}
+                        >
+                          <p>{pickText(item.reason, lang)}</p>
+                          {item.portionNote && (
+                            <p className="mt-1.5 font-medium text-[var(--mz-primary)]">
+                              {tr('Practical portion note:', 'Repère de portion :', 'توجيه الحصة:')}{' '}
+                              <span className="font-normal text-[var(--mz-muted)]">
+                                {pickText(item.portionNote, lang)}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+
+        {/* General Tips & When to See a Doctor */}
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="mz-card p-6 space-y-3">
+            <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
+              {tr('General Practical Guidance', 'Conseils Pratiques Généraux', 'توجيهات عملية عامة')}
+            </h2>
+            <ul className="space-y-2.5 text-xs leading-relaxed text-[var(--mz-muted)]">
+              {selectedGuide.generalTips.map((tip, idx) => (
+                <li key={idx} className="flex items-start gap-2.5">
+                  <span className="font-mono font-bold tabular-nums text-[var(--mz-primary)]">
+                    0{idx + 1}.
+                  </span>
+                  <span>{pickText(tip, lang)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div
+            data-testid="when-to-see-doctor-card"
+            className="rounded-2xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-6 space-y-3 text-[var(--mz-high-text)]"
+          >
+            <div className="flex items-center gap-2">
+              <Stethoscope className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold">
+                {tr('When to See a Doctor', 'Quand Consulter un Médecin', 'متى تجب مراجعة الطبيب فوراً')}
+              </h2>
+            </div>
+            <p className="text-xs leading-relaxed">
+              {pickText(selectedGuide.whenToSeeADoctor, lang)}
+            </p>
+          </div>
+        </section>
+
+        {/* Moved Ramadan Fasting Guidance */}
+        {selectedGuide.ramadanNote && (
+          <section
+            data-testid="condition-ramadan-note"
+            className="mz-card border-[var(--mz-accent-border)] bg-[var(--mz-accent-soft)] p-6 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[var(--mz-accent-text)]">
+                <Moon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
+                  {tr('Fasting in Ramadan', 'Jeûne & Ramadan', 'الصيام في شهر رمضان')}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('ramadan')}
+                className="no-print cursor-pointer text-xs font-semibold text-[var(--mz-primary)] hover:underline whitespace-nowrap"
+              >
+                {tr('Open Ramadan Meal Planner →', 'Planificateur Ramadan →', 'مخطط وجبات رمضان ←')}
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--mz-ink)]">
+              {pickText(selectedGuide.ramadanNote, lang)}
+            </p>
+          </section>
+        )}
+
+        {/* Sources */}
+        <section data-testid="condition-sources-section" className="mz-card p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-[var(--mz-primary)]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
+              {tr('Named Clinical Guideline Sources', 'Sources & Recommandations Citées', 'المصادر والإرشادات السريرية المرجعية')}
+            </h2>
+          </div>
+          <ul className="space-y-2 text-xs text-[var(--mz-muted)]">
+            {selectedGuide.sources.map((src, idx) => (
+              <li
+                key={`${src.organization}-${idx}`}
+                data-testid={`condition-source-${idx}`}
+                className="flex flex-wrap items-baseline gap-1.5"
+              >
+                <span className="font-semibold text-[var(--mz-ink-strong)]">{src.organization}</span>
+                <span aria-hidden="true">—</span>
+                <span>{src.title ? `${src.title} (${src.topic})` : src.topic}</span>
+                {src.url && (
+                  <a
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 font-semibold text-[var(--mz-primary)] hover:underline"
+                  >
+                    <span>{tr('Reference', 'Lien', 'المرجع')}</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
+                <span
+                  data-testid={`source-verification-status-${idx}`}
+                  className={
+                    src.verified
+                      ? 'font-medium text-[var(--mz-low-text)]'
+                      : 'text-[var(--mz-mod-text)]'
+                  }
+                >
+                  {src.verified
+                    ? tr(
+                        `· Verified source${src.verifiedAt ? ` (${src.verifiedAt})` : ''}`,
+                        `· Source vérifiée${src.verifiedAt ? ` (${src.verifiedAt})` : ''}`,
+                        `· مصدر موثق${src.verifiedAt ? ` (${src.verifiedAt})` : ''}`
+                      )
+                    : tr(
+                        '· Source not yet verified',
+                        '· Source non encore vérifiée',
+                        '· مصدر غير مُتحقق منه بعد'
+                      )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <MedicalDisclaimerBanner lang={lang} />
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // DIRECTORY VIEW (/conditions)
+  // ============================================================================
+  return (
+    <div data-testid="conditions-directory-view" className="mz-animate-in space-y-8">
+      {/* Header */}
+      <header className="mz-card p-6 sm:p-8 space-y-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-3xl space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
+              {tr(
+                'Clinical Nutrition Guidance · Algeria Context',
+                'Guides Nutritionnels Cliniques · Contexte Algérien',
+                'التوجيه الغذائي العلاجي · السياق الجزائري'
+              )}
+            </p>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--mz-ink-strong)] sm:text-4xl">
+              {tr(
+                'Dietary Guides by Health Condition',
+                'Guides Alimentaires par Pathologie',
+                'الأدلة الغذائية لأكثر الأمراض شيوعاً'
+              )}
+            </h1>
+            <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'Explore Algerian foods, staples, and traditional dishes organized into three practical tiers — Allowed, Acceptable in moderation, and Avoid — across 15 prevalent conditions, complete with explanations and named clinical guideline sources.',
+                'Consultez les aliments et plats algériens classés en trois niveaux — Autorisés, Acceptables avec modération et À éviter — pour 15 pathologies fréquentes avec explications et sources médicales.',
+                'استعرض الأغذية والأطباق الجزائرية المصنفة في ثلاث قوائم واضحة — مسموح به، مقبول باعتدال، ويُتجنب — عبر 15 حالة صحية شائعة مع التفسير العلمي والمصادر المرجعية.'
+              )}
+            </p>
+          </div>
+
+          <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowMethodology((v) => !v)}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] whitespace-nowrap"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+              <span>{tr('How these guides are made', 'Comment ces guides sont faits', 'كيف تُعد هذه الأدلة')}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Search + Category Tabs */}
+        <div className="no-print space-y-4 border-t border-[var(--mz-border)] pt-5">
+          <div className="relative max-w-xl">
+            <Search
+              className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mz-subtle)]"
+              aria-hidden="true"
+            />
+            <label htmlFor="condition-directory-search" className="sr-only">
+              {tr('Search health condition or food', 'Rechercher une pathologie ou un aliment', 'ابحث عن حالة صحية أو غذاء')}
+            </label>
+            <input
+              id="condition-directory-search"
+              type="search"
+              value={directorySearch}
+              onChange={(e) => setDirectorySearch(e.target.value)}
+              placeholder={tr(
+                'Search condition, symptom, or food (e.g., diabetes, dialysis, celiac, dates, frik)...',
+                'Rechercher pathologie ou aliment (diabète, dialyse, cœliaque, dattes...)...',
+                'ابحث عن مرض أو غذاء (السكري، غسيل الكلى، السيلياك، التمر، الفريك)...'
+              )}
+              className="w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] py-2.5 pe-4 ps-10 text-sm text-[var(--mz-ink-strong)] placeholder:text-[var(--mz-subtle)]"
+            />
+          </div>
+
+          <div
+            role="group"
+            aria-label={tr('Filter by clinical category', 'Filtrer par catégorie clinique', 'تصفية حسب التصنيف الطبي')}
+            className="flex flex-wrap gap-2"
+          >
+            {(Object.keys(CATEGORY_LABELS) as Array<DiseaseClinicalCategory | 'all'>).map((cat) => {
+              const active = selectedCategory === cat;
+              const count =
+                cat === 'all'
+                  ? guides.length
+                  : guides.filter((g) => g.category === cat).length;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`min-h-[38px] cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    active
+                      ? 'border-[var(--mz-btn-primary)] bg-[var(--mz-btn-primary)] text-white'
+                      : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-muted)] hover:border-[var(--mz-primary)] hover:text-[var(--mz-ink-strong)]'
+                  }`}
+                >
+                  {CATEGORY_LABELS[cat][lang]} <span className="tabular-nums opacity-80">({count})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {methodologyPanel}
+
+      {/* Draft Platform Notice */}
+      <div
+        role="note"
+        className="flex items-start gap-3 rounded-xl border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] p-4 text-xs leading-relaxed text-[var(--mz-mod-text)]"
+      >
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <p>
+          {tr(
+            'Educational Draft Status: Guides marked "Draft — pending clinical review" summarize established public nutrition frameworks and await individual sign-off by an allow-listed Algerian physician or dietitian. Always discuss personal restrictions with your clinician.',
+            'Statut Brouillon Éducatif : les guides marqués « Brouillon — en attente de validation clinique » résument des recommandations publiques en attendant une validation nominative. Consultez toujours votre médecin pour votre situation personnelle.',
+            'حالة المسودة التعليمية: الأدلة الموسومة بـ «مسودة — قيد المراجعة السريرية» تلخص إرشادات غذائية علمية عامة بانتظار التوقيع الفردي من مختص معتمد، ولا تُعد بديلاً عن الخطة العلاجية الشخصية مع طبيبك.'
+          )}
+        </p>
+      </div>
+
+      {/* Cards Grid */}
+      {filteredDirectoryGuides.length === 0 ? (
+        <div className="mz-card p-10 text-center space-y-3">
+          <p className="text-base font-semibold text-[var(--mz-ink-strong)]">
+            {tr('No condition guides matched your filter', 'Aucun guide correspondant', 'لم يتم العثور على أدلة مطابقة')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setDirectorySearch('');
+              setSelectedCategory('all');
+            }}
+            className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white"
+          >
+            {tr('Show all guides', 'Afficher tous les guides', 'عرض كل الأدلة')}
+          </button>
+        </div>
+      ) : (
+        <section className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {filteredDirectoryGuides.map((guide) => {
+            const { allowed, moderate, avoid } = getGuideItemsForVariant(guide);
+            const reviewed = guide.evidenceStatus === 'clinically_reviewed' && Boolean(guide.review);
+            return (
+              <article
+                key={guide.id}
+                data-testid={`condition-card-${guide.id}`}
+                className="mz-card-interactive flex flex-col justify-between p-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
+                    <span>{CATEGORY_LABELS[guide.category][lang]}</span>
+                    {guide.variants && guide.variants.length > 0 && (
+                      <span className="tabular-nums font-medium text-[var(--mz-primary)]">
+                        {guide.variants.length} {tr('stages', 'stades', 'مراحل')}
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 className="font-display text-lg font-bold leading-snug text-[var(--mz-ink-strong)]">
+                    <a
+                      href={`/conditions/${encodeURIComponent(guide.id)}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openGuideDetail(guide.id);
+                      }}
+                      className="hover:text-[var(--mz-primary)] focus:outline-none"
+                    >
+                      {pickText(guide.name, lang)}
+                    </a>
+                  </h2>
+
+                  <p className="line-clamp-3 text-xs leading-relaxed text-[var(--mz-muted)]">
+                    {pickText(guide.summary, lang)}
+                  </p>
+                </div>
+
+                <div className="mt-5 space-y-3 border-t border-[var(--mz-border)] pt-4">
+                  {/* Unboxed counts with typographic separators */}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold tabular-nums">
+                    <span className="text-[var(--mz-good-text)]">
+                      {allowed.length} {tr('Allowed', 'Autorisés', 'مسموح')}
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--mz-subtle)]">
+                      ·
+                    </span>
+                    <span className="text-[var(--mz-mod-text)]">
+                      {moderate.length} {tr('Moderate', 'Modérés', 'باعتدال')}
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--mz-subtle)]">
+                      ·
+                    </span>
+                    <span className="text-[var(--mz-high-text)]">
+                      {avoid.length} {tr('Avoid', 'À éviter', 'يُتجنب')}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span
+                      className={
+                        reviewed
+                          ? 'inline-flex items-center gap-1 font-medium text-[var(--mz-good-text)]'
+                          : 'inline-flex items-center gap-1 font-medium text-[var(--mz-mod-text)]'
+                      }
+                    >
+                      {reviewed ? (
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>
+                        {reviewed
+                          ? tr('Clinically reviewed', 'Validé', 'مراجع')
+                          : tr('Draft — pending review', 'Brouillon — en attente', 'مسودة قيد المراجعة')}
+                      </span>
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => openGuideDetail(guide.id)}
+                      className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[var(--mz-primary)] hover:underline whitespace-nowrap shrink-0"
+                    >
+                      <span>{tr('Open guide', 'Consulter', 'فتح الدليل')}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      <MedicalDisclaimerBanner lang={lang} />
+    </div>
+  );
+}

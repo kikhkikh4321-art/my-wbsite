@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Lock } from 'lucide-react';
+import { AlertTriangle, Flag, Lock } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import type {
   EncyclopediaStats,
@@ -8,6 +8,7 @@ import type {
   FoodState,
   Language,
   NutrientKey,
+  NutrientRangeMap,
 } from '../types/nutrition';
 import {
   ClinicalMineralKey,
@@ -15,7 +16,6 @@ import {
   getClinicalMineralLabel,
   getClinicalMineralTextClass,
   getClinicalMineralTierForServing,
-  getProfileClinicalWarnings,
   matchesMultilingualSearch,
 } from '../utils/formatters';
 import {
@@ -38,6 +38,7 @@ interface FoodDatabaseViewProps {
   onOpenFoodInPortion: (foodId: string) => void;
   onOpenAdmin: () => void;
   isAdmin: boolean;
+  onReportError?: (recordKey: string) => void;
 }
 
 const CATEGORIES: { id: FoodCategory | 'all'; en: string; fr: string; ar: string }[] = [
@@ -85,6 +86,7 @@ export function FoodDatabaseView({
   onOpenFoodInPortion,
   onOpenAdmin,
   isAdmin,
+  onReportError,
 }: FoodDatabaseViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -129,11 +131,11 @@ export function FoodDatabaseView({
           if (!matched) return false;
         }
         if (clinicalFilter === 'low_sodium') {
-          const tier = getClinicalMineralTierForServing('sodiumMg', item.per100g.sodiumMg, item.defaultServingG);
+          const tier = getClinicalMineralTierForServing('sodiumMg', item.per100g.sodiumMg, item.defaultServingG, item.nutrientRanges);
           if (tier !== 'low') return false;
         } else if (clinicalFilter === 'low_renal') {
-          const kTier = getClinicalMineralTierForServing('potassiumMg', item.per100g.potassiumMg, item.defaultServingG);
-          const pTier = getClinicalMineralTierForServing('phosphorusMg', item.per100g.phosphorusMg, item.defaultServingG);
+          const kTier = getClinicalMineralTierForServing('potassiumMg', item.per100g.potassiumMg, item.defaultServingG, item.nutrientRanges);
+          const pTier = getClinicalMineralTierForServing('phosphorusMg', item.per100g.phosphorusMg, item.defaultServingG, item.nutrientRanges);
           if (kTier !== 'low' || pTier !== 'low') return false;
         } else if (clinicalFilter === 'high_fiber') {
           if (item.per100g.fiberG === null || item.per100g.fiberG < 5) return false;
@@ -173,7 +175,8 @@ export function FoodDatabaseView({
     decimals: number,
     unit: string,
     servingSizeG: number,
-    mineral?: ClinicalMineralKey
+    mineral?: ClinicalMineralKey,
+    nutrientRanges?: NutrientRangeMap
   ) => {
     if (value === null) {
       return (
@@ -182,7 +185,7 @@ export function FoodDatabaseView({
         </span>
       );
     }
-    const tier = mineral ? getClinicalMineralTierForServing(mineral, value, servingSizeG) : null;
+    const tier = mineral ? getClinicalMineralTierForServing(mineral, value, servingSizeG, nutrientRanges) : null;
     const toneClass = tier ? `font-semibold ${getClinicalMineralTextClass(tier)}` : 'text-[var(--mz-ink)]';
     const title = tier
       ? tr(
@@ -294,14 +297,65 @@ export function FoodDatabaseView({
                 </p>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => chooseDetail(null)}
-              className="cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
-            >
-              {tr('Close', 'Fermer', 'إغلاق')}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {onReportError && (
+                <button
+                  type="button"
+                  data-testid="food-detail-report-error"
+                  onClick={() => onReportError(`food:${selectedDetail.id}`)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
+                >
+                  <Flag className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                  <span>{tr('Report Error', 'Signaler', 'إبلاغ')}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => chooseDetail(null)}
+                className="cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
+              >
+                {tr('Close', 'Fermer', 'إغلاق')}
+              </button>
+            </div>
           </div>
+          {selectedDetail.dataOrigin === 'research_needed' && (
+            <div
+              role="status"
+              className="rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs font-medium text-[var(--mz-high-text)]"
+            >
+              {t.researchInProgress} — {t.researchExcludedWarning}
+            </div>
+          )}
+          {selectedDetail.specification && selectedDetail.specificationConfirmed === false && (
+            <div
+              role="alert"
+              data-testid="food-specification-warning"
+              className="flex items-start gap-2 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs text-[var(--mz-high-text)]"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="font-semibold">
+                  {tr(
+                    'Source Reference Mismatch / Unconfirmed Specification',
+                    'Divergence de Référence Source / Spécification Non Confirmée',
+                    'تعارض في المرجع / مواصفات غير مؤكدة'
+                  )}
+                </p>
+                <p className="mt-0.5">{pickText(selectedDetail.specification, lang)}</p>
+              </div>
+            </div>
+          )}
+          {selectedDetail.specification && selectedDetail.specificationConfirmed !== false && (
+            <div
+              data-testid="food-specification-box"
+              className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--mz-ink)]"
+            >
+              <span className="font-semibold text-[var(--mz-ink-strong)]">
+                {tr('Food Specification:', 'Spécification de l’aliment :', 'مواصفة الغذاء:')}{' '}
+              </span>
+              <span>{pickText(selectedDetail.specification, lang)}</span>
+            </div>
+          )}
           <p className="text-sm leading-relaxed text-[var(--mz-ink)]">
             {pickText(selectedDetail.moistureYieldNote, lang)}
           </p>
@@ -334,36 +388,10 @@ export function FoodDatabaseView({
             </span>
           </div>
           <ReviewProvenanceBadge
-            reviewedAt={selectedDetail.reviewedAt}
-            reviewedBy={selectedDetail.reviewedBy}
+            review={selectedDetail.review}
             sourceUrl={selectedDetail.sourceUrl}
             lang={lang}
           />
-          {(() => {
-            const detailWarnings = getProfileClinicalWarnings(selectedDetail.per100g, selectedDetail.defaultServingG);
-            if (detailWarnings.length === 0) return null;
-            return (
-              <div className="space-y-1.5 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs text-[var(--mz-high-text)]">
-                <div className="flex items-center gap-1.5 font-semibold">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>
-                    {tr(
-                      `Clinical Mineral Alerts (${selectedDetail.defaultServingG} g serving)`,
-                      `Alertes Minérales (portion ${selectedDetail.defaultServingG} g)`,
-                      `تنبيهات المعادن السريرية (حصة ${selectedDetail.defaultServingG} غ)`
-                    )}
-                  </span>
-                </div>
-                <ul className="list-disc space-y-0.5 ps-5">
-                  {detailWarnings.map((w) => (
-                    <li key={w.id}>
-                      <strong>{w.label[lang]}:</strong> {w.detail[lang]}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })()}
           <ExtendedMicronutrientsGrid
             extendedNutrients={selectedDetail.extendedNutrients}
             nutrientRanges={selectedDetail.nutrientRanges}
@@ -372,17 +400,17 @@ export function FoodDatabaseView({
         </section>
       )}
 
-      {/* Condition Quick Filter Strip */}
+      {/* Nutrient Quick Filter Strip */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-[var(--mz-subtle)]">
-          {tr('Clinical Filters:', 'Filtres cliniques :', 'التصفية السريرية:')}
+          {tr('Nutrient Filters:', 'Filtres nutritionnels :', 'تصفية حسب المغذيات:')}
         </span>
         {(
           [
             ['all', tr('All Foods', 'Tous', 'كل الأغذية')],
-            ['low_sodium', tr('Low Sodium (Hypertension)', 'Pauvre en Sodium (HTA)', 'منخفض الصوديوم (الضغط)')],
-            ['low_renal', tr('Low K & P (Renal Care)', 'K & P Bas (MRC)', 'منخفض البوتاسيوم والفوسفور')],
-            ['high_fiber', tr('High Fiber (>=5g/100g)', 'Riche en Fibres (>=5g)', 'غني بالألياف (>=5 غ)')],
+            ['low_sodium', tr('Low sodium', 'Pauvre en sodium', 'منخفض الصوديوم')],
+            ['low_renal', tr('Low potassium & phosphorus', 'Faible en potassium et phosphore', 'منخفض البوتاسيوم والفوسفور')],
+            ['high_fiber', tr('High fiber (>=5g/100g)', 'Riche en fibres (>=5g/100g)', 'غني بالألياف (>=5 غ/100 غ)')],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -570,9 +598,9 @@ export function FoodDatabaseView({
                       <ScientificTooltip
                         term="Potassium (K)"
                         explanation={tr(
-                          'Monitored closely in CKD; boiling/soaking leaches soluble potassium. Serving tiers: Low <=200 mg, Moderate 201–400 mg, High >400 mg per serving.',
-                          'Surveillé en MRC ; le trempage réduit le potassium soluble. Seuils par portion : Bas ≤200 mg, Modéré 201–400 mg, Élevé >400 mg par portion.',
-                          'يُراقَب في أمراض الكلى؛ مستويات الحصة: منخفض ≤200 مغ، متوسط 201–400 مغ، مرتفع >400 مغ لكل حصة.'
+                          'Boiling/soaking leaches soluble potassium. Serving tiers: Low <=200 mg, Moderate 201–400 mg, High >400 mg per serving.',
+                          'Le trempage et la cuisson à l’eau réduisent le potassium soluble. Seuils par portion : Bas ≤200 mg, Modéré 201–400 mg, Élevé >400 mg par portion.',
+                          'النقع والسلق يقللان البوتاسيوم الذائب. مستويات الحصة: منخفض ≤200 مغ، متوسط 201–400 مغ، مرتفع >400 مغ لكل حصة.'
                         )}
                       />
                     </th>
@@ -639,13 +667,13 @@ export function FoodDatabaseView({
                           {renderCellValue(item.per100g.fiberG, 1, 'g', item.defaultServingG)}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.sodiumMg, 0, 'mg', item.defaultServingG, 'sodiumMg')}
+                          {renderCellValue(item.per100g.sodiumMg, 0, 'mg', item.defaultServingG, 'sodiumMg', item.nutrientRanges)}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.potassiumMg, 0, 'mg', item.defaultServingG, 'potassiumMg')}
+                          {renderCellValue(item.per100g.potassiumMg, 0, 'mg', item.defaultServingG, 'potassiumMg', item.nutrientRanges)}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.phosphorusMg, 0, 'mg', item.defaultServingG, 'phosphorusMg')}
+                          {renderCellValue(item.per100g.phosphorusMg, 0, 'mg', item.defaultServingG, 'phosphorusMg', item.nutrientRanges)}
                         </td>
                         <td className="px-4 py-3 text-end">
                           <div className="inline-flex items-center gap-1.5">

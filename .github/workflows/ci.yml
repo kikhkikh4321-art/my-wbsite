@@ -15,17 +15,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Production dependency security audit
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Type-check TypeScript
         run: npm run lint
+
+      - name: Cross-check composition records against reference snapshots
+        run: npm run crosscheck:data
 
       - name: Validate nutrition & composition dataset
         run: npm run validate:data
@@ -33,5 +35,42 @@ jobs:
       - name: Run unit, security & storage tests
         run: npm test
 
-      - name: Build SEO sitemap & production bundle
+      - name: Build SEO artifacts & production bundle
         run: npm run build
+        env:
+          NODE_ENV: production
+          STRICT_SITE_URL: '1'
+          SITE_URL: https://example.org
+
+      - name: Upload built dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mizanutra-dist
+          path: dist
+          retention-days: 1
+
+  e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Download built dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mizanutra-dist
+          path: dist
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & Axe accessibility suite
+        run: npm run test:e2e

@@ -1,3 +1,5 @@
+import type { DiseaseGuideId } from './diseaseGuides.ts';
+
 export type Language = 'en' | 'fr' | 'ar';
 
 export type LocalizedText = {
@@ -9,13 +11,6 @@ export type LocalizedText = {
 export type UserExperienceId = 'public' | 'student' | 'professional' | 'guest';
 
 export type ThemeMode = 'light' | 'dark';
-
-export type MedicalCondition =
-  | 'diabetes'
-  | 'hypertension'
-  | 'cardiovascular'
-  | 'obesity'
-  | 'ckd';
 
 export type NutrientProfile = {
   energyKcal: number;
@@ -55,10 +50,38 @@ export type ExtendedNutrientProfile = {
 export type NutrientRangeMap = Partial<Record<NutrientKey, { min: number; max: number }>>;
 
 export type NutritionDataOrigin =
+  | 'reference_table'
   | 'laboratory_measured'
   | 'ingredient_calculated'
   | 'estimated'
   | 'research_needed';
+
+export type ReviewScope = 'nutrient-values' | 'recipe' | 'clinical-notes';
+
+export type ReviewRecord = {
+  reviewerId: string;
+  reviewedAt: string;
+  scope: ReviewScope;
+  notes?: string;
+};
+
+export type SourceMetadata = {
+  name: string;
+  id?: string;
+  fdcId?: string;
+  url?: string;
+  retrievedAt?: string | null;
+};
+
+export type SaltAssumption = {
+  addedSaltG: number;
+  basis: string;
+};
+
+export type AssumedRecipe = {
+  ingredients: DishIngredientReference[];
+  notes?: LocalizedText;
+};
 
 export type ApprovalStatus = 'approved' | 'pending_review' | 'rejected';
 
@@ -72,13 +95,6 @@ export type AdditionalMicronutrient = {
   label: LocalizedText;
   value: number | null;
   unit: string;
-};
-
-export type ConditionConsideration = {
-  condition: MedicalCondition;
-  focusLevel: 'awareness' | 'moderate_attention' | 'high_attention';
-  note: LocalizedText;
-  preparationTip: LocalizedText;
 };
 
 export type DishCategory =
@@ -120,21 +136,23 @@ export type AlgerianDish = {
   description: LocalizedText;
   keyIngredients: LocalizedText;
   ingredients?: DishIngredientReference[];
+  assumedRecipe?: AssumedRecipe;
+  saltAssumption?: SaltAssumption;
   cookingMethod: LocalizedText;
   per100g: NullableNutrientProfile;
+  provisionalPer100g?: NullableNutrientProfile;
   nutrientRanges?: NutrientRangeMap;
   extendedNutrients?: Partial<ExtendedNutrientProfile>;
   additionalMicronutrients?: AdditionalMicronutrient[];
   glycemicIndex?: GlycemicIndexReference | null;
   glycemicContext: LocalizedText;
-  conditionNotes: ConditionConsideration[];
   dataSource: string;
-  dataOrigin?: NutritionDataOrigin;
+  source?: SourceMetadata;
+  dataOrigin: NutritionDataOrigin;
   approvalStatus?: ApprovalStatus;
   requiresResearch?: boolean;
   isBaseline?: boolean;
-  reviewedAt?: string;
-  reviewedBy?: string;
+  review?: ReviewRecord | null;
   sourceUrl?: string;
 };
 
@@ -155,7 +173,8 @@ export type FoodCategory =
   | 'preserved'
   | 'beverages'
   | 'breads_pastries'
-  | 'desserts';
+  | 'desserts'
+  | 'prepared_dishes';
 
 export type FoodState = 'raw' | 'cooked';
 
@@ -173,14 +192,17 @@ export type FoodItem = {
   defaultServingG: number;
   servingLabel: LocalizedText;
   sourceRef: string;
-  dataOrigin?: NutritionDataOrigin;
+  source?: SourceMetadata;
+  specification?: LocalizedText;
+  specificationConfirmed?: boolean;
+  dataOrigin: NutritionDataOrigin;
   approvalStatus?: ApprovalStatus;
   requiresResearch?: boolean;
   isBaseline?: boolean;
-  reviewedAt?: string;
-  reviewedBy?: string;
+  review?: ReviewRecord | null;
   sourceUrl?: string;
   per100g: NullableNutrientProfile;
+  provisionalPer100g?: NullableNutrientProfile;
   nutrientRanges?: NutrientRangeMap;
   extendedNutrients?: Partial<ExtendedNutrientProfile>;
   additionalMicronutrients?: AdditionalMicronutrient[];
@@ -233,7 +255,7 @@ export type ScientificReference = {
   doi?: string;
   evidenceTier: EvidenceTier;
   researchType: ResearchType;
-  diseases: MedicalCondition[];
+  diseases: DiseaseGuideId[];
   nutrients: string[];
   population: LocalizedText;
   clinicalTopic: LocalizedText;
@@ -265,12 +287,14 @@ export type EducationalArticle = {
 export type ActiveTab =
   | 'dishes'
   | 'database'
+  | 'conditions'
   | 'calculators'
   | 'builder_compare'
   | 'library_cms'
   | 'ramadan'
   | 'diary'
   | 'about'
+  | 'quality'
   | 'privacy'
   | 'admin'
   | 'login'
@@ -282,6 +306,7 @@ export type EncyclopediaStats = {
   existingFoodsPreserved: number;
   newRecordsAdded: number;
   totalCatalogCount: number;
+  referenceTableCount: number;
   verifiedLabCount: number;
   calculatedOrEstimatedCount: number;
   researchNeededCount: number;
@@ -295,22 +320,37 @@ export type AuthUser = {
   email: string;
   displayName: string;
   role: AuthRole;
+  reviewerId?: string | null;
   emailVerified?: boolean;
   totpEnabled?: boolean;
 };
 
 export type AuthStatusInfo = {
   user: AuthUser | null;
+  features?: {
+    publicSignupEnabled: boolean;
+    emailFlowsEnabled: boolean;
+    smtpConfigured: boolean;
+    totpSupported: boolean;
+    conditionGuidesEnabled?: boolean;
+  };
 };
 
 export type EncyclopediaRecordOverride = {
   per100g?: Partial<NullableNutrientProfile>;
+  provisionalPer100g?: Partial<NullableNutrientProfile>;
+  nutrientRanges?: NutrientRangeMap;
+  extendedNutrients?: Partial<ExtendedNutrientProfile>;
   servingSizeG?: number;
   sourceRef?: string;
   sourceUrl?: string;
+  source?: SourceMetadata;
+  assumedRecipe?: AssumedRecipe;
+  saltAssumption?: SaltAssumption;
+  specification?: LocalizedText;
+  specificationConfirmed?: boolean;
   dataOrigin?: NutritionDataOrigin;
-  reviewedAt?: string;
-  reviewedBy?: string;
+  review?: ReviewRecord | null;
   updatedAt: string;
   updatedBy?: string;
 };
@@ -347,5 +387,27 @@ export type DailyDiaryRecord = {
   date: string;
   entries: DailyDiaryEntry[];
   targets?: DailyDiaryTargets;
+  updatedAt: string;
+};
+
+export type FeedbackCategory =
+  | 'nutrient_error'
+  | 'source_correction'
+  | 'missing_item'
+  | 'translation'
+  | 'other';
+
+export type FeedbackStatus = 'open' | 'reviewed' | 'resolved';
+
+export type FeedbackReport = {
+  id: string;
+  recordKey?: string | null;
+  category: FeedbackCategory;
+  message: string;
+  suggestedSourceUrl?: string | null;
+  contactEmail?: string | null;
+  status: FeedbackStatus;
+  adminNotes?: string | null;
+  createdAt: string;
   updatedAt: string;
 };

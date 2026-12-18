@@ -4,11 +4,15 @@ import { INITIAL_ARTICLES } from '../data/articlesCms';
 import { SCIENTIFIC_LIBRARY } from '../data/scientificLibrary';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import {
+  DISEASE_GUIDE_IDS,
+  DISEASE_GUIDE_LABELS,
+  type DiseaseGuideId,
+} from '../types/diseaseGuides';
+import {
   ArticleCategory,
   EducationalArticle,
   EvidenceTier,
   Language,
-  MedicalCondition,
   ResearchType,
 } from '../types/nutrition';
 import { loadCustomArticles, saveCustomArticles } from '../utils/storage';
@@ -30,7 +34,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
 
   // Scientific Library Filters
   const [libQuery, setLibQuery] = useState('');
-  const [diseaseFilter, setDiseaseFilter] = useState<MedicalCondition | 'all'>('all');
+  const [diseaseFilter, setDiseaseFilter] = useState<DiseaseGuideId | 'all'>('all');
   const [nutrientFilter, setNutrientFilter] = useState<string>('all');
   const [researchTypeFilter, setResearchTypeFilter] = useState<ResearchType | 'all'>('all');
   const [yearSort, setYearSort] = useState<'newest' | 'oldest'>('newest');
@@ -327,15 +331,15 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
               <select
                 id="lib-disease"
                 value={diseaseFilter}
-                onChange={(e) => setDiseaseFilter(e.target.value as MedicalCondition | 'all')}
+                onChange={(e) => setDiseaseFilter(e.target.value as DiseaseGuideId | 'all')}
                 className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
               >
-                <option value="all">{t.filterAllConditions}</option>
-                <option value="diabetes">{t.conditionDiabetes}</option>
-                <option value="hypertension">{t.conditionHypertension}</option>
-                <option value="cardiovascular">{t.conditionCardiovascular}</option>
-                <option value="obesity">{t.conditionObesity}</option>
-                <option value="ckd">{t.conditionCkd}</option>
+                <option value="all">{tr('All Conditions', 'Toutes les pathologies', 'كل الحالات الصحية')}</option>
+                {DISEASE_GUIDE_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {DISEASE_GUIDE_LABELS[id][lang]}
+                  </option>
+                ))}
               </select>
             </div>
 

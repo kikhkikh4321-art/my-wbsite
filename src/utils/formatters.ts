@@ -3,6 +3,7 @@ import type {
   Language,
   NullableNutrientProfile,
   NutrientKey,
+  NutrientRangeMap,
   NutritionDataOrigin,
 } from '../types/nutrition.ts';
 
@@ -44,6 +45,23 @@ export function scaleNullableNutrient(
   }
   const scaled = basis === 'per100g' ? value : (value * servingG) / 100;
   return decimals === 0 ? Math.round(scaled) : Number(scaled.toFixed(decimals));
+}
+
+export function formatNutrientRange(
+  range: { min: number; max: number } | undefined,
+  servingG: number,
+  basis: 'per100g' | 'perServing',
+  decimals: number,
+  unit = ''
+): string | null {
+  if (!range || !Number.isFinite(range.min) || !Number.isFinite(range.max)) {
+    return null;
+  }
+  const minVal = scaleNullableNutrient(range.min, servingG, basis, decimals);
+  const maxVal = scaleNullableNutrient(range.max, servingG, basis, decimals);
+  if (minVal === null || maxVal === null) return null;
+  const text = `${minVal}–${maxVal}`;
+  return unit ? `${text} ${unit}` : text;
 }
 
 export function calculateWhoSodiumPercentPerServing(
@@ -121,12 +139,17 @@ export function hasUnavailableNutrients(profile: NullableNutrientProfile): boole
 }
 
 export function getDataOriginLabel(origin: NutritionDataOrigin | undefined, lang: Language): string {
-  const resolved = origin ?? 'ingredient_calculated';
+  const resolved = origin ?? 'estimated';
   const map: Record<NutritionDataOrigin, Record<Language, string>> = {
+    reference_table: {
+      en: 'Reference Table',
+      fr: 'Table de Référence',
+      ar: 'جدول مرجعي',
+    },
     laboratory_measured: {
-      en: 'Lab Measured',
-      fr: 'Mesuré en Labo',
-      ar: 'مقاس مخبرياً',
+      en: 'Lab Measured (Algerian Assay)',
+      fr: 'Mesuré en Labo (Algérie)',
+      ar: 'مقاس مخبرياً (عينة جزائرية)',
     },
     ingredient_calculated: {
       en: 'Ingredient Calculated',
@@ -139,9 +162,9 @@ export function getDataOriginLabel(origin: NutritionDataOrigin | undefined, lang
       ar: 'قيمة تقديرية',
     },
     research_needed: {
-      en: 'Research Needed',
-      fr: 'Recherche Requise',
-      ar: 'يتطلب بحثاً علمياً',
+      en: 'Research in Progress',
+      fr: 'Recherche en Cours',
+      ar: 'بحث قيد الإجراء',
     },
   };
   return map[resolved][lang];
@@ -149,6 +172,8 @@ export function getDataOriginLabel(origin: NutritionDataOrigin | undefined, lang
 
 export function getDataOriginToneClass(origin: NutritionDataOrigin | undefined): string {
   switch (origin) {
+    case 'reference_table':
+      return 'text-[var(--mz-info-text)] font-semibold';
     case 'laboratory_measured':
       return 'text-[var(--mz-good-text)] font-semibold';
     case 'ingredient_calculated':
@@ -158,7 +183,7 @@ export function getDataOriginToneClass(origin: NutritionDataOrigin | undefined):
     case 'research_needed':
       return 'text-[var(--mz-high-text)] font-semibold';
     default:
-      return 'text-[var(--mz-info-text)] font-semibold';
+      return 'text-[var(--mz-mod-text)] font-semibold';
   }
 }
 
@@ -202,23 +227,30 @@ export function getClinicalMineralTier(
 
 /**
  * Classifies mineral amount per actual documented serving size for consistent reading
- * across cards, detail tables, and renal (CKD) considerations.
+ * across cards and detail nutrient tables.
+ * Evaluates the upper bound of any documented range when present (Phase 0.5).
  */
 export function getClinicalMineralTierForServing(
   mineral: ClinicalMineralKey,
   per100gValue: number | null | undefined,
-  servingSizeG: number
+  servingSizeG: number,
+  nutrientRanges?: NutrientRangeMap
 ): ClinicalMineralTier | null {
+  const rangeMax = nutrientRanges?.[mineral]?.max;
+  const effectivePer100g =
+    rangeMax !== undefined && Number.isFinite(rangeMax)
+      ? Math.max(rangeMax, per100gValue ?? 0)
+      : per100gValue;
   if (
-    per100gValue === null ||
-    per100gValue === undefined ||
-    !Number.isFinite(per100gValue) ||
+    effectivePer100g === null ||
+    effectivePer100g === undefined ||
+    !Number.isFinite(effectivePer100g) ||
     !Number.isFinite(servingSizeG) ||
     servingSizeG <= 0
   ) {
     return null;
   }
-  const perServingVal = (per100gValue * servingSizeG) / 100;
+  const perServingVal = (effectivePer100g * servingSizeG) / 100;
   const { lowMax, modMax } = MINERAL_THRESHOLDS_PER_SERVING[mineral];
   if (perServingVal <= lowMax) return 'low';
   if (perServingVal <= modMax) return 'moderate';
@@ -359,80 +391,4 @@ export function matchesMultilingualSearch(query: string, fields: (string | undef
   });
 }
 
-export interface ClinicalWarningItem {
-  id: 'high_sodium' | 'high_potassium' | 'high_phosphorus' | 'high_gl';
-  severity: 'moderate' | 'high';
-  label: Record<Language, string>;
-  detail: Record<Language, string>;
-}
 
-export function getProfileClinicalWarnings(
-  per100g: NullableNutrientProfile,
-  servingSizeG: number,
-  dishForGl?: Pick<AlgerianDish, 'glycemicIndex' | 'per100g' | 'servingSizeG'>
-): ClinicalWarningItem[] {
-  const warnings: ClinicalWarningItem[] = [];
-
-  const naTier = getClinicalMineralTierForServing('sodiumMg', per100g.sodiumMg, servingSizeG);
-  const naServing = scaleNullableNutrient(per100g.sodiumMg, servingSizeG, 'perServing', 0);
-  if (naTier === 'high' && naServing !== null) {
-    warnings.push({
-      id: 'high_sodium',
-      severity: 'high',
-      label: { en: `High Sodium (${naServing} mg/srv)`, fr: `Sodium élevé (${naServing} mg)`, ar: `صوديوم مرتفع (${naServing} مغ)` },
-      detail: {
-        en: 'Exceeds 500 mg per serving (>25% of WHO 2,000 mg daily limit); relevant for hypertension.',
-        fr: 'Dépasse 500 mg/portion (>25 % du seuil OMS) ; pertinent pour l’hypertension.',
-        ar: 'يتجاوز 500 مغ في الحصة (>25% من الحد اليومي لـ WHO)؛ يُراعى لمرضى الضغط.',
-      },
-    });
-  }
-
-  const kTier = getClinicalMineralTierForServing('potassiumMg', per100g.potassiumMg, servingSizeG);
-  const kServing = scaleNullableNutrient(per100g.potassiumMg, servingSizeG, 'perServing', 0);
-  if (kTier === 'high' && kServing !== null) {
-    warnings.push({
-      id: 'high_potassium',
-      severity: 'high',
-      label: { en: `High Potassium (${kServing} mg/srv)`, fr: `Potassium élevé (${kServing} mg)`, ar: `بوتاسيوم مرتفع (${kServing} مغ)` },
-      detail: {
-        en: 'Exceeds 400 mg per serving; consider renal (CKD) potassium allowance.',
-        fr: 'Dépasse 400 mg/portion ; à ajuster selon les objectifs rénaux (MRC).',
-        ar: 'يتجاوز 400 مغ في الحصة؛ يُراعى في الحميات الكلوية.',
-      },
-    });
-  }
-
-  const pTier = getClinicalMineralTierForServing('phosphorusMg', per100g.phosphorusMg, servingSizeG);
-  const pServing = scaleNullableNutrient(per100g.phosphorusMg, servingSizeG, 'perServing', 0);
-  if (pTier === 'high' && pServing !== null) {
-    warnings.push({
-      id: 'high_phosphorus',
-      severity: 'moderate',
-      label: { en: `High Phosphorus (${pServing} mg/srv)`, fr: `Phosphore élevé (${pServing} mg)`, ar: `فوسفور مرتفع (${pServing} مغ)` },
-      detail: {
-        en: 'Exceeds 200 mg per serving; monitor in chronic kidney disease.',
-        fr: 'Dépasse 200 mg/portion ; à surveiller en maladie rénale chronique.',
-        ar: 'يتجاوز 200 مغ في الحصة؛ يُراقب لدى مرضى القصور الكلوي المزمن.',
-      },
-    });
-  }
-
-  if (dishForGl) {
-    const gl = calculateDishGlycemicLoad(dishForGl);
-    if (gl && gl.tier === 'high') {
-      warnings.push({
-        id: 'high_gl',
-        severity: 'high',
-        label: { en: `High Glycemic Load (GL ${gl.gl})`, fr: `Charge glycémique élevée (${gl.gl})`, ar: `حمل سكري مرتفع (${gl.gl})` },
-        detail: {
-          en: `Calculated from cited GI ${gl.gi} and ${gl.availableCarbsPerServingG} g available carbs per serving.`,
-          fr: `Calculée sur IG cité ${gl.gi} et ${gl.availableCarbsPerServingG} g de glucides disponibles.`,
-          ar: `محسوب من مؤشر سكري موثق (${gl.gi}) و${gl.availableCarbsPerServingG} غ كربوهيدرات متاحة.`,
-        },
-      });
-    }
-  }
-
-  return warnings;
-}

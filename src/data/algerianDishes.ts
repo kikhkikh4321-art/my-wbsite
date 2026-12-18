@@ -21,7 +21,6 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: '1 assiette standard (350 g cuit)',
       ar: 'صحن متوسط (350 غ مطبوخ)',
     },
-    imagePath: '/src/assets/images/dish_couscous_algerois_1796925005493.jpg',
     description: {
       en: 'Steamed durum wheat semolina served with poultry, chickpeas, zucchini, turnips, and carrots in a cinnamon-infused clear broth.',
       fr: 'Semoule de blé dur cuite à la vapeur, servie avec volaille, pois chiches, courgettes, navets et carottes dans un bouillon parfumé à la cannelle.',
@@ -113,82 +112,17 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Avec ~53,9 g de glucides (~48,0 g disponibles) par portion de 350 g et un IG cité de 65, une assiette standard présente une Charge Glycémique Élevée (CG ≈ 31,2). Réduire la part de semoule au profit des légumes abaisse la CG.',
       ar: 'مع نحو 53.9 غ كربوهيدرات (~48.0 غ متاحة) في حصة 350 غ ومؤشر سكري 65، يكون الحمل السكري للصحن مرتفعاً (GL ≈ 31.2). تقليل الكسكس وزيادة الكوسة واللفت يخفضان الحمل السكري.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'A 350 g serving delivers ~53.9 g total carbs (~48.0 g available carbs) and a High Glycemic Load (GL ≈ 31.2 from GI 65).',
-          fr: 'Une portion de 350 g apporte ~53,9 g de glucides (~48,0 g disponibles) et une Charge Glycémique Élevée (CG ≈ 31,2 avec IG 65).',
-          ar: 'توفر حصة 350 غ نحو 53.9 غ كربوهيدرات (~48.0 غ متاحة) وحملاً سكرياً مرتفعاً (GL ≈ 31.2 عند GI = 65).',
-        },
-        preparationTip: {
-          en: 'Use coarse whole-grain or barley semolina, double the zucchini/turnip portion, and keep cooked semolina around 100–120 g if targeting moderate GL.',
-          fr: 'Utilisez de la semoule complète ou d’orge, doublez les courgettes/navets et limitez la semoule cuite à 100–120 g.',
-          ar: 'استعمل سميد القمح الكامل أو الشعير، وضاعف الكوسة واللفت مع الاكتفاء بـ 100–120 غ من الكسكس المطبوخ.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Standard home salting provides ~651 mg sodium per 350 g serving (High: >500 mg/serving; ~33% of the 2,000 mg WHO daily limit), rising further with commercial bouillon cubes.',
-          fr: 'Un salage standard apporte ~651 mg de sodium par portion de 350 g (Élevé : >500 mg/portion ; ~33 % de la limite OMS de 2 000 mg), davantage avec des cubes de bouillon.',
-          ar: 'التمليح المعتاد يعطي ~651 ملغ صوديوم في حصة 350 غ (مرتفع: >500 ملغ للحصة؛ ~33% من الحد اليومي لمنظمة الصحة العالمية البالغ 2000 ملغ).',
-        },
-        preparationTip: {
-          en: 'Aromatize with cinnamon, onion, garlic, and pepper instead of bouillon cubes, and drain excess broth before eating.',
-          fr: 'Parfumez à la cannelle, l’oignon et l’ail plutôt qu’avec des cubes de bouillon, et limitez l’excès de sauce salée.',
-          ar: 'اعتمد على القرفة والبصل والثوم والتوابل بدل مكعبات المرق، وتجنب فائض المرق المملح.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Low in saturated fat (0.4 g/100 g; ~1.4 g per 350 g serving) when prepared with olive oil and skinless poultry rather than butter/smen.',
-          fr: 'Faible en acides gras saturés (0,4 g/100 g ; ~1,4 g par portion de 350 g) lorsqu’il est préparé à l’huile d’olive et volaille sans peau.',
-          ar: 'منخفض الدهون المشبعة (0.4 غ/100 غ؛ ~1.4 غ لكل حصة 350 غ) عند تحضيره بزيت الزيتون والدجاج منزوع الجلد.',
-        },
-        preparationTip: {
-          en: 'Swap clarified butter (smen) at finishing for cold-pressed olive oil and trim visible poultry skin.',
-          fr: 'Remplacez le smen final par de l’huile d’olive et retirez la peau de la volaille.',
-          ar: 'استبدل السمن عند التقديم بزيت الزيتون البكر وانزع جلد الدجاج.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Moderate energy (~417 kcal per 350 g serving; 119 kcal/100 g) with 28.7 g protein, though finishing fats and large shared platters quickly add calories.',
-          fr: 'Apport modéré (~417 kcal par portion de 350 g ; 119 kcal/100 g) avec 28,7 g de protéines, mais le service collectif majore vite la ration.',
-          ar: 'سعرات متوسطة (~417 سعرة لكل حصة 350 غ؛ 119 سعرة/100 غ) مع 28.7 غ بروتين، لكن التقديم الجماعي والدهون المضافة يرفعان السعرات.',
-        },
-        preparationTip: {
-          en: 'Plate individually (150–180 g cooked semolina base + generous vegetables and lean chicken) and measure added olive oil.',
-          fr: 'Servez à l’assiette individuelle (150–180 g de semoule cuite + légumes abondants) et mesurez l’huile à la cuillère.',
-          ar: 'قدّم حصة فردية محددة (150–180 غ كسكس مع وفرة من الخضار والدجاج) وقِس الزيت بالملعقة.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High per 350 g serving for Potassium (~511 mg, >400 mg threshold) and Phosphorus (~252 mg, >200 mg threshold), plus High Sodium (~651 mg).',
-          fr: 'Élevé par portion de 350 g en Potassium (~511 mg, seuil >400 mg) et Phosphore (~252 mg, seuil >200 mg), ainsi qu’en Sodium (~651 mg).',
-          ar: 'مرتفع في حصة 350 غ من البوتاسيوم (~511 ملغ، >400 ملغ) والفوسفور (~252 ملغ، >200 ملغ) وكذلك الصوديوم (~651 ملغ).',
-        },
-        preparationTip: {
-          en: 'If potassium or phosphorus restriction is prescribed, pre-boil vegetables and discard broth, drain soaked chickpeas well, avoid phosphate-containing stocks, and reduce total plate size.',
-          fr: 'En cas de restriction potassique ou phosphorée, faites pré-bouillir les légumes, jetez le bouillon, évitez les bouillons industriels et adaptez la portion.',
-          ar: 'عند تقييد البوتاسيوم أو الفوسفور، اسلق الخضار وتخلص من المرق، وصفِّ الحمص جيداً، وقلّل حجم الحصة وفق إرشاد أخصائي الكلى.',
-        },
-      },
-    ],
     dataSource: 'USDA FoodData Central SR Legacy composite recipe (FDC #169700, #171477, #173757, #169292, #170058, #170394, #170001, #171413, #173468)',
+    source: {
+      name: 'USDA FoodData Central SR Legacy composite recipe',
+      url: 'https://fdc.nal.usda.gov/',
+      retrievedAt: null,
+    },
+    saltAssumption: {
+      addedSaltG: 1.5,
+      basis: 'Household pot salt (table salt, FDC #173468) across 350 g serving',
+    },
     dataOrigin: 'ingredient_calculated',
-    reviewedAt: '2026-03-15',
-    reviewedBy: 'MIZANUTRA Clinical Nutrition Editorial Board',
     sourceUrl: 'https://fdc.nal.usda.gov/',
     nutrientRanges: {
       energyKcal: { min: 105, max: 142 },
@@ -298,82 +232,17 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Aucune étude publiée d’IG n’existe pour ce plat composé (IG/CG Non vérifié). Les fibres des légumineuses (~8,3 g par bol de 320 g) et l’huile d’olive modèrent l’absorption, mais les glucides totaux (~59,2 g) restent notables.',
       ar: 'لا توجد دراسة منشورة للمؤشر السكري لهذا الطبق المركب (غير موثق). ألياف الفول والبازلاء (~8.3 غ في حصة 320 غ) وزيت الزيتون تبطئ الامتصاص، غير أن إجمالي الكربوهيدرات (~59.2 غ) يظل معتبراً.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Provides ~59.2 g total carbs and ~8.3 g fiber per 320 g bowl; composite GI/GL is unverified, so portion calibration remains important.',
-          fr: 'Apporte ~59,2 g de glucides et ~8,3 g de fibres par bol de 320 g ; l’IG/CG composite est non vérifié, justifiant un contrôle de la portion.',
-          ar: 'توفر الحصة ~59.2 غ كربوهيدرات و~8.3 غ ألياف، مع بقاء المؤشر والحمل السكري غير موثقين، ما يستدعي ضبط الحصة.',
-        },
-        preparationTip: {
-          en: 'Choose barley-blend couscous (ikouskousen n temzin) and keep fava beans and green vegetables generous.',
-          fr: 'Privilégiez le couscous d’orge et gardez une belle proportion de fèves et légumes verts.',
-          ar: 'استعمل كسكس الشعير مع زيادة نسبة الفول والخضار الخضراء.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Moderate sodium (~403 mg per 320 g serving; 20% of the 2,000 mg WHO daily limit) when lightly salted, without meat stock.',
-          fr: 'Sodium modéré (~403 mg par portion de 320 g ; 20 % de la limite OMS de 2 000 mg) avec un salage léger sans bouillon carné.',
-          ar: 'صوديوم متوسط (~403 ملغ في حصة 320 غ؛ 20% من حد منظمة الصحة العالمية البالغ 2000 ملغ) عند التمليح الخفيف دون مرق اللحم.',
-        },
-        preparationTip: {
-          en: 'Salt the steaming water lightly and rely on crushed garlic and herbs.',
-          fr: 'Salez légèrement l’eau de cuisson et misez sur l’ail et les herbes.',
-          ar: 'قلّل الملح أثناء التبخير واعتمد على الثوم والأعشاب العطرية.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Low saturated fat (0.5 g/100 g; ~1.6 g per 320 g serving), rich in monounsaturated oleic acid from raw olive oil and legume fiber.',
-          fr: 'Pauvre en acides gras saturés (0,5 g/100 g ; ~1,6 g/portion), riche en acide oléique de l’huile d’olive crue et fibres.',
-          ar: 'قليل الدهون المشبعة (0.5 غ/100 غ؛ ~1.6 غ/حصة)، وغني بحمض الأوليك من زيت الزيتون النيء والألياف.',
-        },
-        preparationTip: {
-          en: 'Add extra virgin olive oil after removing from heat to preserve polyphenols.',
-          fr: 'Ajoutez l’huile d’olive hors du feu pour préserver les polyphénols.',
-          ar: 'أضف زيت الزيتون البكر بعد رفع الطبق عن النار للحفاظ على البوليفينولات.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Provides ~397 kcal per 320 g bowl (124 kcal/100 g); extra free-poured olive oil quickly pushes energy above 550 kcal.',
-          fr: 'Apporte ~397 kcal par bol de 320 g (124 kcal/100 g) ; un versement d’huile excessif dépasse vite 550 kcal.',
-          ar: 'يعطي ~397 سعرة للوعاء 320 غ (124 سعرة/100 غ)؛ والإفراط في سكب الزيت يرفع السعرات سريعاً.',
-        },
-        preparationTip: {
-          en: 'Measure ~1 tablespoon (10–12 g) olive oil per serving rather than free-pouring.',
-          fr: 'Dosez ~1 cuillère à soupe (10–12 g) d’huile par portion au lieu de verser à l’œil.',
-          ar: 'قِس ملعقة طعام واحدة (~10–12 غ) من زيت الزيتون للحصة بدل السكب العشوائي.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High Potassium per 320 g serving (~474 mg, >400 mg threshold) and Moderate Phosphorus (~176 mg). Note: individuals with G6PD deficiency must avoid fava beans.',
-          fr: 'Potassium Élevé par portion de 320 g (~474 mg, seuil >400 mg) et Phosphore Modéré (~176 mg). Note : fèves contre-indiquées en cas de déficit G6PD.',
-          ar: 'بوتاسيوم مرتفع في حصة 320 غ (~474 ملغ، >400 ملغ) وفوسفور متوسط (~176 ملغ). تنبيه: يُمنع الفول عند المصابين بتفول الدم (G6PD).',
-        },
-        preparationTip: {
-          en: 'Double-boil and drain fava beans/peas discarding the water if potassium leaching is indicated, and align bowl size with renal labs.',
-          fr: 'Blanchissez à deux eaux fèves et pois avant vapeur si une réduction du potassium est requise.',
-          ar: 'اسلق الفول والبازلاء وصفِّ ماءهما إذا أوصى الطبيب بخفض البوتاسيوم، واضبط حجم الحصة.',
-        },
-      },
-    ],
     dataSource: 'USDA FoodData Central SR Legacy composite recipe (FDC #169700, #173753, #170420, #169292, #171413, #169230, #173468)',
+    source: {
+      name: 'USDA FoodData Central SR Legacy composite recipe',
+      url: 'https://fdc.nal.usda.gov/',
+      retrievedAt: null,
+    },
+    saltAssumption: {
+      addedSaltG: 1.0,
+      basis: 'Household pot salt (table salt, FDC #173468) across 320 g serving',
+    },
     dataOrigin: 'ingredient_calculated',
-    reviewedAt: '2026-03-15',
-    reviewedBy: 'MIZANUTRA Clinical Nutrition Editorial Board',
     sourceUrl: 'https://fdc.nal.usda.gov/',
     nutrientRanges: {
       energyKcal: { min: 112, max: 148 },
@@ -410,7 +279,6 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: '1 bol de soupe (350 g)',
       ar: 'زبدية حساء (350 غ)',
     },
-    imagePath: '/src/assets/images/dish_chorba_frik_1796925006134.jpg',
     description: {
       en: 'Aromatic tomato-based soup simmered with roasted cracked wheat, chickpeas, lean lamb, celery, cilantro, and dried mint.',
       fr: 'Soupe aromatique à la tomate mijotée avec du blé concassé, pois chiches, viande maigre, céleri, coriandre et menthe sèche.',
@@ -509,82 +377,17 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Aucune mesure publiée d’IG n’existe pour la Chorba Frik (IG/CG Non vérifié). Sa matrice hydratée (60 kcal/100 g, 24,5 g de glucides et 6,0 g de fibres par bol de 350 g) reste modérée en glucides hors accompagnement.',
       ar: 'لا توجد دراسة منشورة للمؤشر السكري لشربة الفريك (غير موثق). تركيبتها الغنية بالماء (60 سعرة/100 غ، 24.5 غ كربوهيدرات و6.0 غ ألياف لكل 350 غ) تمنح كثافة سكريات معتدلة قبل حساب الخبز أو البوراك.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'awareness',
-        note: {
-          en: 'One 350 g bowl supplies ~24.5 g carbs (~18.6 g available carbs) and ~6.0 g fiber (GI/GL unverified); accompaniment with bourek or white bread dominates total meal glucose load.',
-          fr: 'Un bol de 350 g apporte ~24,5 g de glucides (~18,6 g disponibles) et ~6,0 g de fibres (IG/CG non vérifiés) ; l’accompagnement pèse davantage.',
-          ar: 'توفر الزبدية (350 غ) نحو 24.5 غ كربوهيدرات (~18.6 غ متاحة) و~6.0 غ ألياف؛ ويعتمد أثر السكر كثيراً على الخبز أو البوراك المرافق.',
-        },
-        preparationTip: {
-          en: 'Keep frik quantity moderate (1–1.5 tbsp dry per bowl) and pair with a crisp salad rather than fried pastries.',
-          fr: 'Dosez modérément le frik sec et accompagnez d’une salade plutôt que de fritures.',
-          ar: 'ضَع كمية معتدلة من الفريك الجاف وقدّمها مع سلطة بدل المملحات المقلية.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High Sodium per 350 g bowl (~634 mg, >500 mg threshold; 32% of the 2,000 mg WHO daily limit), even with unsalted tomato paste, and higher if salted tomato paste or cubes are used.',
-          fr: 'Sodium Élevé par bol de 350 g (~634 mg, seuil >500 mg ; 32 % de la limite OMS de 2 000 mg), davantage avec concentré salé ou cubes.',
-          ar: 'صوديوم مرتفع للزبدية 350 غ (~634 ملغ، >500 ملغ؛ 32% من حد منظمة الصحة العالمية)، ويرتفع أكثر مع المعجون المملح.',
-        },
-        preparationTip: {
-          en: 'Use unsalted tomato paste or fresh tomatoes, halve added salt at finishing, and brighten flavor with lemon juice and cilantro.',
-          fr: 'Privilégiez le concentré sans sel ou les tomates fraîches, réduisez le sel de moitié et relevez au citron.',
-          ar: 'استعمل طماطم طازجة أو معجوناً دون ملح، وقلّل الملح للنصف مع عصير الليمون والقزبر.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Prepared with trimmed lean lamb and measured olive oil, saturated fat stays low (~1.8 g per 350 g serving); fatty rib/shoulder cuts increase saturated fat substantially.',
-          fr: 'Préparée avec un morceau maigre et peu d’huile, la part de graisses saturées reste basse (~1,8 g/portion) ; les morceaux gras la doublent vite.',
-          ar: 'مع اللحم قليل الدسم وزيت الزيتون، تبقى الدهون المشبعة منخفضة (~1.8 غ/حصة)، بينما ترفعها القطع الدسمة.',
-        },
-        preparationTip: {
-          en: 'Choose lean cuts or skinless poultry and skim chilled broth surface fat before reheating.',
-          fr: 'Choisissez des morceaux maigres ou de la volaille, et dégraissez le bouillon refroidi.',
-          ar: 'اختر لحماً قليل الدهن أو دجاجاً منزوع الجلد وانزع الدهون المتجمدة بعد تبريد المرق.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Low energy density (60 kcal/100 g; ~210 kcal per 350 g bowl) with ~16.8 g protein supports high satiety when bread dipping is avoided.',
-          fr: 'Faible densité énergétique (60 kcal/100 g ; ~210 kcal par bol de 350 g) avec ~16,8 g de protéines pour une bonne satiété.',
-          ar: 'كثافة سعرية منخفضة (60 سعرة/100 غ؛ ~210 سعرات للزبدية 350 غ) مع ~16.8 غ بروتين ما يدعم الشبع.',
-        },
-        preparationTip: {
-          en: 'Limit sautéing oil to 1 tablespoon for the full pot and skip dipping white baguette.',
-          fr: 'Limitez l’huile de départ à 1 cuillère à soupe pour la marmite et évitez le pain blanc.',
-          ar: 'اكتفِ بملعقة زيت واحدة للقدر كله وتجنب غمس الخبز الأبيض.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High Potassium (~420 mg per 350 g serving, >400 mg threshold), Moderate Phosphorus (~151 mg), High Sodium (~634 mg), plus liquid volume.',
-          fr: 'Potassium Élevé (~420 mg par portion de 350 g, seuil >400 mg), Phosphore Modéré (~151 mg), Sodium Élevé (~634 mg), plus apport hydrique.',
-          ar: 'بوتاسيوم مرتفع (~420 ملغ لحصة 350 غ، >400 ملغ) وفوسفور متوسط (~151 ملغ) وصوديوم مرتفع (~634 ملغ) مع حجم سوائل معتبر.',
-        },
-        preparationTip: {
-          en: 'Count soup broth toward daily fluid limits if prescribed, reduce tomato paste, and drain boiled chickpeas thoroughly.',
-          fr: 'Comptabilisez le bouillon dans la restriction hydrique si prescrite et réduisez le concentré de tomate.',
-          ar: 'احسب المرق ضمن حصة السوائل اليومية إذا لزم الأمر، وقلّل معجون الطماطم وصفِّ الحمص.',
-        },
-      },
-    ],
     dataSource: 'USDA FoodData Central SR Legacy composite recipe (FDC #173647, #170287 bulgur proxy for frik, #174341, #170457, #173757, #170001, #170459, #169988, #169997, #171413, #173468)',
+    source: {
+      name: 'USDA FoodData Central SR Legacy composite recipe',
+      url: 'https://fdc.nal.usda.gov/',
+      retrievedAt: null,
+    },
+    saltAssumption: {
+      addedSaltG: 1.5,
+      basis: 'Household pot salt (table salt, FDC #173468) across 350 g serving',
+    },
     dataOrigin: 'ingredient_calculated',
-    reviewedAt: '2026-03-15',
-    reviewedBy: 'MIZANUTRA Clinical Nutrition Editorial Board',
     sourceUrl: 'https://fdc.nal.usda.gov/',
     nutrientRanges: {
       energyKcal: { min: 48, max: 82 },
@@ -670,82 +473,17 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Aucune mesure publiée d’IG n’existe pour la Harira Oranaise (IG/CG Non vérifié). Lentilles et pois chiches apportent ~9,5 g de fibres pour ~31,5 g de glucides par bol de 350 g.',
       ar: 'لا توجد دراسة منشورة للمؤشر السكري للحريرة الوهرانية (غير موثق). يوفر العدس والحمص ~9.5 غ ألياف مع ~31.5 غ كربوهيدرات لكل زبدية 350 غ.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Low fat (~3.5 g/bowl) with ~9.5 g fiber and ~22.1 g available carbs per 350 g bowl (GI/GL unverified); watch added vermicelli/flour and honeyed pastry pairings.',
-          fr: 'Pauvre en lipides (~3,5 g/bol) avec ~9,5 g de fibres et ~22,1 g de glucides disponibles (IG/CG non vérifiés).',
-          ar: 'قليل الدهون (~3.5 غ/زبدية) مع ~9.5 غ ألياف و~22.1 غ كربوهيدرات متاحة (المؤشر والحمل السكري غير موثقين).',
-        },
-        preparationTip: {
-          en: 'Thicken naturally by puréeing extra cooked carrots and lentils rather than excessive white flour.',
-          fr: 'Liez naturellement en mixant davantage de lentilles et carottes plutôt qu’avec beaucoup de farine.',
-          ar: 'اعتمد في التثخين على طحن الجزر والعدس المطبوخ بدل الإكثار من الدقيق الأبيض.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High Sodium per 350 g serving (~634 mg, >500 mg threshold; 32% of the 2,000 mg WHO daily limit) with typical household salting.',
-          fr: 'Sodium Élevé par portion de 350 g (~634 mg, seuil >500 mg ; 32 % de la limite OMS de 2 000 mg) avec un salage domestique courant.',
-          ar: 'صوديوم مرتفع في حصة 350 غ (~634 ملغ، >500 ملغ؛ 32% من حد منظمة الصحة العالمية البالغ 2000 ملغ) عند التمليح المعتاد.',
-        },
-        preparationTip: {
-          en: 'Season boldly with caraway, ginger, turmeric, and lemon juice while cutting added salt in half.',
-          fr: 'Relevez avec carvi, gingembre, curcuma et citron en réduisant le sel de moitié.',
-          ar: 'عزّز النكهة بالكروية والزنجبيل والكركم والليمون مع خفض الملح إلى النصف.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Very low saturated fat (0.2 g/100 g; ~0.7 g per 350 g serving) and high soluble legume fiber support healthy lipid management.',
-          fr: 'Très pauvre en graisses saturées (0,2 g/100 g ; ~0,7 g/portion) et riche en fibres solubles.',
-          ar: 'منخفض جداً في الدهون المشبعة (0.2 غ/100 غ؛ ~0.7 غ/حصة) وغني بالألياف الذائبة.',
-        },
-        preparationTip: {
-          en: 'Prepare with olive oil and skinless poultry or strictly vegetarian legume base.',
-          fr: 'Préparez à l’huile d’olive et volaille maigre ou en version végétarienne.',
-          ar: 'حضّره بزيت الزيتون مع الدجاج منزوع الجلد أو كوجبة نباتية بالبقوليات.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Around 217 kcal per 350 g bowl (62 kcal/100 g) with ~16.5 g protein and ~9.5 g fiber promotes strong satiety.',
-          fr: 'Environ 217 kcal par bol de 350 g (62 kcal/100 g) avec ~16,5 g de protéines et ~9,5 g de fibres.',
-          ar: 'نحو 217 سعرة للزبدية 350 غ (62 سعرة/100 غ) مع ~16.5 غ بروتين و~9.5 غ ألياف، ما يدعم الشبع.',
-        },
-        preparationTip: {
-          en: 'Moderate dates or fried accompaniments alongside soup when targeting an energy deficit.',
-          fr: 'Limitez les dattes ou accompagnements frits si vous visez un déficit calorique.',
-          ar: 'اضبط كمية التمر والمقليات بجانبه إذا كنت تستهدف عجزاً سعرياً.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High per 350 g serving for Potassium (~648 mg, >400 mg threshold), Phosphorus (~245 mg, >200 mg threshold), and Sodium (~634 mg).',
-          fr: 'Élevé par portion de 350 g en Potassium (~648 mg, >400 mg), Phosphore (~245 mg, >200 mg) et Sodium (~634 mg).',
-          ar: 'مرتفع في حصة 350 غ من البوتاسيوم (~648 ملغ، >400 ملغ) والفوسفور (~245 ملغ، >200 ملغ) والصوديوم (~634 ملغ).',
-        },
-        preparationTip: {
-          en: 'Soak and pre-boil lentils and chickpeas discarding cooking water, limit tomato paste, and adjust bowl volume to individual renal prescriptions.',
-          fr: 'Faites tremper et pré-cuire les légumineuses en jetant l’eau, et adaptez le volume selon la prescription rénale.',
-          ar: 'انقع البقوليات واسلقها مع التخلص من الماء، وقلّل معجون الطماطم، واضبط حجم الزبدية حسب إرشاد أخصائي الكلى.',
-        },
-      },
-    ],
     dataSource: 'USDA FoodData Central SR Legacy composite recipe (FDC #173647, #172421, #170457, #173757, #170394, #171477, #170459, #169761, #169988, #169997, #171413, #173468)',
+    source: {
+      name: 'USDA FoodData Central SR Legacy composite recipe',
+      url: 'https://fdc.nal.usda.gov/',
+      retrievedAt: null,
+    },
+    saltAssumption: {
+      addedSaltG: 1.5,
+      basis: 'Household pot salt (table salt, FDC #173468) across 350 g serving',
+    },
     dataOrigin: 'ingredient_calculated',
-    reviewedAt: '2026-03-15',
-    reviewedBy: 'MIZANUTRA Clinical Nutrition Editorial Board',
     sourceUrl: 'https://fdc.nal.usda.gov/',
     nutrientRanges: {
       energyKcal: { min: 52, max: 86 },
@@ -781,7 +519,6 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: '1 assiette (340 g)',
       ar: 'حصة (340 غ)',
     },
-    imagePath: '/src/assets/images/dish_chakhchoukha_1796925007554.jpg',
     description: {
       en: 'Paper-thin griddle-baked durum semolina flatbread (rougag) torn and bathed in a spiced tomato, garlic, chickpea, chili, and lean lamb sauce.',
       fr: 'Fines feuilles de semoule cuites sur tajine (rougag) émiettées et nappées d’une sauce épicée aux tomates, pois chiches, ail, piment et viande.',
@@ -830,82 +567,17 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Aucune étude publiée d’IG n’existe pour la Chakhchoukha Biskria (IG/CG Non vérifié). Le rougag fournit ~77,2 g de glucides (~70,0 g disponibles) par portion de 340 g.',
       ar: 'لا توجد دراسة منشورة للمؤشر السكري للشخشوخة البسكرية (غير موثق). يوفر الرقاق نحو 77.2 غ كربوهيدرات (~70.0 غ متاحة) لكل حصة 340 غ.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Thin semolina flatbread absorbs sauce rapidly and provides ~77.2 g total carbs (~70.0 g available carbs) per 340 g serving (GI/GL unverified).',
-          fr: 'Le rougag absorbe rapidement la sauce et fournit ~77,2 g de glucides (~70,0 g disponibles) par portion de 340 g (IG/CG non vérifiés).',
-          ar: 'يتشرب الرقاق المرق بسرعة ويوفر ~77.2 غ كربوهيدرات (~70.0 غ متاحة) في حصة 340 غ (المؤشر والحمل غير موثقين).',
-        },
-        preparationTip: {
-          en: 'Keep rougag sheets compact, boost chickpeas/green salad on the side, and monitor post-meal glucose.',
-          fr: 'Limitez la part de rougag, augmentez la proportion de pois chiches et accompagnez d’une crudité.',
-          ar: 'قلّل كمية الرقاق، وأكثر من الحمص والسلطة الخضراء مع مراقبة سكر ما بعد الوجبة.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High Sodium per 340 g plate (~636 mg, >500 mg threshold; 32% of the 2,000 mg WHO daily limit) even with unsalted tomato paste, rising higher if salted dough and salted paste are combined.',
-          fr: 'Sodium Élevé par assiette de 340 g (~636 mg, >500 mg ; 32 % de la limite OMS de 2 000 mg), davantage si pâte et concentré sont salés.',
-          ar: 'صوديوم مرتفع في صحن 340 غ (~636 ملغ، >500 ملغ؛ 32% من حد منظمة الصحة العالمية)، ويرتفع مع تمليح العجين والمعجون.',
-        },
-        preparationTip: {
-          en: 'Knead rougag with minimal salt and season the sauce with roasted peppers, caraway, and garlic.',
-          fr: 'Pétrissez le rougag avec très peu de sel et misez sur le poivron grillé, le carvi et l’ail.',
-          ar: 'اعجن الرقاق بملح قليل جداً وعزّز نكهة المرق بالفلفل المشوي والثوم والكروية.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Using olive oil and lean lamb foreshank keeps saturated fat modest (~3.1 g per 340 g serving); fatty cuts and extra ghee/butter elevate saturated fat.',
-          fr: 'Avec huile d’olive et jarret maigre, les graisses saturées restent modérées (~3,1 g/portion) ; les morceaux gras les élèvent.',
-          ar: 'باستعمال زيت الزيتون ولحم قليل الدسم تبقى الدهون المشبعة معتدلة (~3.1 غ/حصة)، وترتفع مع القطع الدسمة أو الزبدة.',
-        },
-        preparationTip: {
-          en: 'Stretch rougag lightly with olive oil and choose lean beef, lamb shank, or skinless poultry.',
-          fr: 'Utilisez peu d’huile d’olive pour étaler les feuilles et privilégiez la volaille ou un morceau maigre.',
-          ar: 'قلّل الزيت عند فتح العجين واستعمل لحماً قليل الدسم أو دجاجاً.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Energy-dense dish (167 kcal/100 g; ~568 kcal per 340 g plate) where second helpings quickly exceed 800 kcal.',
-          fr: 'Plat dense en énergie (167 kcal/100 g ; ~568 kcal/assiette de 340 g) où une portion généreuse dépasse vite 800 kcal.',
-          ar: 'طبق مركز نسبياً (167 سعرة/100 غ؛ ~568 سعرة للحصة 340 غ) وقد تتجاوز الوجبة 800 سعرة عند التكبير.',
-        },
-        preparationTip: {
-          en: 'Serve on a smaller individual plate and pair with boiled zucchini or a large green salad.',
-          fr: 'Servez dans une assiette individuelle mesurée avec une grande salade verte.',
-          ar: 'قدّمه في صحن فردي مضبوط مع سلطة خضراء مشبعة.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High per 340 g serving for Potassium (~629 mg, >400 mg threshold), Phosphorus (~279 mg, >200 mg threshold), and Sodium (~636 mg).',
-          fr: 'Élevé par portion de 340 g en Potassium (~629 mg, >400 mg), Phosphore (~279 mg, >200 mg) et Sodium (~636 mg).',
-          ar: 'مرتفع في حصة 340 غ من البوتاسيوم (~629 ملغ، >400 ملغ) والفوسفور (~279 ملغ، >200 ملغ) والصوديوم (~636 ملغ).',
-        },
-        preparationTip: {
-          en: 'Reduce concentrated tomato paste, drain boiled chickpeas well, and reduce portion size if potassium/phosphorus restriction is prescribed.',
-          fr: 'Réduisez le concentré de tomate, égouttez les pois chiches et limitez la portion si potassium/phosphore sont restreints.',
-          ar: 'قلّل معجون الطماطم وصفِّ الحمص المسلوق، وخفّض حجم الحصة إذا أوصى الطبيب بتقييد البوتاسيوم والفوسفور.',
-        },
-      },
-    ],
     dataSource: 'USDA FoodData Central SR Legacy composite recipe (FDC #173647, #168933, #174341, #173757, #170457, #170459, #171413, #170106, #169230, #173468)',
+    source: {
+      name: 'USDA FoodData Central SR Legacy composite recipe',
+      url: 'https://fdc.nal.usda.gov/',
+      retrievedAt: null,
+    },
+    saltAssumption: {
+      addedSaltG: 1.5,
+      basis: 'Household pot salt (table salt, FDC #173468) across 340 g serving',
+    },
     dataOrigin: 'ingredient_calculated',
-    reviewedAt: '2026-03-15',
-    reviewedBy: 'MIZANUTRA Clinical Nutrition Editorial Board',
     sourceUrl: 'https://fdc.nal.usda.gov/',
     nutrientRanges: {
       energyKcal: { min: 108, max: 145 },
@@ -976,79 +648,8 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Les pâtes de blé dur cuites à la vapeur conservent une structure plus ferme, mais la portion reste déterminante.',
       ar: 'عجائن القمح الصلب المطهوة على البخار تحافظ على قوام متماسك، لكن حجم الحصة يبقى عاملاً أساسياً.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Provides ~66.6 g carbs per 340 g plate; turnips and zucchini contribute modest non-starchy volume.',
-          fr: 'Apporte ~66,6 g de glucides par assiette ; les navets et courgettes apportent un volume végétal modéré.',
-          ar: 'توفر ~66.6 غ كربوهيدرات في الصحن؛ وتساعد الكوسة واللفت على إضافة ألياف وحجم نباتي.',
-        },
-        preparationTip: {
-          en: 'Serve generous chicken and turnip/zucchini pieces while keeping noodle base measured.',
-          fr: 'Servez une bonne part de poulet et de navets/courgettes pour une portion modérée de pâtes.',
-          ar: 'أكثر من الدجاج واللفت والكوسة مع تحديد كمية الرشتة في الصحن.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Broth sodium (~748 mg/serving) comes mainly from salting the stock and fresh pasta dough.',
-          fr: 'Le sodium (~748 mg/portion) provient surtout du sel du bouillon et de la pâte.',
-          ar: 'يأتي الصوديوم (~748 ملغ/حصة) أساساً من تمليح المرق وعجين الرشتة.',
-        },
-        preparationTip: {
-          en: 'Use unsalted butter or olive oil and fragrant cinnamon/orange blossom water to reduce salt reliance.',
-          fr: 'Utilisez du beurre doux ou de l’huile d’olive et aromatisez à la cannelle pour réduire le sel.',
-          ar: 'استعمل زيت الزيتون أو زبدة غير مملحة مع القرفة لتقليل الحاجة للملح.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Traditional finishing with butter or smen raises saturated fat; using olive oil and skinless chicken keeps saturated fat low.',
-          fr: 'La finition traditionnelle au beurre/smen élève les graisses saturées ; l’huile d’olive les maintient basses.',
-          ar: 'إضافة الزبدة أو السمن عند التقديم ترفع الدهون المشبعة؛ بينما يحافظ زيت الزيتون على انخفاضها.',
-        },
-        preparationTip: {
-          en: 'Finish steamed rechta with olive oil instead of butter.',
-          fr: 'Beurrez légèrement à l’huile d’olive plutôt qu’au beurre ou smen.',
-          ar: 'ادهن الرشتة بزيت الزيتون بدل الزبدة أو السمن.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: '~507 kcal per 340 g serving; easy to over-consume when drenched in extra butter.',
-          fr: '~507 kcal par assiette de 340 g ; l’ajout excessif de beurre augmente vite l’apport.',
-          ar: 'نحو 507 سعرة في حصة 340 غ؛ وقد تزيد كثيراً مع السمن المضاف.',
-        },
-        preparationTip: {
-          en: 'Measure pasta portion (140–160 g steamed) and avoid extra fat drizzle at the table.',
-          fr: 'Pesez ou mesurez les pâtes cuites (140–160 g) sans ajout de gras supplémentaire à table.',
-          ar: 'اضبط كمية الرشتة المطهوة (140–160 غ) دون إضافة دهون زائدة على المائدة.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'awareness',
-        note: {
-          en: 'White broth (without tomato paste) yields lower potassium (~646 mg/340 g) than red-sauce dishes, though chickpeas and poultry still contribute potassium and phosphorus.',
-          fr: 'Le bouillon blanc (sans tomate) apporte moins de potassium (~646 mg/340 g) que les sauces rouges.',
-          ar: 'المرق الأبيض (دون طماطم) أقل بوتاسيومياً (~646 ملغ/340 غ) من الصلصات الحمراء، مع بقاء مساهمة الحمص والدجاج.',
-        },
-        preparationTip: {
-          en: 'Pre-boil turnips and chickpeas separately if strict potassium control is needed.',
-          fr: 'Pré-cuisez navets et pois chiches séparément si un contrôle strict du potassium est indiqué.',
-          ar: 'اسلق اللفت والحمص مسبقاً وصفّهما إذا كان تقييد البوتاسيوم مطلوباً.',
-        },
-      },
-    ],
     dataSource: 'CIQUAL / USDA FDC composite recipe model',
+    dataOrigin: 'estimated',
   },
   {
     id: 'tajine-zitoune',
@@ -1105,79 +706,8 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Très faible teneur en glucides (4,5 g/100 g), mais le pain d’accompagnement détermine la charge glycémique du repas.',
       ar: 'منخفض الكربوهيدرات جداً (4.5 غ/100 غ)، غير أن الخبز المرافق هو الذي يحدد الحمل السكري للوجبة.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'awareness',
-        note: {
-          en: 'High protein and minimal carbohydrates (~12.6 g carbs/serving); bread portion is the primary carbohydrate driver.',
-          fr: 'Riche en protéines et très pauvre en glucides (~12,6 g/portion) ; la portion de pain reste le facteur glycémique principal.',
-          ar: 'غني بالبروتين ومنخفض الكربوهيدرات (~12.6 غ/حصة)؛ لذا فإن كمية الخبز المرافق هي الأساس.',
-        },
-        preparationTip: {
-          en: 'Pair with a small portion of whole-grain kesra or barley bread and extra green salad.',
-          fr: 'Accompagnez d’une petite portion de kesra complète et d’une salade verte.',
-          ar: 'تناوله مع قطعة محددة من كسرة القمح الكامل وسلطة خضراء.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Brined green olives elevate sodium sharply (~1,302 mg Na per 280 g serving even after partial blanching; much higher if unblanched).',
-          fr: 'Les olives en saumure élèvent fortement le sodium (~1 302 mg/portion même après blanchiment partiel).',
-          ar: 'الزيتون المخلل يرفع الصوديوم بشكل ملحوظ (~1302 ملغ في 280 غ حتى بعد الغلي الجزئي).',
-        },
-        preparationTip: {
-          en: 'Boil olives 2–3 times in fresh water (or use low-sodium cured olives), add zero extra salt to the sauce, and finish with lemon.',
-          fr: 'Blanchissez les olives 2 à 3 fois dans une eau renouvelée, ne salez pas la sauce et terminez au citron.',
-          ar: 'اغلِ الزيتون 2–3 مرات مع تغيير الماء، ولا تُضف ملحاً للصلصة نهائياً، واعتمد على الليمون.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Monounsaturated fats from olives and olive oil are favorable, while sodium load requires caution for blood pressure.',
-          fr: 'Les graisses mono-insaturées des olives sont favorables, mais la teneur en sodium demande vigilance.',
-          ar: 'دهون الزيتون الأحادية مفيدة للقلب، لكن ارتفاع الصوديوم يتطلب الحذر لمرضى الضغط.',
-        },
-        preparationTip: {
-          en: 'Keep chicken skinless and double-blanch olives.',
-          fr: 'Retirez la peau du poulet et dessalez soigneusement les olives.',
-          ar: 'انزع جلد الدجاج واسلق الزيتون جيداً لتقليل الملوحة.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'awareness',
-        note: {
-          en: 'High satiety from ~30 g protein per 280 g serving (~347 kcal), provided sauce oil and bread dipping are controlled.',
-          fr: 'Forte satiété (~30 g de protéines pour ~347 kcal/portion) si l’huile et le pain sont maîtrisés.',
-          ar: 'يمنح شبعاً عالياً (~30 غ بروتين و~347 سعرة للحصة) بشرط ضبط الزيت والخبز.',
-        },
-        preparationTip: {
-          en: 'Eat with a fork alongside steamed vegetables rather than soaking sauce with white bread.',
-          fr: 'Dégustez à la fourchette avec des légumes plutôt qu’en sauçant avec du pain blanc.',
-          ar: 'تناوله بالشوكة مع خضار إضافية بدل غمس الخبز الأبيض في الصلصة.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Notable sodium and moderate phosphorus (~294 mg/280 g) from poultry; potassium is moderate (~588 mg/280 g).',
-          fr: 'Sodium notable et phosphore modéré (~294 mg/280 g) issus de la volaille ; potassium modéré (~588 mg/280 g).',
-          ar: 'صوديوم مرتفع نسبياً وفوسفور متوسط (~294 ملغ/280 غ) من الدجاج، وبوتاسيوم متوسط (~588 ملغ/280 غ).',
-        },
-        preparationTip: {
-          en: 'Thoroughly desalinate olives, avoid phosphate-injected commercial poultry, and watch portion size.',
-          fr: 'Dessalez longuement les olives, évitez les volailles injectées aux phosphates et ajustez la portion.',
-          ar: 'تخلّص من ملح الزيتون جيداً، وتجنب الدواجن المعالجة بالفوسفات، واضبط الحصة.',
-        },
-      },
-    ],
     dataSource: 'USDA FDC & CIQUAL composite stew model',
+    dataOrigin: 'estimated',
   },
   {
     id: 'dolma-courgette',
@@ -1234,79 +764,8 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Plat riche en légumes à faible charge glucidique (~20 g pour 300 g) et bonne densité protéique.',
       ar: 'طبق غني بالخضار ومنخفض الحمل السكري (~20 غ كربوهيدرات في 300 غ) مع بروتين جيد.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Low carbohydrate density (6.8 g/100 g) makes it easy to integrate into carbohydrate-budgeted meals.',
-          fr: 'Faible densité glucidique (6,8 g/100 g) facilitant l’intégration dans un plan glucidique structuré.',
-          ar: 'كثافة كربوهيدراتية منخفضة (6.8 غ/100 غ)، ما يسهل إدماجه في خطط تنظيم السكر.',
-        },
-        preparationTip: {
-          en: 'Keep rice proportion small inside the stuffing and pair with a measured piece of whole bread if needed.',
-          fr: 'Limitez la quantité de riz dans la farce et dosez le pain d’accompagnement.',
-          ar: 'حافظ على كمية أرز قليلة داخل الحشو واضبط حصة الخبز المرافق.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Relatively gentle sodium (~585 mg/300 g) with lemon acidity reducing the sensory need for table salt.',
-          fr: 'Sodium modéré (~585 mg/300 g) ; l’acidité du citron réduit naturellement le besoin en sel.',
-          ar: 'صوديوم معتدل نسبياً (~585 ملغ/300 غ) وتساعد حموضة الليمون على تقليل الحاجة للملح.',
-        },
-        preparationTip: {
-          en: 'Season stuffing with parsley, black pepper, and cinnamon while keeping added salt minimal.',
-          fr: 'Parfumez la farce au persil, poivre et cannelle en salant très légèrement.',
-          ar: 'تبّل الحشو بالبقدونس والفلفل والقرفة مع تقليل الملح المضاف.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Using lean 5% fat minced beef or minced turkey/chicken keeps saturated fat modest (1.4 g/100 g).',
-          fr: 'L’emploi de viande maigre à 5 % MG ou volaille maintient les graisses saturées modestes (1,4 g/100 g).',
-          ar: 'استخدام اللحم المفروم قليل الدسم أو الدجاج يبقي الدهون المشبعة منخفضة (1.4 غ/100 غ).',
-        },
-        preparationTip: {
-          en: 'Avoid pan-frying stuffed zucchini before simmering; simmer directly in broth.',
-          fr: 'Évitez de frire les courgettes farcies avant de les mijoter ; cuisez directement au bouillon.',
-          ar: 'تجنب قلي الكوسة قبل الطهي واطهُها مباشرة في المرق.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Low calorie density (98 kcal/100 g, ~294 kcal per serving) with high vegetable volume and protein.',
-          fr: 'Faible densité calorique (98 kcal/100 g, ~294 kcal/portion) avec fort volume de légumes et protéines.',
-          ar: 'سعرات منخفضة (98 سعرة/100 غ) مع حجم خضار كبير وبروتين مشبع.',
-        },
-        preparationTip: {
-          en: 'Serve with extra steamed greens or salad rather than deep-fried potato sides.',
-          fr: 'Servez avec des crudités plutôt qu’avec des frites.',
-          ar: 'قدّمه مع سلطة خضراء بدل البطاطا المقلية.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Zucchini and chickpeas provide moderate potassium (~705 mg/300 g) and phosphorus (~282 mg/300 g).',
-          fr: 'Courgettes et pois chiches apportent un potassium (~705 mg/300 g) et un phosphore (~282 mg/300 g) modérés.',
-          ar: 'توفر الكوسة والحمص بوتاسيوم متوسطاً (~705 ملغ/300 غ) وفوسفوراً (~282 ملغ/300 غ).',
-        },
-        preparationTip: {
-          en: 'Omit chickpeas or reduce broth volume if potassium targets are strict.',
-          fr: 'Réduisez les pois chiches et le volume de bouillon en cas de restriction stricte en potassium.',
-          ar: 'قلّل الحمص وكمية المرق في الصحن إذا كانت حدود البوتاسيوم صارمة.',
-        },
-      },
-    ],
     dataSource: 'USDA FDC & CIQUAL composite model',
+    dataOrigin: 'estimated',
   },
   {
     id: 'loubia-bida',
@@ -1363,79 +822,8 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Très riche en fibres de légumineuses (5,4 g/100 g), produisant une réponse glycémique lente et modérée.',
       ar: 'غنية جداً بالألياف البقولية (5.4 غ/100 غ)، ما يمنح استجابة سكرية بطيئة ومستقرة.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'awareness',
-        note: {
-          en: '17.3 g fiber per 320 g serving supports glycemic stability, though ~52 g total carbs still counts toward meal totals alongside bread.',
-          fr: '17,3 g de fibres par bol soutiennent la glycémie, mais les ~52 g de glucides comptent avec le pain.',
-          ar: 'توفر الحصة 17.3 غ ألياف داعمة لاستقرار السكر، مع احتساب ~52 غ كربوهيدرات ضمن الوجبة.',
-        },
-        preparationTip: {
-          en: 'Eat with a small whole-grain side or salad rather than a large white baguette.',
-          fr: 'Consommez avec une salade plutôt qu’une grande quantité de baguette blanche.',
-          ar: 'تناولها مع سلطة خضراء وكمية محدودة من الخبز الكامل.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'High natural potassium (1,088 mg/320 g) helps balance sodium (~832 mg/320 g), provided salting is restrained.',
-          fr: 'Riche en potassium (1 088 mg/320 g) contrebalançant le sodium (~832 mg/320 g) si le salage reste modéré.',
-          ar: 'غنية بالبوتاسيوم الطبيعي (1088 ملغ/320 غ) بشرط الاعتدال في التمليح.',
-        },
-        preparationTip: {
-          en: 'Use generous cumin, garlic, and fresh tomatoes instead of heavy salted tomato paste.',
-          fr: 'Misez sur le cumin, l’ail et les tomates fraîches plutôt que le concentré très salé.',
-          ar: 'أكثر من الكمون والثوم والطماطم الطازجة وقلّل المعجون والملح.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Soluble bean fiber and minimal saturated fat (0.4 g/100 g) are strongly aligned with lipid-lowering dietary patterns.',
-          fr: 'Les fibres solubles et très peu de graisses saturées (0,4 g/100 g) soutiennent la santé cardiovasculaire.',
-          ar: 'الألياف الذائبة وانخفاض الدهون المشبعة (0.4 غ/100 غ) تدعم صحة القلب والشرايين.',
-        },
-        preparationTip: {
-          en: 'Finish with a drizzle of extra virgin olive oil and omit fatty meat cuts.',
-          fr: 'Ajoutez un filet d’huile d’olive vierge et évitez les viandes grasses.',
-          ar: 'أضف قطرات من زيت الزيتون البكر وتجنب اللحوم الدسمة.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Plant protein (~20.5 g) and high fiber (~17.3 g) in ~378 kcal/bowl promote long-lasting fullness.',
-          fr: 'Protéines végétales (~20,5 g) et fibres élevées (~17,3 g) pour ~378 kcal favorisent une satiété durable.',
-          ar: 'توفر ~20.5 غ بروتين و~17.3 غ ألياف في ~378 سعرة ما يعزز الشبع الطويل.',
-        },
-        preparationTip: {
-          en: 'Measure bread accompaniment carefully since dipping bread doubles meal calories.',
-          fr: 'Maîtrisez la portion de pain qui peut facilement doubler les calories du repas.',
-          ar: 'راقب كمية الخبز لأن الغمس قد يضاعف السعرات.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'White beans are concentrated in potassium (1,088 mg/320 g) and phosphorus (346 mg/320 g), although plant phytate phosphorus has lower intestinal absorption than phosphate additives.',
-          fr: 'Les haricots blancs sont très riches en potassium (1 088 mg/320 g) et phosphore (346 mg/320 g), bien que le phosphore végétal soit moins absorbé que les additifs.',
-          ar: 'الفاصولياء غنية جداً بالبوتاسيوم (1088 ملغ/320 غ) والفوسفور (346 ملغ/320 غ)، مع ملاحظة أن امتصاص الفوسفور النباتي أقل من المضافات الصناعية.',
-        },
-        preparationTip: {
-          en: 'Soak overnight, discard soaking water, boil and drain before adding sauce; adjust portion strictly with renal team guidance.',
-          fr: 'Faites tremper toute la nuit, jetez l’eau, pré-cuisez et égouttez avant de mijoter ; adaptez selon avis néphrologique.',
-          ar: 'انقع الفاصولياء ليلاً وتخلص من الماء، ثم اسلقها وصفّها قبل إضافة الصلصة، واستشر أخصائي الكلى.',
-        },
-      },
-    ],
     dataSource: 'USDA FDC & FAO/INFOODS composite legume dish',
+    dataOrigin: 'estimated',
   },
   {
     id: 'karantika',
@@ -1492,79 +880,8 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'La farine de pois chiches a un impact modéré, mais le service traditionnel en sandwich baguette augmente fortement la charge glycémique.',
       ar: 'دقيق الحمص ذو تأثير سكري معتدل، لكن تناوله داخل خبز الباغيت الأبيض يضاعف الحمل السكري.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Alone, 200 g provides ~29 g carbs and 13.6 g protein; eating inside white bread adds 45–60 g refined carbohydrates.',
-          fr: 'Seule, 200 g apportent ~29 g de glucides ; en sandwich dans du pain blanc, s’ajoutent 45–60 g de glucides raffinés.',
-          ar: 'وحدها توفر 200 غ نحو 29 غ كربوهيدرات و13.6 غ بروتين؛ أما داخل الخبز الأبيض فتضاف 45–60 غ كربوهيدرات مكررة.',
-        },
-        preparationTip: {
-          en: 'Serve Karantika on a plate with fork and green salad or harissa rather than inside a baguette.',
-          fr: 'Dégustez-la à l’assiette avec salade et harissa plutôt qu’en sandwich baguette.',
-          ar: 'تناولها بالملعقة في صحن مع سلطة بدل الساندويتش.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Homemade Karantika has ~580 mg sodium per 200 g slice, whereas street versions and harissa toppings vary higher.',
-          fr: 'Fait maison : ~580 mg de sodium par part de 200 g ; les versions de rue et la harissa augmentent l’apport.',
-          ar: 'النسخة المنزلية تحتوي ~580 ملغ صوديوم في 200 غ، بينما قد ترتفع في المأكولات الجاهزة ومع الهريسة.',
-        },
-        preparationTip: {
-          en: 'Bake at home with reduced salt and lean heavily on roasted cumin.',
-          fr: 'Préparez-la maison avec peu de sel et beaucoup de cumin.',
-          ar: 'حضّرها منزلياً بملح قليل مع وفرة من الكمون.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Low saturated fat (0.9 g/100 g) when baked with olive or rapeseed oil.',
-          fr: 'Faible en acides gras saturés (0,9 g/100 g) avec de l’huile d’olive ou de colza.',
-          ar: 'منخفضة الدهون المشبعة (0.9 غ/100 غ) عند تحضيرها بزيت الزيتون أو الكولزا.',
-        },
-        preparationTip: {
-          en: 'Use olive oil in the batter and brush the pan lightly.',
-          fr: 'Utilisez de l’huile d’olive dans l’appareil et huilez légèrement le moule.',
-          ar: 'استعمل زيت الزيتون في الخليط وادهن الصينية برفق.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: '272 kcal per 200 g slice is reasonable, yet double-carb bread sandwiching raises calories to >600 kcal.',
-          fr: '272 kcal la part de 200 g ; l’ajout de pain porte facilement le repas au-delà de 600 kcal.',
-          ar: '272 سعرة للقطعة (200 غ)، لكن تناولها بالخبز يرفع السعرات إلى أكثر من 600 سعرة.',
-        },
-        preparationTip: {
-          en: 'Enjoy plate-style with chopped tomato-onion salad.',
-          fr: 'Servez à l’assiette avec une salade tomate-oignon.',
-          ar: 'قدّمها في صحن مع سلطة طماطم وبصل.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Chickpea flour and egg provide ~436 mg potassium and ~204 mg phosphorus per 200 g portion.',
-          fr: 'Farine de pois chiches et œuf apportent ~436 mg de potassium et ~204 mg de phosphore par part de 200 g.',
-          ar: 'يوفر دقيق الحمص والبيض ~436 ملغ بوتاسيوم و~204 ملغ فوسفور في حصة 200 غ.',
-        },
-        preparationTip: {
-          en: 'Skip commercial milk or phosphate-rich baking powders; keep portion to 120–150 g if monitoring phosphorus.',
-          fr: 'Évitez levures phosphatées et lait ajouté, et adaptez la part selon le bilan phosphoré.',
-          ar: 'تجنب الخمائر الكيميائية الفوسفاتية والحليب الإضافي واضبط الحصة حسب التحاليل.',
-        },
-      },
-    ],
     dataSource: 'USDA FDC chickpea flour composite bake',
+    dataOrigin: 'estimated',
   },
   {
     id: 'mtewem',
@@ -1621,79 +938,8 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Très faible densité glucidique (5,2 g/100 g) ; protéines et lipides dominent l’apport.',
       ar: 'منخفض الكربوهيدرات جداً (5.2 غ/100 غ)؛ البروتين والدهون هما المكونان الرئيسيان.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Minimal direct carbohydrates (~13.5 g/serving), though higher saturated fat warrants attention for cardiometabolic health.',
-          fr: 'Peu de glucides directs (~13,5 g/portion), mais les graisses saturées demandent attention sur le plan cardiométabolique.',
-          ar: 'كربوهيدرات مباشرة منخفضة (~13.5 غ/حصة)، لكن الدهون المشبعة تستدعي الانتباه لصحة القلب.',
-        },
-        preparationTip: {
-          en: 'Use lean minced beef/poultry and pair with steamed green beans or salad.',
-          fr: 'Préférez une viande hachée maigre et servez avec des haricots verts ou une salade.',
-          ar: 'استعمل لحماً مفروم قليل الدسم وقدّمه مع فاصولياء خضراء أو سلطة.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Garlic and cumin offer strong flavor without heavy salt (~728 mg Na/260 g when lightly salted).',
-          fr: 'L’ail et le cumin parfument intensément sans excès de sel (~728 mg Na/260 g).',
-          ar: 'الثوم والكمون يمنحان نكهة قوية تتيح تقليل الملح (~728 ملغ صوديوم/260 غ).',
-        },
-        preparationTip: {
-          en: 'Rely on crushed garlic, lemon, and black pepper and omit finishing salt.',
-          fr: 'Misez sur l’ail, le citron et le poivre noir en évitant le salage excessif.',
-          ar: 'اعتمد على الثوم المهروس والليمون والفلفل الأسود مع تقليل الملح.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Traditional fatty lamb/beef and smen supply ~10.7 g saturated fat per 260 g serving.',
-          fr: 'L’agneau ou le bœuf gras et le smen apportent ~10,7 g de graisses saturées par portion.',
-          ar: 'لحم الضأن الدسم والسمن يوفران ~10.7 غ دهون مشبعة في حصة 260 غ.',
-        },
-        preparationTip: {
-          en: 'Switch to 5% fat lean beef or turkey breast meatballs, sauté in olive oil, and keep almond garnish unsalted/dry-roasted.',
-          fr: 'Optez pour du bœuf à 5 % MG ou de la dinde, cuisez à l’huile d’olive et grillez les amandes à sec.',
-          ar: 'استعمل لحم بقر 5% دسم أو ديك رومي مع زيت الزيتون وحمّص اللوز جافاً.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Energy-dense dish (~481 kcal/260 g) before adding bread.',
-          fr: 'Plat dense en énergie (~481 kcal/260 g) avant même le pain.',
-          ar: 'طبق مركز بالطاقة (~481 سعرة في 260 غ) قبل احتساب الخبز.',
-        },
-        preparationTip: {
-          en: 'Portion 4–5 small meatballs with abundant broth vegetables and modest bread.',
-          fr: 'Limitez à 4–5 petites boulettes avec une grande salade verte.',
-          ar: 'اكتفِ بـ 4–5 كرات صغيرة مع خضار ورقية.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High protein (36.9 g/260 g), phosphorus (377 mg/260 g), and potassium (689 mg/260 g) from meat, chickpeas, and almonds.',
-          fr: 'Apports élevés en protéines (36,9 g/260 g), phosphore (377 mg/260 g) et potassium (689 mg/260 g).',
-          ar: 'مرتفع البروتين (36.9 غ/260 غ) والفوسفور (377 ملغ) والبوتاسيوم (689 ملغ) من اللحم والحمص واللوز.',
-        },
-        preparationTip: {
-          en: 'Smaller meatball portion and omitting/limiting almond and chickpea garnish helps match non-dialysis CKD protein and phosphorus targets.',
-          fr: 'Réduire le nombre de boulettes et limiter amandes/pois chiches aide à respecter les cibles rénales pré-dialyse.',
-          ar: 'تقليل عدد الكرات واللوز والحمص يساعد على التوافق مع حدود البروتين والفوسفور في مراحل الكلى قبل الغسيل.',
-        },
-      },
-    ],
     dataSource: 'USDA FDC & CIQUAL composite meat dish',
+    dataOrigin: 'estimated',
   },
   {
     id: 'berkoukes',
@@ -1750,79 +996,8 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Les gros grains hydratés et légumineuses offrent une densité glycémique modérée (~64 g glucides par bol).',
       ar: 'الحبيبات الخشنة المطهوة في المرق مع البقوليات والخضار تعطي تأثيراً سكرياً متوسطاً.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Provides ~64 g carbs and ~10 g fiber per 350 g bowl; total grain-to-vegetable ratio determines glycemic response.',
-          fr: 'Apporte ~64 g de glucides et ~10 g de fibres par bol ; le ratio grains/légumes guide la glycémie.',
-          ar: 'توفر الحصة ~64 غ كربوهيدرات و~10 غ ألياف؛ وتتحكم نسبة البركوكس للخضار في مستوى السكر.',
-        },
-        preparationTip: {
-          en: 'Use whole-wheat berkoukes and keep vegetables abundant in the ladle.',
-          fr: 'Privilégiez le berkoukes complet avec beaucoup de légumes dans le bol.',
-          ar: 'استعمل بركوكس القمح الكامل وزِد كمية الخضار في الوعاء.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Avoid adding traditional salted dried meat (gueddid) or fermented salted butter (klila/smen) when sodium reduction is desired.',
-          fr: 'Évitez l’ajout traditionnel de viande séchée salée (gueddid) ou de beurre rance salé pour limiter le sodium.',
-          ar: 'تجنب إضافة القديد المملح أو الكليلة والدهان المملح عند السعي لتقليل الصوديوم.',
-        },
-        preparationTip: {
-          en: 'Prepare with fresh vegetables, herbs, olive oil, and zero gueddid.',
-          fr: 'Préparez avec légumes frais, herbes et huile d’olive sans gueddid.',
-          ar: 'حضّره بالخضار الطازجة والأعشاب وزيت الزيتون دون قديد.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Very low saturated fat (0.4 g/100 g) when made vegetarian or with olive oil.',
-          fr: 'Très pauvre en graisses saturées (0,4 g/100 g) en version végétarienne à l’huile d’olive.',
-          ar: 'منخفض الدهون المشبعة (0.4 غ/100 غ) عند تحضيره بزيت الزيتون والخضار.',
-        },
-        preparationTip: {
-          en: 'Serve as a plant-forward main bowl finished with a teaspoon of olive oil.',
-          fr: 'Servez en plat végétal complété d’une cuillère à café d’huile d’olive.',
-          ar: 'قدّمه كطبق نباتي غني مع ملعقة صغيرة من زيت الزيتون.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'awareness',
-        note: {
-          en: '~392 kcal per 350 g bowl with high warm liquid volume and 10 g fiber.',
-          fr: '~392 kcal pour 350 g avec un grand volume liquide chaud et 10 g de fibres.',
-          ar: 'نحو 392 سعرة في 350 غ مع حجم سائل دافئ و10 غ ألياف مشبعة.',
-        },
-        preparationTip: {
-          en: 'Eat slowly as a standalone meal without extra bread.',
-          fr: 'Consommez en plat unique sans pain supplémentaire.',
-          ar: 'تناوله كوجبة متكاملة منفردة دون خبز إضافي.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'moderate_attention',
-        note: {
-          en: 'Contains ~735 mg potassium and ~273 mg phosphorus per 350 g bowl from legumes, tomato, and whole grains.',
-          fr: 'Contient ~735 mg de potassium et ~273 mg de phosphore par bol de 350 g.',
-          ar: 'يحتوي على ~735 ملغ بوتاسيوم و~273 ملغ فوسفور في حصة 350 غ.',
-        },
-        preparationTip: {
-          en: 'Pre-soak and boil legumes separately, limit tomato concentrate, and mind fluid limits.',
-          fr: 'Pré-cuisez les légumineuses à part et surveillez le volume de liquide.',
-          ar: 'اسلق البقوليات مسبقاً وقلّل معجون الطماطم وانتبه لحجم السوائل.',
-        },
-      },
-    ],
     dataSource: 'FAO/INFOODS & USDA FDC composite model',
+    dataOrigin: 'estimated',
   },
   {
     id: 'bourek-annabi',
@@ -1879,79 +1054,8 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'La feuille fine et la purée absorbent l’huile et se digèrent vite ; la cuisson au four améliore nettement le profil.',
       ar: 'العجين الرفيع والبطاطا المهروسة يمتصان الزيت ويُهضمان بسرعة؛ الخبز في الفرن يحسّن القيمة كثيراً.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'high_attention',
-        note: {
-          en: '1 piece (~145 g) delivers ~29 g fast-digesting starch plus ~19 g fat (~351 kcal), often eaten alongside soup.',
-          fr: '1 pièce (~145 g) apporte ~29 g d’amidon rapide et ~19 g de lipides (~351 kcal), souvent en plus d’une soupe.',
-          ar: 'توفر الحبة (~145 غ) نحو 29 غ نشويات سريعة و19 غ دهون (~351 سعرة)، وغالباً ما تؤكل مع الشربة.',
-        },
-        preparationTip: {
-          en: 'Bake in the oven/air-fryer instead of deep frying, increase parsley/spinach in the filling, and count its starch in the meal total.',
-          fr: 'Cuisez au four/air-fryer, enrichissez la farce en persil/épinards et comptabilisez ses glucides avec la soupe.',
-          ar: 'اخبزه في الفرن أو القلاية الهوائية، وزِد البقدونس أو السبانخ في الحشو، واحتسب نشوياته مع الشربة.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Canned tuna, capers, cheese, and salted pastry elevate sodium (~558 mg Na in a single 145 g piece).',
-          fr: 'Thon en boîte, câpres, fromage et pâte salée élèvent le sodium (~558 mg Na dans une seule pièce).',
-          ar: 'التونة المعلبة والكبار والجبن ترفع الصوديوم (~558 ملغ في قطعة واحدة).',
-        },
-        preparationTip: {
-          en: 'Swap capers/processed cheese for fresh lemon, parsley, and unsalted fresh minced poultry or water-packed rinsed tuna.',
-          fr: 'Remplacez câpres et fromage fondu par du citron, persil et volaille fraîche ou thon rincé.',
-          ar: 'استبدل الكبار والجبن المملح بالليمون والبقدونس والدجاج المفروم أو تونة مغسولة.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Pan-frying increases oxidized lipids and total fat (~19.4 g/piece), while processed cheese adds saturated fat.',
-          fr: 'La friture augmente les lipides oxydés (~19,4 g/pièce) et les fromages fondus ajoutent des graisses saturées.',
-          ar: 'القلي يرفع الدهون (~19.4 غ/قطعة) كما يضيف الجبن المطبوخ دهوناً مشبعة.',
-        },
-        preparationTip: {
-          en: 'Brush lightly with olive oil and bake at 200 °C; skip processed cheese triangles.',
-          fr: 'Badigeonnez légèrement d’huile d’olive et cuisez au four à 200 °C sans fromage fondu.',
-          ar: 'ادهنه خفيفاً بزيت الزيتون واخبزه في الفرن على 200 درجة دون جبن مطبوخ.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High energy density (242 kcal/100 g); eating 2 fried pieces adds >700 kcal before the main soup.',
-          fr: 'Forte densité calorique (242 kcal/100 g) ; 2 pièces frites dépassent 700 kcal avant le plat principal.',
-          ar: 'كثافة سعرية عالية (242 سعرة/100 غ)؛ قطعتان مقليتان تتجاوزان 700 سعرة قبل الطبق الرئيسي.',
-        },
-        preparationTip: {
-          en: 'Oven-bake (cuts ~35–45% of fat calories) and treat 1 piece as a structured meal component.',
-          fr: 'Cuisez au four (réduit ~35–45 % des calories lipidiques) et limitez à 1 pièce.',
-          ar: 'اخبزه في الفرن لتقليل دهون القلي بنحو 40% واكتفِ بقطعة واحدة.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Processed cheese (phosphate additives), mashed potato (potassium ~377 mg/piece), and canned tuna sodium require caution.',
-          fr: 'Fromage fondu (additifs phosphatés), pomme de terre (potassium ~377 mg/pièce) et sodium du thon demandent prudence.',
-          ar: 'الجبن المطبوخ (مضافات الفوسفات) والبطاطا (بوتاسيوم ~377 ملغ/قطعة) وصوديوم التونة تستدعي الحذر.',
-        },
-        preparationTip: {
-          en: 'Omit processed cheese, double-boil potato cubes before mashing to leach potassium, and use fresh chicken.',
-          fr: 'Supprimez le fromage fondu, faites bouillir deux fois les pommes de terre pour réduire le potassium et préférez le poulet frais.',
-          ar: 'احذف الجبن المطبوخ، واسلق البطاطا مرتين مع تبديل الماء لتقليل البوتاسيوم، واستعمل دجاجاً طازجاً.',
-        },
-      },
-    ],
     dataSource: 'USDA FDC & CIQUAL fried pastry composite',
+    dataOrigin: 'estimated',
   },
   {
     id: 'tamina',
@@ -2008,78 +1112,7 @@ export const ALGERIAN_DISHES: AlgerianDish[] = [
       fr: 'Sucres libres concentrés (26,4 g/100 g) associés à l’amidon torréfié et au beurre ; convient uniquement en petite portion.',
       ar: 'تركيز عالٍ من السكريات الحرة (26.4 غ/100 غ) مع السميد والزبدة؛ يُناسب الحصص الصغيرة فقط.',
     },
-    conditionNotes: [
-      {
-        condition: 'diabetes',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Even a small 60 g portion supplies ~35 g carbohydrates (~16 g free sugars); large bowls drive rapid glucose spikes.',
-          fr: 'Même 60 g apportent ~35 g de glucides (~16 g de sucres) ; une grande part provoque un pic rapide.',
-          ar: 'حتى حصة صغيرة (60 غ) تحتوي ~35 غ كربوهيدرات (~16 غ سكريات)؛ الكميات الكبيرة ترفع السكر سريعاً.',
-        },
-        preparationTip: {
-          en: 'Keep strictly to 1–2 teaspoons (30–40 g) following a fiber-rich meal rather than on an empty stomach.',
-          fr: 'Limitez à 1–2 cuillères à café (30–40 g) en fin de repas riche en fibres.',
-          ar: 'اكتفِ بملعقة أو ملعقتين صغيرتين بعد وجبة غنية بالألياف وليس على معدة فارغة.',
-        },
-      },
-      {
-        condition: 'hypertension',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Very low in sodium (28 mg/100 g) when prepared with unsalted butter.',
-          fr: 'Très pauvre en sodium (28 mg/100 g) avec du beurre doux.',
-          ar: 'منخفض الصوديوم جداً (28 ملغ/100 غ) عند استخدام الزبدة غير المملحة.',
-        },
-        preparationTip: {
-          en: 'Ensure unsalted butter is used and avoid salted nut toppings.',
-          fr: 'Utilisez du beurre doux et des amandes non salées.',
-          ar: 'استعمل زبدة غير مملحة ومكسرات غير مملحة.',
-        },
-      },
-      {
-        condition: 'cardiovascular',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'High saturated fat (12.1 g/100 g) from butter plus high free sugars impact LDL and triglycerides when consumed frequently.',
-          fr: 'Teneur élevée en graisses saturées (12,1 g/100 g) et sucres libres impactant LDL et triglycérides si fréquente.',
-          ar: 'غنية بالدهون المشبعة (12.1 غ/100 غ) والسكريات الحرة ما قد يؤثر على الكوليسترول والدهون الثلاثية عند التكرار.',
-        },
-        preparationTip: {
-          en: 'Reserve for occasional celebrations in small spoons; partial substitution with almond butter or olive oil lowers saturated fat.',
-          fr: 'Réservez aux occasions en petites quantités ; remplacer une partie du beurre par de la purée d’amande réduit les graisses saturées.',
-          ar: 'اجعلها للمناسبات وبكمية صغيرة، ويمكن استبدال جزء من الزبدة بزبدة اللوز أو زيت الزيتون.',
-        },
-      },
-      {
-        condition: 'obesity',
-        focusLevel: 'high_attention',
-        note: {
-          en: 'Very high energy density (438 kcal/100 g): 100 g equals a full lunch in calories with low satiety.',
-          fr: 'Très haute densité calorique (438 kcal/100 g) avec faible satiété.',
-          ar: 'كثافة سعرية عالية جداً (438 سعرة/100 غ) مع شبع منخفض.',
-        },
-        preparationTip: {
-          en: 'Measure a 30–40 g tasting portion (~130–175 kcal) in a small espresso saucer.',
-          fr: 'Servez une dégustation de 30–40 g dans une petite soucoupe.',
-          ar: 'قدّم حصة تذوق صغيرة (30–40 غ) في صحن صغير.',
-        },
-      },
-      {
-        condition: 'ckd',
-        focusLevel: 'awareness',
-        note: {
-          en: 'Lower in potassium (~77 mg per 60 g serving) and sodium, though phosphorus (~58 mg/60 g) and high glycemic sugar matter in diabetic kidney disease.',
-          fr: 'Faible en potassium (~77 mg/60 g) et sodium, mais la charge sucrée importe en cas de néphropathie diabétique.',
-          ar: 'منخفضة البوتاسيوم (~77 ملغ/60 غ) والصوديوم، لكن سكرياتها تهم مرضى اعتلال الكلى السكري.',
-        },
-        preparationTip: {
-          en: 'Keep nut/sesame toppings light if phosphorus or potassium limits apply.',
-          fr: 'Modérez la garniture d’amandes ou sésame selon vos bilans.',
-          ar: 'قلّل تزيين المكسرات والسمسم إذا كان لديك تقييد للفوسفور أو البوتاسيوم.',
-        },
-      },
-    ],
     dataSource: 'USDA FDC ingredients composite model',
+    dataOrigin: 'estimated',
   },
 ];

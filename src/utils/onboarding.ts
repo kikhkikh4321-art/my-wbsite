@@ -50,9 +50,9 @@ export const USER_EXPERIENCES: readonly UserExperienceProfile[] = [
         ar: 'أطباق تقليدية وتنويعات جهوية وتوضيحات للحصص',
       },
       {
-        en: 'Non-diagnostic context for 5 common health conditions',
-        fr: 'Repères éducatifs pour 5 contextes de santé courants',
-        ar: 'سياق تثقيفي غير تشخيصي لـ 5 حالات صحية شائعة',
+        en: 'Neutral nutrient tables per 100 g and serving without disease alerts',
+        fr: 'Tables nutritionnelles neutres par 100 g et par portion sans alertes par plat',
+        ar: 'جداول غذائية محايدة لكل 100 غ وللحصة دون تنبيهات مرضية على الأطباق',
       },
       {
         en: 'Interactive recipe builder for home cooking adjustments',
@@ -280,9 +280,9 @@ export const ONBOARDING_COPY = {
     ar: '12 معادلة سريرية',
   },
   statsContexts: {
-    en: '5 dietary contexts',
-    fr: '5 contextes cliniques',
-    ar: '5 سياقات صحية',
+    en: '15 condition food guides',
+    fr: '15 guides alimentaires par pathologie',
+    ar: '15 دليلاً غذائياً للأمراض',
   },
   cardsGroupAria: {
     en: 'Select your user experience',
@@ -398,7 +398,8 @@ export function shouldShowOnboardingOnLoad(
     route.tab === 'login' ||
     route.tab === 'privacy' ||
     Boolean(route.dishId) ||
-    Boolean(route.foodId)
+    Boolean(route.foodId) ||
+    Boolean(route.conditionId)
   ) {
     return false;
   }

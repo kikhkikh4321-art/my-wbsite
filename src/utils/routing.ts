@@ -1,9 +1,11 @@
-import { ActiveTab, Language } from '../types/nutrition';
+import type { ActiveTab, Language } from '../types/nutrition.ts';
 
 export interface RouteState {
   tab: ActiveTab;
   dishId?: string;
   foodId?: string;
+  conditionId?: string;
+  conditionVariantId?: string;
   databaseSubMode?: 'table' | 'admin';
   builderMode?: 'builder' | 'compare';
   librarySubMode?: 'library' | 'cms';
@@ -11,7 +13,7 @@ export interface RouteState {
   legalTab?: 'privacy' | 'terms';
 }
 
-export function parseRouteFromPathname(pathname: string): RouteState {
+export function parseRouteFromPathname(pathname: string, search = ''): RouteState {
   const clean = pathname.replace(/\/+$/, '') || '/';
 
   if (clean.startsWith('/dishes/')) {
@@ -28,12 +30,26 @@ export function parseRouteFromPathname(pathname: string): RouteState {
     }
   }
 
+  if (clean.startsWith('/conditions/')) {
+    const id = decodeURIComponent(clean.slice('/conditions/'.length)).trim();
+    if (id) {
+      const variantParam = search ? new URLSearchParams(search).get('variant') : null;
+      return {
+        tab: 'conditions',
+        conditionId: id,
+        ...(variantParam ? { conditionVariantId: variantParam } : {}),
+      };
+    }
+  }
+
   switch (clean) {
     case '/':
     case '/dishes':
       return { tab: 'dishes' };
     case '/database':
       return { tab: 'database', databaseSubMode: 'table' };
+    case '/conditions':
+      return { tab: 'conditions' };
     case '/admin':
     case '/admin/login':
       return { tab: 'admin' };
@@ -57,6 +73,8 @@ export function parseRouteFromPathname(pathname: string): RouteState {
       return { tab: 'diary' };
     case '/about':
       return { tab: 'about' };
+    case '/quality':
+      return { tab: 'quality' };
     case '/privacy':
       return { tab: 'privacy', legalTab: 'privacy' };
     case '/terms':
@@ -73,6 +91,13 @@ export function buildPathForRoute(state: RouteState): string {
   if (state.tab === 'database') {
     return state.foodId ? `/foods/${encodeURIComponent(state.foodId)}` : '/database';
   }
+  if (state.tab === 'conditions') {
+    if (!state.conditionId) return '/conditions';
+    const base = `/conditions/${encodeURIComponent(state.conditionId)}`;
+    return state.conditionVariantId
+      ? `${base}?variant=${encodeURIComponent(state.conditionVariantId)}`
+      : base;
+  }
   if (state.tab === 'admin') return '/admin';
   if (state.tab === 'login') return state.authMode === 'signup' ? '/signup' : '/login';
   if (state.tab === 'calculators') return '/calculators';
@@ -81,6 +106,7 @@ export function buildPathForRoute(state: RouteState): string {
   if (state.tab === 'ramadan') return '/ramadan';
   if (state.tab === 'diary') return '/diary';
   if (state.tab === 'about') return '/about';
+  if (state.tab === 'quality') return '/quality';
   if (state.tab === 'privacy') return state.legalTab === 'terms' ? '/terms' : '/privacy';
   return '/404';
 }
@@ -96,6 +122,11 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
       en: 'Food Composition Database | MIZANUTRA',
       fr: 'Table de Composition Alimentaire | MIZANUTRA',
       ar: 'قاعدة بيانات تركيب الأغذية | MIZANUTRA',
+    },
+    conditions: {
+      en: 'Dietary Guidance by Health Condition | MIZANUTRA',
+      fr: 'Guides Alimentaires par Pathologie | MIZANUTRA',
+      ar: 'الأدلة الغذائية حسب الحالة الصحية | MIZANUTRA',
     },
     admin: {
       en: 'Encyclopedia Administration | MIZANUTRA',
@@ -163,6 +194,11 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
       en: 'About MIZANUTRA — Where Food Meets Science',
       fr: 'À propos de MIZANUTRA — Science & Nutrition',
       ar: 'حول MIZANUTRA — حيث يلتقي الغذاء بالعلم',
+    },
+    quality: {
+      en: 'Data Quality, Completeness & Expert Reviewers | MIZANUTRA',
+      fr: 'Qualité des Données, Complétude & Réviseurs | MIZANUTRA',
+      ar: 'جودة البيانات والاكتمال والمراجعون | MIZANUTRA',
     },
     privacy: {
       en:

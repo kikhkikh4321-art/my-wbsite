@@ -229,6 +229,7 @@ export function RecipeBuilderAndCompareView({
       sub: `${pickText(d.region, lang)} · ${d.preparationState === 'raw' ? t.rawState : t.cookedState} · ${getDataOriginLabel(d.dataOrigin, lang)}`,
       servingG: d.servingSizeG,
       per100g: d.per100g,
+      dataOrigin: d.dataOrigin,
     }));
     const foodEntries = foods.map((f) => ({
       compareKey: `food:${f.id}`,
@@ -236,6 +237,7 @@ export function RecipeBuilderAndCompareView({
       sub: `${f.state === 'raw' ? t.rawState : t.cookedState} · ${f.defaultServingG} g · ${getDataOriginLabel(f.dataOrigin, lang)}`,
       servingG: f.defaultServingG,
       per100g: f.per100g,
+      dataOrigin: f.dataOrigin,
     }));
     return [...dishEntries, ...foodEntries];
   }, [dishes, foods, lang, t.cookedState, t.rawState]);
@@ -409,7 +411,7 @@ export function RecipeBuilderAndCompareView({
                   >
                     {recipeFoods.map((f) => (
                       <option key={f.id} value={f.id}>
-                        [{f.linkedDishId ? tr('Encyclopedia', 'Encyclopédie', 'موسوعة') : f.state === 'raw' ? t.rawState : t.cookedState}] {pickText(f.name, lang)}
+                        [{f.linkedDishId ? tr('Encyclopedia', 'Encyclopédie', 'موسوعة') : f.state === 'raw' ? t.rawState : t.cookedState}] {pickText(f.name, lang)}{f.dataOrigin === 'research_needed' ? ` (${t.researchInProgress})` : ''}
                       </option>
                     ))}
                   </select>
@@ -443,6 +445,18 @@ export function RecipeBuilderAndCompareView({
                 </div>
               )}
 
+              {recipeCalc.excludedResearchItems.length > 0 && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]"
+                >
+                  <p>{t.researchExcludedWarning}</p>
+                  <p className="mt-1 font-normal">
+                    {recipeCalc.excludedResearchItems.map((it) => pickText(it.name, lang)).join(' · ')}
+                  </p>
+                </div>
+              )}
+
               {/* Current Ingredient List */}
               <div className="divide-y divide-[var(--mz-border)] border-t border-[var(--mz-border)]">
                 {ingredients.map((entry) => {
@@ -452,7 +466,14 @@ export function RecipeBuilderAndCompareView({
                   return (
                     <div key={entry.uid} className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-[180px] flex-1">
-                        <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">{pickText(food.name, lang)}</p>
+                        <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">
+                          {pickText(food.name, lang)}{' '}
+                          {food.dataOrigin === 'research_needed' && (
+                            <span className="ms-1.5 rounded bg-[var(--mz-high-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--mz-high-text)]">
+                              {t.researchInProgress}
+                            </span>
+                          )}
+                        </p>
                         <p className="text-xs text-[var(--mz-subtle)]">
                           {food.state === 'raw' ? t.rawState : t.cookedState} ·{' '}
                           <span className="font-mono tabular-nums">
@@ -842,7 +863,9 @@ export function RecipeBuilderAndCompareView({
                           </span>
                           <div className="flex items-center gap-3 shrink-0">
                             <span className="font-mono font-semibold tabular-nums text-[var(--mz-ink-strong)]">
-                              {formatNutrientValue(val, 1, lang, metricMeta.unit)}
+                              {item.dataOrigin === 'research_needed'
+                                ? `${t.unavailable} (${t.researchInProgress})`
+                                : formatNutrientValue(val, 1, lang, metricMeta.unit)}
                             </span>
                             <button
                               type="button"

@@ -1,5 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  resolveBuildSiteUrl,
+  resolveConditionGuidesEnabled,
+} from '../server/releaseConfig.ts';
+import { DISEASE_GUIDES } from '../src/data/diseaseGuides.ts';
 import { buildUnifiedDishes, buildUnifiedFoods } from '../src/utils/encyclopediaEngine.ts';
 
 function xmlEscape(str: string): string {
@@ -11,12 +16,16 @@ function xmlEscape(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-const siteUrl = (process.env.SITE_URL || 'https://mizanutra.dz').replace(/\/+$/, '');
+const siteUrl = resolveBuildSiteUrl();
+const conditionGuidesEnabled = resolveConditionGuidesEnabled();
 const today = new Date().toISOString().slice(0, 10);
 
 const staticRoutes = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
   { path: '/database', priority: '0.9', changefreq: 'weekly' },
+  ...(conditionGuidesEnabled
+    ? [{ path: '/conditions', priority: '0.9', changefreq: 'weekly' }]
+    : []),
   { path: '/calculators', priority: '0.9', changefreq: 'monthly' },
   { path: '/recipes', priority: '0.8', changefreq: 'monthly' },
   { path: '/compare', priority: '0.8', changefreq: 'monthly' },
@@ -25,6 +34,7 @@ const staticRoutes = [
   { path: '/library', priority: '0.8', changefreq: 'monthly' },
   { path: '/articles', priority: '0.7', changefreq: 'monthly' },
   { path: '/about', priority: '0.6', changefreq: 'monthly' },
+  { path: '/quality', priority: '0.7', changefreq: 'weekly' },
   { path: '/privacy', priority: '0.4', changefreq: 'yearly' },
   { path: '/terms', priority: '0.4', changefreq: 'yearly' },
 ];
@@ -38,6 +48,13 @@ const urls: { loc: string; priority: string; changefreq: string }[] = [
     priority: r.priority,
     changefreq: r.changefreq,
   })),
+  ...(conditionGuidesEnabled
+    ? DISEASE_GUIDES.map((g) => ({
+        loc: `${siteUrl}/conditions/${encodeURIComponent(g.id)}`,
+        priority: '0.8',
+        changefreq: 'monthly',
+      }))
+    : []),
   ...dishes.map((d) => ({
     loc: `${siteUrl}/dishes/${encodeURIComponent(d.id)}`,
     priority: '0.7',
@@ -61,6 +78,18 @@ const xml = [
   '',
 ].join('\n');
 
-const outPath = path.resolve(process.cwd(), 'public', 'sitemap.xml');
+const publicDir = path.resolve(process.cwd(), 'public');
+const outPath = path.join(publicDir, 'sitemap.xml');
 fs.writeFileSync(outPath, xml, 'utf8');
-console.log(`Generated sitemap.xml with ${urls.length} URLs at ${outPath}`);
+
+const robotsTxt = [
+  'User-agent: *',
+  'Allow: /',
+  'Disallow: /admin',
+  'Disallow: /api/',
+  `Sitemap: ${siteUrl}/sitemap.xml`,
+  '',
+].join('\n');
+fs.writeFileSync(path.join(publicDir, 'robots.txt'), robotsTxt, 'utf8');
+
+console.log(`Generated sitemap.xml (${urls.length} URLs) and robots.txt for ${siteUrl}`);

@@ -1,26 +1,50 @@
-import { useMemo, useState } from 'react';
-import { Archive, LogOut, Pencil, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Archive, Flag, LogOut, Pencil, ShieldCheck, X } from 'lucide-react';
+import { ConditionGuidesAdminSection } from './ConditionGuidesAdminSection';
 import { pickText } from '../i18n/translations';
+import { findExpertReviewer } from '../data/reviewers';
+import type {
+  DiseaseGuideApprovalState,
+  DiseaseGuideOverride,
+} from '../types/diseaseGuides';
 import type {
   AdminAuditEntry,
   AlgerianDish,
   ApprovalStatus,
+  AssumedRecipe,
   AuthUser,
   DishCategory,
   EncyclopediaStats,
+  FeedbackReport,
+  FeedbackStatus,
   FoodCategory,
   FoodItem,
   FoodState,
   Language,
+  LocalizedText,
   NullableNutrientProfile,
   NutrientKey,
+  NutrientRangeMap,
   NutritionDataOrigin,
+  ReviewRecord,
+  ReviewScope,
+  SaltAssumption,
+  SourceMetadata,
 } from '../types/nutrition';
+import {
+  disableAdminTotp,
+  enableAdminTotp,
+  fetchAdminFeedback,
+  setupAdminTotp,
+  updateAdminFeedback,
+} from '../utils/api';
+import { formatApiError } from '../utils/errorMessages';
 import {
   detectDuplicateFood,
   getBlankEncyclopediaCsvTemplate,
 } from '../utils/encyclopediaEngine';
 import { getDataOriginLabel, getDataOriginToneClass } from '../utils/formatters';
+import { NULL_NUTRIENT_PROFILE } from '../utils/recipeMath';
 
 interface EncyclopediaAdminPanelProps {
   lang: Language;
@@ -41,9 +65,18 @@ interface EncyclopediaAdminPanelProps {
     id: string,
     payload: {
       per100g?: Partial<NullableNutrientProfile>;
+      provisionalPer100g?: Partial<NullableNutrientProfile>;
+      nutrientRanges?: NutrientRangeMap;
       servingSizeG?: number;
       sourceRef?: string;
+      sourceUrl?: string;
+      source?: SourceMetadata;
+      assumedRecipe?: AssumedRecipe;
+      saltAssumption?: SaltAssumption;
+      specification?: LocalizedText;
+      specificationConfirmed?: boolean;
       dataOrigin?: NutritionDataOrigin;
+      review?: ReviewRecord | null;
     }
   ) => Promise<void>;
   onSetApprovalStatus: (key: string, status: ApprovalStatus) => Promise<void>;
@@ -52,6 +85,12 @@ interface EncyclopediaAdminPanelProps {
   onCreateBackup: () => Promise<void>;
   onSignOut: () => void;
   authToken?: string | null;
+  onRefreshAuth?: () => Promise<void>;
+  onSyncPublicConditions?: (payload: {
+    diseaseGuideOverrides: Record<string, DiseaseGuideOverride>;
+    diseaseGuideApprovals?: Record<string, DiseaseGuideApprovalState>;
+    auditLog?: AdminAuditEntry[];
+  }) => void;
 }
 
 const DISH_CATEGORIES: { id: DishCategory; en: string; fr: string; ar: string }[] = [
@@ -98,8 +137,11 @@ export function EncyclopediaAdminPanel({
   onCreateBackup,
   onSignOut,
   authToken,
+  onRefreshAuth,
+  onSyncPublicConditions,
 }: EncyclopediaAdminPanelProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+  const [adminSection, setAdminSection] = useState<'records' | 'conditions'>('records');
 
   // Submission Form State
   const [kind, setKind] = useState<'dish' | 'food'>('dish');
@@ -153,11 +195,53 @@ export function EncyclopediaAdminPanel({
     id: string;
     name: string;
     sourceRef: string;
+    sourceName: string;
+    sourceId: string;
+    sourceUrl: string;
     servingSizeG: string;
     dataOrigin: NutritionDataOrigin;
+    saltAddedG: string;
+    saltBasis: string;
+    sodiumRangeMin: string;
+    sodiumRangeMax: string;
+    specificationConfirmed: boolean;
+    assumedRecipeJson: string;
+    existingRanges?: NutrientRangeMap;
     nutrients: Record<NutrientKey, string>;
+    applyReviewerSignOff: boolean;
+    reviewScope: ReviewScope;
+    reviewNotes: string;
   } | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [feedbackReports, setFeedbackReports] = useState<FeedbackReport[]>([]);
+  const [feedbackFilter, setFeedbackFilter] = useState<'open' | 'all'>('open');
+  const [feedbackNotesDraft, setFeedbackNotesDraft] = useState<Record<string, string>>({});
+  const [updatingFeedbackId, setUpdatingFeedbackId] = useState<string | null>(null);
+  const linkedReviewer = adminUser.reviewerId ? findExpertReviewer(adminUser.reviewerId) : undefined;
+
+  useEffect(() => {
+    if (!authToken) return;
+    let active = true;
+    fetchAdminFeedback(authToken)
+      .then((res) => {
+        if (active) setFeedbackReports(res.feedbackReports);
+      })
+      .catch(() => {
+        // Admin panel remains usable if feedback endpoint is temporarily unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [authToken]);
+  const [totpSetupData, setTotpSetupData] = useState<{ secret: string; otpauthUri: string } | null>(null);
+  const [totpCodeInput, setTotpCodeInput] = useState('');
+  const [totpRecoveryCodes, setTotpRecoveryCodes] = useState<string[] | null>(null);
+  const [disablePwInput, setDisablePwInput] = useState('');
+  const [disableCodeInput, setDisableCodeInput] = useState('');
+  const [totpBusy, setTotpBusy] = useState(false);
+  const [totpNotice, setTotpNotice] = useState<string | null>(null);
+  const [totpError, setTotpError] = useState<string | null>(null);
 
   const duplicateCheck = useMemo(() => {
     if (!nameEn.trim() && !nameFr.trim() && !nameAr.trim() && !aliasesRaw.trim()) {
@@ -332,78 +416,6 @@ export function EncyclopediaAdminPanel({
           fr: 'Interpréter selon la portion, les graisses ajoutées et les accompagnements.',
           ar: 'يُقيّم الأثر السكري حسب حجم الحصة وطريقة التحضير والمرافقات.',
         },
-        conditionNotes: [
-          {
-            condition: 'diabetes',
-            focusLevel: 'moderate_attention',
-            note: {
-              en: 'Consider total carbohydrate load per serving alongside fiber and protein.',
-              fr: 'Évaluer les glucides par portion selon le repas global.',
-              ar: 'مراقبة كمية الكربوهيدرات في الحصة ضمن النمط اليومي.',
-            },
-            preparationTip: {
-              en: 'Pair with non-starchy vegetables and measure grain/sugar servings.',
-              fr: 'Associer à des légumes et mesurer la portion.',
-              ar: 'يُقدّم مع الخضار وبحصة مضبوطة.',
-            },
-          },
-          {
-            condition: 'hypertension',
-            focusLevel: 'moderate_attention',
-            note: {
-              en: 'Household salting and preserved ingredients dictate final sodium load.',
-              fr: 'Le sodium dépend du salage domestique.',
-              ar: 'يعتمد الصوديوم على كمية الملح المضافة.',
-            },
-            preparationTip: {
-              en: 'Season with herbs and spices instead of excess salt.',
-              fr: 'Privilégier herbes et épices.',
-              ar: 'استخدام الأعشاب والتوابل بدل الإفراط في الملح.',
-            },
-          },
-          {
-            condition: 'cardiovascular',
-            focusLevel: 'awareness',
-            note: {
-              en: 'Lipid profile depends on choice between olive oil and butter/smen or frying.',
-              fr: 'Dépend du choix entre huile d’olive, smen ou friture.',
-              ar: 'يعتمد على نوع الدهون المستخدمة.',
-            },
-            preparationTip: {
-              en: 'Favor olive oil and baking/steaming over deep-frying.',
-              fr: 'Favoriser huile d’olive et vapeur/four.',
-              ar: 'تفضيل زيت الزيتون والتفوير أو الفرن.',
-            },
-          },
-          {
-            condition: 'obesity',
-            focusLevel: 'moderate_attention',
-            note: {
-              en: 'Serving size and finishing fats determine energy density.',
-              fr: 'La portion et les graisses d’ajout fixent la densité calorique.',
-              ar: 'حجم الحصة والدهون المضافة تحدد السعرات.',
-            },
-            preparationTip: {
-              en: 'Plate individual measured servings.',
-              fr: 'Servir en portion individuelle mesurée.',
-              ar: 'تقديم حصص فردية مقاسة.',
-            },
-          },
-          {
-            condition: 'ckd',
-            focusLevel: 'moderate_attention',
-            note: {
-              en: 'Consult individual renal targets; blank minerals are marked Unavailable.',
-              fr: 'Adapter selon bilan rénal ; les minéraux absents restent non disponibles.',
-              ar: 'يُضبط حسب التحاليل الكلوية؛ القيم الناقصة تبقى غير متوفرة.',
-            },
-            preparationTip: {
-              en: 'Confirm potassium/phosphorus limits with a renal dietitian.',
-              fr: 'Valider avec votre néphrologue/diététicien.',
-              ar: 'استشارة مختص التغذية الكلوية.',
-            },
-          },
-        ],
         dataSource: sourceRef.trim(),
         dataOrigin: resolvedOrigin,
         approvalStatus: approval,
@@ -416,7 +428,11 @@ export function EncyclopediaAdminPanel({
       } catch (err) {
         setFormMsg({
           tone: 'error',
-          text: err instanceof Error ? err.message : 'Failed to save dish.',
+          text: formatApiError(err, lang, {
+            en: 'Failed to save dish.',
+            fr: 'Échec de l’enregistrement du plat.',
+            ar: 'تعذر حفظ الطبق.',
+          }),
         });
         setSubmittingRecord(false);
         return;
@@ -469,7 +485,11 @@ export function EncyclopediaAdminPanel({
       } catch (err) {
         setFormMsg({
           tone: 'error',
-          text: err instanceof Error ? err.message : 'Failed to save food.',
+          text: formatApiError(err, lang, {
+            en: 'Failed to save food.',
+            fr: 'Échec de l’enregistrement de l’aliment.',
+            ar: 'تعذر حفظ الغذاء.',
+          }),
         });
         setSubmittingRecord(false);
         return;
@@ -532,7 +552,13 @@ export function EncyclopediaAdminPanel({
       setCsvFeedback(parts.join(' '));
       setCsvInput('');
     } catch (err) {
-      setCsvFeedback(err instanceof Error ? err.message : 'CSV import failed.');
+      setCsvFeedback(
+        formatApiError(err, lang, {
+          en: 'CSV import failed.',
+          fr: 'Échec de l’import CSV.',
+          ar: 'فشل استيراد ملف CSV.',
+        })
+      );
     } finally {
       setImportingCsv(false);
     }
@@ -542,49 +568,153 @@ export function EncyclopediaAdminPanel({
     const record =
       kind === 'dish' ? allDishes.find((d) => d.id === id) : allFoods.find((f) => f.id === id);
     if (!record) return;
-    const toStr = (v: number | null) => (v === null ? '' : String(v));
+    setEditError(null);
+    const toStr = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
+    const seedProfile =
+      record.dataOrigin === 'research_needed' && record.provisionalPer100g
+        ? record.provisionalPer100g
+        : record.per100g;
+    const dishRecord = kind === 'dish' ? (record as AlgerianDish) : null;
+    const foodRecord = kind === 'food' ? (record as FoodItem) : null;
     setEditingTarget({
       kind,
       id,
       name: pickText(record.name, lang),
       sourceRef: 'dataSource' in record ? record.dataSource : record.sourceRef,
+      sourceName: record.source?.name ?? '',
+      sourceId: record.source?.fdcId ?? record.source?.id ?? '',
+      sourceUrl: record.source?.url ?? record.sourceUrl ?? '',
       servingSizeG: String('servingSizeG' in record ? record.servingSizeG : record.defaultServingG),
       dataOrigin:
-        record.dataOrigin ?? (kind === 'dish' ? 'ingredient_calculated' : 'laboratory_measured'),
+        record.dataOrigin ?? (kind === 'dish' ? 'estimated' : 'reference_table'),
+      saltAddedG:
+        dishRecord?.saltAssumption !== undefined
+          ? String(dishRecord.saltAssumption.addedSaltG)
+          : '',
+      saltBasis: dishRecord?.saltAssumption?.basis ?? '',
+      sodiumRangeMin: toStr(record.nutrientRanges?.sodiumMg?.min),
+      sodiumRangeMax: toStr(record.nutrientRanges?.sodiumMg?.max),
+      specificationConfirmed: foodRecord?.specificationConfirmed ?? true,
+      assumedRecipeJson: dishRecord?.assumedRecipe?.ingredients?.length
+        ? JSON.stringify(dishRecord.assumedRecipe, null, 2)
+        : '',
+      existingRanges: record.nutrientRanges,
       nutrients: {
-        energyKcal: toStr(record.per100g.energyKcal),
-        proteinG: toStr(record.per100g.proteinG),
-        carbsG: toStr(record.per100g.carbsG),
-        fiberG: toStr(record.per100g.fiberG),
-        sugarG: toStr(record.per100g.sugarG),
-        totalFatG: toStr(record.per100g.totalFatG),
-        saturatedFatG: toStr(record.per100g.saturatedFatG),
-        sodiumMg: toStr(record.per100g.sodiumMg),
-        potassiumMg: toStr(record.per100g.potassiumMg),
-        phosphorusMg: toStr(record.per100g.phosphorusMg),
-        calciumMg: toStr(record.per100g.calciumMg),
-        ironMg: toStr(record.per100g.ironMg),
-        vitaminCMg: toStr(record.per100g.vitaminCMg),
+        energyKcal: toStr(seedProfile.energyKcal),
+        proteinG: toStr(seedProfile.proteinG),
+        carbsG: toStr(seedProfile.carbsG),
+        fiberG: toStr(seedProfile.fiberG),
+        sugarG: toStr(seedProfile.sugarG),
+        totalFatG: toStr(seedProfile.totalFatG),
+        saturatedFatG: toStr(seedProfile.saturatedFatG),
+        sodiumMg: toStr(seedProfile.sodiumMg),
+        potassiumMg: toStr(seedProfile.potassiumMg),
+        phosphorusMg: toStr(seedProfile.phosphorusMg),
+        calciumMg: toStr(seedProfile.calciumMg),
+        ironMg: toStr(seedProfile.ironMg),
+        vitaminCMg: toStr(seedProfile.vitaminCMg),
       },
+      applyReviewerSignOff: Boolean(record.review),
+      reviewScope: record.review?.scope ?? 'nutrient-values',
+      reviewNotes: record.review?.notes ?? '',
     });
   };
 
   const handleSaveEditedNutrition = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTarget) return;
+    setEditError(null);
     setSavingEdit(true);
     try {
-      const per100g: Partial<NullableNutrientProfile> = {};
+      const parsedProfile: Partial<NullableNutrientProfile> = {};
       (Object.keys(editingTarget.nutrients) as NutrientKey[]).forEach((k) => {
-        per100g[k] = toNullNum(editingTarget.nutrients[k]);
+        parsedProfile[k] = toNullNum(editingTarget.nutrients[k]);
       });
+      const isResearch = editingTarget.dataOrigin === 'research_needed';
+      const reviewPayload: ReviewRecord | null | undefined = linkedReviewer
+        ? editingTarget.applyReviewerSignOff
+          ? {
+              reviewerId: linkedReviewer.id,
+              reviewedAt: new Date().toISOString().slice(0, 10),
+              scope: editingTarget.reviewScope,
+              notes: editingTarget.reviewNotes.trim() || undefined,
+            }
+          : null
+        : undefined;
+
+      const cleanUrl = editingTarget.sourceUrl.trim();
+      const sourcePayload: SourceMetadata | undefined = editingTarget.sourceName.trim()
+        ? {
+            name: editingTarget.sourceName.trim(),
+            ...(editingTarget.sourceId.trim() ? { id: editingTarget.sourceId.trim() } : {}),
+            ...(cleanUrl ? { url: cleanUrl } : {}),
+            retrievedAt: new Date().toISOString().slice(0, 10),
+          }
+        : undefined;
+
+      const minNa = toNullNum(editingTarget.sodiumRangeMin);
+      const maxNa = toNullNum(editingTarget.sodiumRangeMax);
+      let nextRanges: NutrientRangeMap | undefined = editingTarget.existingRanges
+        ? { ...editingTarget.existingRanges }
+        : undefined;
+      if (minNa !== null && maxNa !== null) {
+        nextRanges = {
+          ...(nextRanges ?? {}),
+          sodiumMg: { min: Math.min(minNa, maxNa), max: Math.max(minNa, maxNa) },
+        };
+      }
+
+      const saltVal = toNullNum(editingTarget.saltAddedG);
+      const saltPayload: SaltAssumption | undefined =
+        editingTarget.kind === 'dish' && saltVal !== null
+          ? {
+              addedSaltG: saltVal,
+              basis: editingTarget.saltBasis.trim() || 'Culinary reference assumption',
+            }
+          : undefined;
+
+      let assumedRecipePayload: AssumedRecipe | undefined;
+      if (editingTarget.kind === 'dish' && editingTarget.assumedRecipeJson.trim()) {
+        try {
+          assumedRecipePayload = JSON.parse(editingTarget.assumedRecipeJson) as AssumedRecipe;
+        } catch {
+          setEditError(
+            tr(
+              'Assumed recipe JSON is invalid.',
+              'Le JSON de la recette est invalide.',
+              'صيغة JSON للوصفة غير صالحة.'
+            )
+          );
+          setSavingEdit(false);
+          return;
+        }
+      }
+
       await onUpdateRecordNutrition(editingTarget.kind, editingTarget.id, {
-        per100g,
+        per100g: isResearch ? { ...NULL_NUTRIENT_PROFILE } : parsedProfile,
+        provisionalPer100g: isResearch ? parsedProfile : undefined,
+        ...(nextRanges ? { nutrientRanges: nextRanges } : {}),
         servingSizeG: Math.max(1, Number(editingTarget.servingSizeG) || 100),
         sourceRef: editingTarget.sourceRef.trim(),
+        ...(cleanUrl ? { sourceUrl: cleanUrl } : {}),
+        ...(sourcePayload ? { source: sourcePayload } : {}),
+        ...(saltPayload ? { saltAssumption: saltPayload } : {}),
+        ...(assumedRecipePayload ? { assumedRecipe: assumedRecipePayload } : {}),
+        ...(editingTarget.kind === 'food'
+          ? { specificationConfirmed: editingTarget.specificationConfirmed }
+          : {}),
         dataOrigin: editingTarget.dataOrigin,
+        ...(reviewPayload !== undefined ? { review: reviewPayload } : {}),
       });
       setEditingTarget(null);
+    } catch (err) {
+      setEditError(
+        formatApiError(err, lang, {
+          en: 'Failed to save nutrition changes.',
+          fr: 'Échec de la mise à jour.',
+          ar: 'تعذر حفظ التعديلات.',
+        })
+      );
     } finally {
       setSavingEdit(false);
     }
@@ -610,7 +740,7 @@ export function EncyclopediaAdminPanel({
         id: f.id,
         name: pickText(f.name, lang),
         sub: `${f.state} · ${f.sourceRef}`,
-        origin: f.dataOrigin ?? 'laboratory_measured',
+        origin: f.dataOrigin ?? 'reference_table',
         status: f.approvalStatus ?? 'approved',
         requiresResearch: Boolean(f.requiresResearch),
         isBaseline: Boolean(f.isBaseline),
@@ -673,6 +803,246 @@ export function EncyclopediaAdminPanel({
         </div>
       </section>
 
+      {authToken && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--mz-border)] pb-3">
+          <button
+            type="button"
+            data-testid="admin-section-records"
+            onClick={() => setAdminSection('records')}
+            className={`cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+              adminSection === 'records'
+                ? 'bg-[var(--mz-btn-primary)] text-white'
+                : 'border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]'
+            }`}
+          >
+            {tr('Dishes, Foods & Feedback', 'Plats, Aliments & Signalements', 'الأطباق والأغذية والبلاغات')}
+          </button>
+          <button
+            type="button"
+            data-testid="admin-section-conditions"
+            onClick={() => setAdminSection('conditions')}
+            className={`cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+              adminSection === 'conditions'
+                ? 'bg-[var(--mz-btn-primary)] text-white'
+                : 'border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]'
+            }`}
+          >
+            {tr('Condition Dietary Guides', 'Guides Pathologies', 'الأدلة الغذائية للأمراض')}
+          </button>
+        </div>
+      )}
+
+      {adminSection === 'conditions' && authToken && (
+        <ConditionGuidesAdminSection
+          lang={lang}
+          authToken={authToken}
+          adminUser={adminUser}
+          onSyncPublicConditions={(payload) => onSyncPublicConditions?.(payload)}
+        />
+      )}
+
+      {adminSection === 'records' && (
+        <div className="space-y-8">
+
+      {adminUser.id !== 'env-admin' && authToken && (
+        <section className="mz-card space-y-3 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-[var(--mz-ink-strong)]">
+                {tr(
+                  'Two-Factor Authentication (TOTP) & Reviewer Link',
+                  'Authentification à Deux Facteurs (TOTP)',
+                  'المصادقة الثنائية (TOTP) وربط المُراجع'
+                )}
+              </h2>
+              <p className="text-xs text-[var(--mz-muted)]">
+                {adminUser.totpEnabled
+                  ? tr(
+                      '2FA is active with encrypted server storage.',
+                      'La double authentification TOTP est active.',
+                      'المصادقة الثنائية مفعّلة ومشفّرة على الخادم.'
+                    )
+                  : tr(
+                      'Protect this named administrator account with an authenticator app.',
+                      'Protégez ce compte administrateur avec une application TOTP.',
+                      'احمِ حساب المشرف هذا باستخدام تطبيق المصادقة الثنائية.'
+                    )}
+                {linkedReviewer
+                  ? ` · ${tr('Reviewer', 'Référent', 'المُراجع')}: ${linkedReviewer.name}`
+                  : ''}
+              </p>
+            </div>
+            {!adminUser.totpEnabled && !totpSetupData && (
+              <button
+                type="button"
+                disabled={totpBusy}
+                onClick={async () => {
+                  setTotpError(null);
+                  setTotpNotice(null);
+                  setTotpBusy(true);
+                  try {
+                    const data = await setupAdminTotp(authToken);
+                    setTotpSetupData(data);
+                  } catch (err) {
+                    setTotpError(
+                      formatApiError(err, lang, {
+                        en: 'Setup failed.',
+                        fr: 'Échec de l’initialisation.',
+                        ar: 'فشل إعداد التحقق الثنائي.',
+                      })
+                    );
+                  } finally {
+                    setTotpBusy(false);
+                  }
+                }}
+                className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:opacity-50"
+              >
+                {tr('Set Up TOTP 2FA', 'Configurer TOTP', 'إعداد التحقق الثنائي')}
+              </button>
+            )}
+          </div>
+
+          {totpSetupData && (
+            <div className="space-y-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5 text-xs">
+              <p className="font-semibold text-[var(--mz-ink-strong)]">
+                {tr(
+                  '1. Add this Base32 key to your authenticator app:',
+                  '1. Ajoutez cette clé Base32 dans votre application :',
+                  '1. أضف هذا المفتاح إلى تطبيق المصادقة:'
+                )}
+              </p>
+              <code className="block break-all rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] p-2 font-mono text-xs text-[var(--mz-primary)]">
+                {totpSetupData.secret}
+              </code>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={totpCodeInput}
+                  onChange={(e) => setTotpCodeInput(e.target.value)}
+                  placeholder={tr('6-digit code', 'Code à 6 chiffres', 'رمز من 6 أرقام')}
+                  className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 font-mono text-xs text-[var(--mz-ink-strong)]"
+                />
+                <button
+                  type="button"
+                  disabled={totpBusy}
+                  onClick={async () => {
+                    setTotpError(null);
+                    setTotpBusy(true);
+                    try {
+                      const res = await enableAdminTotp(authToken, totpCodeInput);
+                      setTotpRecoveryCodes(res.recoveryCodes);
+                      setTotpSetupData(null);
+                      setTotpCodeInput('');
+                      setTotpNotice(
+                        tr(
+                          'TOTP 2FA enabled. Save your single-use recovery codes safely.',
+                          'TOTP activé. Conservez vos codes de secours en lieu sûr.',
+                          'تم تفعيل التحقق الثنائي. احفظ رموز الاسترداد في مكان آمن.'
+                        )
+                      );
+                      await onRefreshAuth?.();
+                    } catch (err) {
+                      setTotpError(
+                        formatApiError(err, lang, {
+                          en: 'Verification failed.',
+                          fr: 'Échec de la vérification.',
+                          ar: 'فشل التحقق من الرمز.',
+                        })
+                      );
+                    } finally {
+                      setTotpBusy(false);
+                    }
+                  }}
+                  className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  {tr('Verify & Enable', 'Vérifier & Activer', 'تفعيل')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {totpRecoveryCodes && totpRecoveryCodes.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-[var(--mz-primary-border)] bg-[var(--mz-primary-soft)]/30 p-3 text-xs">
+              <p className="font-semibold text-[var(--mz-ink-strong)]">
+                {tr(
+                  'Single-Use Recovery Codes (shown once):',
+                  'Codes de récupération à usage unique :',
+                  'رموز الاسترداد ذات الاستخدام الواحد (تظهر مرة واحدة):'
+                )}
+              </p>
+              <div className="grid grid-cols-2 gap-1.5 font-mono sm:grid-cols-4">
+                {totpRecoveryCodes.map((c) => (
+                  <span
+                    key={c}
+                    className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-center text-[11px]"
+                  >
+                    {c}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {adminUser.totpEnabled && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3 text-xs">
+              <input
+                type="password"
+                value={disablePwInput}
+                onChange={(e) => setDisablePwInput(e.target.value)}
+                placeholder={tr('Current password', 'Mot de passe actuel', 'كلمة المرور الحالية')}
+                className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1.5 text-xs text-[var(--mz-ink-strong)]"
+              />
+              <input
+                type="text"
+                value={disableCodeInput}
+                onChange={(e) => setDisableCodeInput(e.target.value)}
+                placeholder={tr('6-digit TOTP', 'Code TOTP', 'رمز TOTP')}
+                className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--mz-ink-strong)]"
+              />
+              <button
+                type="button"
+                disabled={totpBusy || !disablePwInput || !disableCodeInput}
+                onClick={async () => {
+                  setTotpError(null);
+                  setTotpBusy(true);
+                  try {
+                    await disableAdminTotp(authToken, {
+                      password: disablePwInput,
+                      code: disableCodeInput,
+                    });
+                    setDisablePwInput('');
+                    setDisableCodeInput('');
+                    setTotpRecoveryCodes(null);
+                    setTotpNotice(tr('TOTP 2FA disabled.', 'TOTP désactivé.', 'تم تعطيل التحقق الثنائي.'));
+                    await onRefreshAuth?.();
+                  } catch (err) {
+                    setTotpError(
+                      formatApiError(err, lang, {
+                        en: 'Unable to disable TOTP.',
+                        fr: 'Impossible de désactiver le TOTP.',
+                        ar: 'تعذر تعطيل المصادقة الثنائية.',
+                      })
+                    );
+                  } finally {
+                    setTotpBusy(false);
+                  }
+                }}
+                className="cursor-pointer rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-high-text)] disabled:opacity-50"
+              >
+                {tr('Disable 2FA', 'Désactiver 2FA', 'تعطيل التحقق الثنائي')}
+              </button>
+            </div>
+          )}
+
+          {totpNotice && (
+            <p className="text-xs font-medium text-[var(--mz-primary)]">{totpNotice}</p>
+          )}
+          {totpError && (
+            <p className="text-xs font-medium text-[var(--mz-high-text)]">{totpError}</p>
+          )}
+        </section>
+      )}
+
       {/* Live Encyclopedia Inventory Summary */}
       <section className="mz-card p-6 space-y-4">
         <div className="flex flex-col gap-2 border-b border-[var(--mz-border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -729,12 +1099,14 @@ export function EncyclopediaAdminPanel({
           </div>
           <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5">
             <dt className="text-[11px] font-semibold text-[var(--mz-muted)]">
-              {tr('Verified Lab Data', 'Données Labo Vérifiées', 'بيانات مخبرية موثقة')}
+              {tr('Reference Tables', 'Tables de Référence', 'الجداول المرجعية')}
             </dt>
             <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-primary)]">
-              {stats.verifiedLabCount}
+              {stats.referenceTableCount}
             </dd>
-            <dd className="text-[11px] text-[var(--mz-subtle)]">USDA FDC / CIQUAL</dd>
+            <dd className="text-[11px] text-[var(--mz-subtle)]">
+              USDA FDC / CIQUAL ({stats.verifiedLabCount} DZ lab)
+            </dd>
           </div>
           <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5">
             <dt className="text-[11px] font-semibold text-[var(--mz-muted)]">
@@ -974,6 +1346,7 @@ export function EncyclopediaAdminPanel({
                   onChange={(e) => setDataOrigin(e.target.value as NutritionDataOrigin)}
                   className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
                 >
+                  <option value="reference_table">{getDataOriginLabel('reference_table', lang)}</option>
                   <option value="laboratory_measured">{getDataOriginLabel('laboratory_measured', lang)}</option>
                   <option value="ingredient_calculated">{getDataOriginLabel('ingredient_calculated', lang)}</option>
                   <option value="estimated">{getDataOriginLabel('estimated', lang)}</option>
@@ -1295,8 +1668,109 @@ export function EncyclopediaAdminPanel({
               </div>
             )}
           </section>
+
+          {/* Public Error & Source Reports Queue */}
+          <section data-testid="admin-feedback-queue" className="mz-card p-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Flag className="h-4 w-4 text-[var(--mz-primary)]" aria-hidden="true" />
+                <h3 className="font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
+                  {tr('Public Error & Source Reports', 'Signalements Utilisateurs', 'بلاغات الأخطاء والمصادر')}
+                </h3>
+              </div>
+              <div className="inline-flex rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setFeedbackFilter('open')}
+                  className={`cursor-pointer rounded px-2.5 py-1 ${feedbackFilter === 'open' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)]'}`}
+                >
+                  {tr(
+                    `Open (${feedbackReports.filter((r) => r.status === 'open').length})`,
+                    `Ouverts (${feedbackReports.filter((r) => r.status === 'open').length})`,
+                    `مفتوحة (${feedbackReports.filter((r) => r.status === 'open').length})`
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFeedbackFilter('all')}
+                  className={`cursor-pointer rounded px-2.5 py-1 ${feedbackFilter === 'all' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)]'}`}
+                >
+                  {tr(`All (${feedbackReports.length})`, `Tous (${feedbackReports.length})`, `الكل (${feedbackReports.length})`)}
+                </button>
+              </div>
+            </div>
+
+            {feedbackReports.filter((r) => feedbackFilter === 'all' || r.status === 'open').length === 0 ? (
+              <p className="text-xs text-[var(--mz-subtle)]">
+                {tr('No public feedback reports in this view.', 'Aucun signalement dans cette vue.', 'لا توجد بلاغات في هذه القائمة.')}
+              </p>
+            ) : (
+              <div className="max-h-[320px] space-y-2.5 overflow-y-auto pr-1">
+                {feedbackReports
+                  .filter((r) => feedbackFilter === 'all' || r.status === 'open')
+                  .map((rep) => (
+                    <div
+                      key={rep.id}
+                      className="space-y-2 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono font-semibold text-[var(--mz-ink-strong)]">
+                          {rep.recordKey ?? 'general'} · {rep.category}
+                        </span>
+                        <span className="rounded bg-[var(--mz-surface)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--mz-primary)]">
+                          {rep.status}
+                        </span>
+                      </div>
+                      <p className="text-[var(--mz-ink)]">{rep.message}</p>
+                      {rep.suggestedSourceUrl && (
+                        <p className="truncate font-mono text-[11px] text-[var(--mz-primary)]">
+                          {rep.suggestedSourceUrl}
+                        </p>
+                      )}
+                      {authToken && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          <input
+                            type="text"
+                            value={feedbackNotesDraft[rep.id] ?? rep.adminNotes ?? ''}
+                            onChange={(e) =>
+                              setFeedbackNotesDraft((prev) => ({ ...prev, [rep.id]: e.target.value }))
+                            }
+                            placeholder={tr('Editorial resolution note...', 'Note de résolution...', 'ملاحظة المعالجة...')}
+                            className="min-w-[140px] flex-1 rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-[11px]"
+                          />
+                          {(['reviewed', 'resolved', 'dismissed'] as FeedbackStatus[]).map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              disabled={updatingFeedbackId === rep.id}
+                              onClick={async () => {
+                                setUpdatingFeedbackId(rep.id);
+                                try {
+                                  const res = await updateAdminFeedback(authToken, rep.id, {
+                                    status: st,
+                                    adminNotes: (feedbackNotesDraft[rep.id] ?? rep.adminNotes ?? '').trim() || null,
+                                  });
+                                  setFeedbackReports(res.feedbackReports);
+                                } finally {
+                                  setUpdatingFeedbackId(null);
+                                }
+                              }}
+                              className="cursor-pointer rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-[11px] font-semibold capitalize hover:border-[var(--mz-primary)] disabled:opacity-50"
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            )}
+          </section>
         </div>
       </div>
+        </div>
+      )}
 
       {/* Edit Nutritional Values Modal */}
       {editingTarget && (
@@ -1357,6 +1831,7 @@ export function EncyclopediaAdminPanel({
                   }
                   className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs"
                 >
+                  <option value="reference_table">{getDataOriginLabel('reference_table', lang)}</option>
                   <option value="laboratory_measured">{getDataOriginLabel('laboratory_measured', lang)}</option>
                   <option value="ingredient_calculated">{getDataOriginLabel('ingredient_calculated', lang)}</option>
                   <option value="estimated">{getDataOriginLabel('estimated', lang)}</option>
@@ -1365,7 +1840,7 @@ export function EncyclopediaAdminPanel({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--mz-muted)]">
-                  {tr('Source Reference', 'Référence', 'المرجع')}
+                  {tr('Source Reference Label', 'Référence', 'المرجع')}
                 </label>
                 <input
                   type="text"
@@ -1376,6 +1851,147 @@ export function EncyclopediaAdminPanel({
                   className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs"
                 />
               </div>
+            </div>
+
+            {/* Structured Provenance, Sodium Range & Salt Assumption / Spec Confirmation */}
+            <div className="grid grid-cols-1 gap-3 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3 sm:grid-cols-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--mz-muted)]">
+                  {tr('Structured Source Name', 'Nom Source Structurée', 'اسم المصدر المهيكل')}
+                </label>
+                <input
+                  type="text"
+                  value={editingTarget.sourceName}
+                  onChange={(e) =>
+                    setEditingTarget((prev) => (prev ? { ...prev, sourceName: e.target.value } : null))
+                  }
+                  placeholder="USDA FoodData Central / CIQUAL"
+                  className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--mz-muted)]">
+                  {tr('Source ID / FDC ID', 'ID Source / FDC', 'معرف المصدر / FDC')}
+                </label>
+                <input
+                  type="text"
+                  value={editingTarget.sourceId}
+                  onChange={(e) =>
+                    setEditingTarget((prev) => (prev ? { ...prev, sourceId: e.target.value } : null))
+                  }
+                  placeholder="e.g. 169094"
+                  className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--mz-muted)]">
+                  {tr('Source URL', 'URL Source', 'رابط المصدر')}
+                </label>
+                <input
+                  type="url"
+                  value={editingTarget.sourceUrl}
+                  onChange={(e) =>
+                    setEditingTarget((prev) => (prev ? { ...prev, sourceUrl: e.target.value } : null))
+                  }
+                  placeholder="https://fdc.nal.usda.gov/..."
+                  className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--mz-muted)]">
+                  {tr('Sodium Range Min (mg/100g)', 'Sodium Min (mg)', 'الحد الأدنى للصوديوم')}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={editingTarget.sodiumRangeMin}
+                  onChange={(e) =>
+                    setEditingTarget((prev) => (prev ? { ...prev, sodiumRangeMin: e.target.value } : null))
+                  }
+                  className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--mz-muted)]">
+                  {tr('Sodium Range Max (mg/100g)', 'Sodium Max (mg)', 'الحد الأقصى للصوديوم')}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={editingTarget.sodiumRangeMax}
+                  onChange={(e) =>
+                    setEditingTarget((prev) => (prev ? { ...prev, sodiumRangeMax: e.target.value } : null))
+                  }
+                  className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 font-mono text-xs"
+                />
+              </div>
+
+              {editingTarget.kind === 'dish' ? (
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--mz-muted)]">
+                    {tr('Added Salt (g / serving)', 'Sel ajouté (g / portion)', 'الملح المضاف (غ/حصة)')}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={editingTarget.saltAddedG}
+                    onChange={(e) =>
+                      setEditingTarget((prev) => (prev ? { ...prev, saltAddedG: e.target.value } : null))
+                    }
+                    className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 font-mono text-xs"
+                  />
+                </div>
+              ) : (
+                <label className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-[var(--mz-ink-strong)]">
+                  <input
+                    type="checkbox"
+                    checked={editingTarget.specificationConfirmed}
+                    onChange={(e) =>
+                      setEditingTarget((prev) =>
+                        prev ? { ...prev, specificationConfirmed: e.target.checked } : null
+                      )
+                    }
+                  />
+                  <span>{tr('Specification / FDC match confirmed', 'Spécification FDC confirmée', 'مطابقة المواصفات مؤكدة')}</span>
+                </label>
+              )}
+
+              {editingTarget.kind === 'dish' && (
+                <>
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] font-semibold text-[var(--mz-muted)]">
+                      {tr('Salt Assumption Basis', 'Hypothèse de salage', 'فرضية الملح المضاف')}
+                    </label>
+                    <input
+                      type="text"
+                      value={editingTarget.saltBasis}
+                      onChange={(e) =>
+                        setEditingTarget((prev) => (prev ? { ...prev, saltBasis: e.target.value } : null))
+                      }
+                      placeholder="e.g. Home preparation: ~1.5 g added salt per serving"
+                      className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] font-semibold text-[var(--mz-muted)]">
+                      {tr('Assumed Recipe JSON (optional)', 'Recette Assumée JSON (optionnel)', 'وصفة مفترضة JSON (اختياري)')}
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editingTarget.assumedRecipeJson}
+                      onChange={(e) =>
+                        setEditingTarget((prev) => (prev ? { ...prev, assumedRecipeJson: e.target.value } : null))
+                      }
+                      placeholder='{"ingredients":[{"name":"Semolina cooked","foodId":"couscous-semolina-cooked","weightG":200}],"yieldG":350}'
+                      className="mt-0.5 w-full rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] p-2 font-mono text-[11px]"
+                    />
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -1419,6 +2035,75 @@ export function EncyclopediaAdminPanel({
                 </div>
               ))}
             </div>
+
+            <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+                  {tr('Expert Reviewer Sign-Off', 'Validation par un Expert Référencé', 'توقيع المراجع الخبير')}
+                </span>
+                {linkedReviewer ? (
+                  <span className="font-mono text-[11px] text-[var(--mz-primary)]">
+                    {linkedReviewer.name} ({linkedReviewer.id})
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-[var(--mz-muted)]">
+                    {tr(
+                      'Admin account not linked to an allow-listed reviewer in src/data/reviewers.ts',
+                      'Compte admin non lié à un expert dans src/data/reviewers.ts',
+                      'حساب المشرف غير مرتبط بمراجع معتمد في reviewers.ts'
+                    )}
+                  </span>
+                )}
+              </div>
+              {linkedReviewer && (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <label className="inline-flex items-center gap-2 text-xs text-[var(--mz-ink)]">
+                    <input
+                      type="checkbox"
+                      checked={editingTarget.applyReviewerSignOff}
+                      onChange={(e) =>
+                        setEditingTarget((prev) =>
+                          prev ? { ...prev, applyReviewerSignOff: e.target.checked } : null
+                        )
+                      }
+                    />
+                    <span>{tr('Record sign-off', 'Enregistrer révision', 'تثبيت المراجعة')}</span>
+                  </label>
+                  <select
+                    value={editingTarget.reviewScope}
+                    disabled={!editingTarget.applyReviewerSignOff}
+                    onChange={(e) =>
+                      setEditingTarget((prev) =>
+                        prev ? { ...prev, reviewScope: e.target.value as ReviewScope } : null
+                      )
+                    }
+                    className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-xs disabled:opacity-50"
+                  >
+                    <option value="nutrient-values">nutrient-values</option>
+                    <option value="recipe">recipe</option>
+                    <option value="clinical-notes">clinical-notes</option>
+                  </select>
+                  <input
+                    type="text"
+                    disabled={!editingTarget.applyReviewerSignOff}
+                    value={editingTarget.reviewNotes}
+                    onChange={(e) =>
+                      setEditingTarget((prev) =>
+                        prev ? { ...prev, reviewNotes: e.target.value } : null
+                      )
+                    }
+                    placeholder={tr('Optional review notes', 'Notes (optionnel)', 'ملاحظات (اختياري)')}
+                    className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2 py-1 text-xs disabled:opacity-50"
+                  />
+                </div>
+              )}
+            </div>
+
+            {editError && (
+              <p role="alert" className="rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-2.5 text-xs font-medium text-[var(--mz-high-text)]">
+                {editError}
+              </p>
+            )}
 
             <div className="flex justify-end gap-2 border-t border-[var(--mz-border)] pt-3">
               <button

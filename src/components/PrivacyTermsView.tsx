@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Database,
+  Download,
   FileText,
   Lock,
   Scale,
@@ -9,6 +10,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { ActiveTab, AuthUser, Language } from '../types/nutrition';
+import { deleteMyAccount, exportMyAccountData } from '../utils/api';
+import { formatApiError } from '../utils/errorMessages';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 
 interface PrivacyTermsViewProps {
@@ -17,6 +20,8 @@ interface PrivacyTermsViewProps {
   onTabChange?: (next: 'privacy' | 'terms') => void;
   onNavigate: (tab: ActiveTab) => void;
   authUser: AuthUser | null;
+  authToken?: string | null;
+  onAccountDeleted?: () => void;
   onNotify: (tone: 'success' | 'error' | 'info', text: string) => void;
 }
 
@@ -26,11 +31,17 @@ export function PrivacyTermsView({
   onTabChange,
   onNavigate,
   authUser,
+  authToken,
+  onAccountDeleted,
   onNotify,
 }: PrivacyTermsViewProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
   const [activeSubTab, setActiveSubTab] = useState<'privacy' | 'terms'>(initialTab);
   const [clearedLocal, setClearedLocal] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<'json' | 'csv' | null>(null);
+  const [showDeleteForm, setShowDeleteForm] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     setActiveSubTab(initialTab);
@@ -39,6 +50,74 @@ export function PrivacyTermsView({
   const switchTab = (next: 'privacy' | 'terms') => {
     setActiveSubTab(next);
     onTabChange?.(next);
+  };
+
+  const handleExportPersonalData = async (format: 'json' | 'csv') => {
+    if (!authToken) return;
+    setExportingFormat(format);
+    try {
+      const content = await exportMyAccountData(authToken, format);
+      const mime = format === 'csv' ? 'text/csv;charset=utf-8;' : 'application/json;charset=utf-8;';
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mizanutra-personal-data.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      onNotify(
+        'success',
+        tr(
+          `Personal data exported (${format.toUpperCase()}).`,
+          `Données personnelles exportées (${format.toUpperCase()}).`,
+          `تم تصدير معطياتك الشخصية (${format.toUpperCase()}).`
+        )
+      );
+    } catch (err) {
+      onNotify(
+        'error',
+        formatApiError(err, lang, {
+          en: 'Export failed.',
+          fr: 'Échec de l’export.',
+          ar: 'تعذر التصدير.',
+        })
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  const handleDeleteOwnAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authToken || !deletePassword) return;
+    setDeletingAccount(true);
+    try {
+      await deleteMyAccount(authToken, deletePassword);
+      setDeletePassword('');
+      setShowDeleteForm(false);
+      onNotify(
+        'info',
+        tr(
+          'Your account and server diary records have been permanently deleted.',
+          'Votre compte et votre journal serveur ont été définitivement supprimés.',
+          'تم حذف حسابك وسجلات مفكرتك من الخادم نهائياً.'
+        )
+      );
+      onAccountDeleted?.();
+    } catch (err) {
+      onNotify(
+        'error',
+        formatApiError(err, lang, {
+          en: 'Unable to delete account.',
+          fr: 'Suppression impossible.',
+          ar: 'تعذر حذف الحساب.',
+        })
+      );
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const handleClearGuestData = () => {
@@ -257,6 +336,94 @@ export function PrivacyTermsView({
                       'التصفح كزائر. تُحفظ مفكرة الوجبات والوصفات محلياً في هذا المتصفح فقط.'
                     )}
               </p>
+              {authUser && authToken && (
+                <div className="space-y-2.5 border-t border-[var(--mz-border)] pt-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
+                    {tr('Law 18-07 Self-Service Rights', 'Droits Loi 18-07', 'حقوق القانون 18-07')}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={exportingFormat !== null}
+                      onClick={() => void handleExportPersonalData('json')}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] disabled:opacity-50"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                      <span>{tr('Export JSON', 'Exporter JSON', 'تصدير JSON')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportingFormat !== null}
+                      onClick={() => void handleExportPersonalData('csv')}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] disabled:opacity-50"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                      <span>{tr('Export CSV', 'Exporter CSV', 'تصدير CSV')}</span>
+                    </button>
+                  </div>
+
+                  {authUser.id !== 'env-admin' && (
+                    <div className="pt-1">
+                      {!showDeleteForm ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowDeleteForm(true)}
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-high-text)] hover:bg-[var(--mz-high-bg)]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{tr('Delete My Account Permanently', 'Supprimer Mon Compte', 'حذف حسابي نهائياً')}</span>
+                        </button>
+                      ) : (
+                        <form
+                          onSubmit={handleDeleteOwnAccount}
+                          className="space-y-2 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3"
+                        >
+                          <label
+                            htmlFor="privacy-delete-pw"
+                            className="block text-[11px] font-semibold text-[var(--mz-high-text)]"
+                          >
+                            {tr(
+                              'Confirm password to permanently delete account & diary:',
+                              'Confirmez votre mot de passe pour supprimer le compte :',
+                              'أدخل كلمة المرور لتأكيد الحذف النهائي للحساب:'
+                            )}
+                          </label>
+                          <input
+                            id="privacy-delete-pw"
+                            type="password"
+                            required
+                            value={deletePassword}
+                            onChange={(e) => setDeletePassword(e.target.value)}
+                            className="w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1.5 text-xs text-[var(--mz-ink-strong)]"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowDeleteForm(false);
+                                setDeletePassword('');
+                              }}
+                              className="cursor-pointer px-2 py-1 text-[11px] font-semibold text-[var(--mz-muted)]"
+                            >
+                              {tr('Cancel', 'Annuler', 'إلغاء')}
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={deletingAccount}
+                              className="cursor-pointer rounded-lg bg-[var(--mz-high-text)] px-3 py-1.5 text-[11px] font-semibold text-white disabled:opacity-50"
+                            >
+                              {deletingAccount
+                                ? tr('Deleting...', 'Suppression...', 'جارٍ الحذف...')
+                                : tr('Confirm Delete', 'Confirmer', 'تأكيد الحذف')}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={handleClearGuestData}

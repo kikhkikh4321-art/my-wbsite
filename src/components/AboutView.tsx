@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { BookOpen, Database, FlaskConical, Globe, GraduationCap, Mail, Scale, Send, ShieldCheck, Users } from 'lucide-react';
 import { UI_TEXT } from '../i18n/translations';
+import { DISEASE_GUIDE_IDS } from '../types/diseaseGuides';
 import { ActiveTab, EncyclopediaStats, Language } from '../types/nutrition';
-import { MEDICAL_CONDITION_COUNT } from './AlgerianDishesView';
 import { CALCULATOR_COUNT } from './CalculatorsView';
 
 interface AboutViewProps {
@@ -17,9 +17,16 @@ interface AboutViewProps {
     }
   ) => void;
   onNotify?: (tone: 'success' | 'error' | 'info', text: string) => void;
+  conditionGuidesEnabled?: boolean;
 }
 
-export function AboutView({ lang, stats, onNavigate, onNotify }: AboutViewProps) {
+export function AboutView({
+  lang,
+  stats,
+  onNavigate,
+  onNotify,
+  conditionGuidesEnabled = true,
+}: AboutViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
@@ -75,9 +82,9 @@ export function AboutView({ lang, stats, onNavigate, onNotify }: AboutViewProps)
           </h1>
           <p className="text-base leading-relaxed text-[var(--mz-muted)]">
             {tr(
-              'MIZANUTRA is an educational and scientific nutrition platform uniting documented Algerian dishes, raw and cooked food composition tables, 12 evidence-based calculators, and traceable international clinical references in Arabic, French, and English.',
-              'MIZANUTRA est une plateforme éducative et scientifique réunissant la composition des plats algériens documentés, des tables cru/cuit, 12 calculateurs validés et des références cliniques internationales en arabe, français et anglais.',
-              'MIZANUTRA منصة علمية وتعليمية تجمع بين موسوعة الأطباق الجزائرية الموثقة، جداول الأغذية النيئة والمطبوخة، 12 حاسبة تغذوية سريرية، ومصادر علمية دولية موثقة باللغات العربية والفرنسية والإنجليزية.'
+              `MIZANUTRA is an educational and scientific nutrition platform uniting documented Algerian dishes, raw and cooked food composition tables, ${CALCULATOR_COUNT} evidence-based calculators, and traceable international clinical references in Arabic, French, and English.`,
+              `MIZANUTRA est une plateforme éducative et scientifique réunissant la composition des plats algériens documentés, des tables cru/cuit, ${CALCULATOR_COUNT} calculateurs validés et des références cliniques internationales en arabe, français et anglais.`,
+              `MIZANUTRA منصة علمية وتعليمية تجمع بين موسوعة الأطباق الجزائرية الموثقة، جداول الأغذية النيئة والمطبوخة، ${CALCULATOR_COUNT} حاسبة تغذوية سريرية، ومصادر علمية دولية موثقة باللغات العربية والفرنسية والإنجليزية.`
             )}
           </p>
 
@@ -91,8 +98,8 @@ export function AboutView({ lang, stats, onNavigate, onNotify }: AboutViewProps)
               <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">{CALCULATOR_COUNT}</dd>
             </div>
             <div>
-              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Condition Contexts', 'Contextes pathologiques', 'السياقات المرضية')}</dt>
-              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">{MEDICAL_CONDITION_COUNT}</dd>
+              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Condition Guides', 'Guides par Pathologie', 'أدلة الأمراض')}</dt>
+              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">{DISEASE_GUIDE_IDS.length}</dd>
             </div>
             <div>
               <dt className="text-xs text-[var(--mz-subtle)]">{tr('Languages', 'Langues', 'اللغات')}</dt>
@@ -170,9 +177,9 @@ export function AboutView({ lang, stats, onNavigate, onNotify }: AboutViewProps)
             <li>
               <strong className="text-[var(--mz-ink-strong)]">{tr('1. Explicit Data Provenance:', '1. Traçabilité explicite :', '1. توثيق مصدر البيانات:')}</strong>{' '}
               {tr(
-                'Every record is tagged as Laboratory Measured (USDA FDC / ANSES CIQUAL), Ingredient Calculated (composite weighed recipes), Estimated, or Research Needed.',
-                'Chaque fiche distingue les mesures de laboratoire (USDA FDC / CIQUAL), les calculs sur recette pesée, les estimations et les données à approfondir.',
-                'يميز كل سجل بوضوح بين القياس المخبري، والحساب التقديري من المكونات، والقيم التقديرية، وما يحتاج إلى بحث مخبري إضافي.'
+                'Every record is tagged as Reference Table (USDA FDC / ANSES CIQUAL), Lab Measured (Algerian sample assay — counts live on the Data Quality page), Ingredient Calculated (weighed recipes), Estimated Value, or Research in Progress (provisional numbers hidden as Unavailable). Records remain marked "Not yet expert-reviewed" until signed off by a listed human reviewer, and added-salt sodium varies widely across households and restaurants.',
+                'Chaque fiche distingue Table de Référence (USDA FDC / ANSES CIQUAL), Mesure en Labo (échantillon algérien — compteur en direct sur la page Qualité), Calcul sur recette pesée, Valeur Estimée et Recherche en Cours (valeurs affichées Non disponible). Les fiches restent « Pas encore révisé par un expert » sans validation nominative, et le sodium dépend fortement du sel ajouté.',
+                'يميز كل سجل بوضوح بين الجدول المرجعي (USDA FDC / ANSES CIQUAL)، والقياس المخبري لعينة جزائرية (تظهر أرقامه الحية في صفحة جودة البيانات)، والحساب من المكونات الموزونة، والقيم التقديرية، والبحث قيد الإجراء (تُخفى أرقامه كـ«غير متوفر»). تبقى السجلات «لم تُراجع من قِبل خبير بعد» حتى اعتمادها من مراجع موثق، كما يختلف الصوديوم حسب الملح المضاف.'
               )}
             </li>
             <li>
@@ -234,6 +241,18 @@ export function AboutView({ lang, stats, onNavigate, onNotify }: AboutViewProps)
               {tr('Explore Scientific Modules', 'Accès Rapide aux Modules', 'استكشف وحدات المنصة')}
             </h3>
             <div className="flex flex-col gap-2">
+              {conditionGuidesEnabled && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('conditions')}
+                  className="inline-flex items-center justify-between rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                    {tr('Condition Dietary Guides', 'Guides par Pathologie', 'أدلة الأمراض الغذائية')}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigate('library_cms', { librarySubMode: 'library' })}

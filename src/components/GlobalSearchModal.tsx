@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Calculator, Search, Utensils, Database, X, ArrowRight } from 'lucide-react';
-import { pickText, UI_TEXT } from '../i18n/translations';
+import { ArrowRight, BookOpen, Calculator, Database, HeartPulse, Search, Utensils, X } from 'lucide-react';
+import { DISEASE_GUIDES } from '../data/diseaseGuides';
 import { SCIENTIFIC_LIBRARY } from '../data/scientificLibrary';
+import { pickText, UI_TEXT } from '../i18n/translations';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import { AlgerianDish, FoodItem, Language } from '../types/nutrition';
 import { formatNutrientValue, matchesMultilingualSearch } from '../utils/formatters';
@@ -14,8 +15,10 @@ interface GlobalSearchModalProps {
   foods: FoodItem[];
   onSelectDish: (dish: AlgerianDish) => void;
   onSelectFood: (food: FoodItem) => void;
+  onSelectCondition?: (conditionId: string) => void;
   onOpenCalculator: () => void;
   onOpenLibrary: () => void;
+  conditionGuidesEnabled?: boolean;
 }
 
 export function GlobalSearchModal({
@@ -26,8 +29,10 @@ export function GlobalSearchModal({
   foods,
   onSelectDish,
   onSelectFood,
+  onSelectCondition,
   onOpenCalculator,
   onOpenLibrary,
+  conditionGuidesEnabled = true,
 }: GlobalSearchModalProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
   const t = UI_TEXT[lang];
@@ -50,6 +55,7 @@ export function GlobalSearchModal({
       return {
         dishes: dishes.slice(0, 4),
         foods: foods.slice(0, 4),
+        conditions: conditionGuidesEnabled ? DISEASE_GUIDES.slice(0, 3) : [],
         refs: SCIENTIFIC_LIBRARY.slice(0, 2),
       };
     }
@@ -81,16 +87,34 @@ export function GlobalSearchModal({
       )
       .slice(0, 6);
 
+    const matchConditions = conditionGuidesEnabled
+      ? DISEASE_GUIDES.filter((g) =>
+          matchesMultilingualSearch(query, [
+            g.name.en,
+            g.name.fr,
+            g.name.ar,
+            g.shortName.en,
+            g.shortName.fr,
+            g.shortName.ar,
+            ...(g.aliases ?? []),
+          ])
+        ).slice(0, 4)
+      : [];
+
     const matchRefs = SCIENTIFIC_LIBRARY.filter((r) =>
       matchesMultilingualSearch(query, [r.title, r.organization, r.authors, pickText(r.clinicalTopic, lang)])
     ).slice(0, 3);
 
-    return { dishes: matchDish, foods: matchFood, refs: matchRefs };
-  }, [query, dishes, foods, lang]);
+    return { dishes: matchDish, foods: matchFood, conditions: matchConditions, refs: matchRefs };
+  }, [query, dishes, foods, lang, conditionGuidesEnabled]);
 
   if (!open) return null;
 
-  const totalHits = results.dishes.length + results.foods.length + results.refs.length;
+  const totalHits =
+    results.dishes.length +
+    results.foods.length +
+    results.conditions.length +
+    results.refs.length;
 
   return (
     <div
@@ -165,6 +189,11 @@ export function GlobalSearchModal({
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-[var(--mz-ink-strong)]">
                               {pickText(dish.name, lang)}
+                              {dish.dataOrigin === 'research_needed' && (
+                                <span className="ms-2 rounded bg-[var(--mz-high-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--mz-high-text)]">
+                                  {t.researchInProgress}
+                                </span>
+                              )}
                             </p>
                             <p className="truncate text-xs text-[var(--mz-muted)]">
                               {pickText(dish.region, lang)} ·{' '}
@@ -200,10 +229,49 @@ export function GlobalSearchModal({
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-[var(--mz-ink-strong)]">
                               {pickText(food.name, lang)}
+                              {food.dataOrigin === 'research_needed' && (
+                                <span className="ms-2 rounded bg-[var(--mz-high-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--mz-high-text)]">
+                                  {t.researchInProgress}
+                                </span>
+                              )}
                             </p>
                             <p className="truncate text-xs text-[var(--mz-muted)]">
                               {food.state === 'raw' ? t.rawState : t.cookedState} ·{' '}
                               {formatNutrientValue(food.per100g.energyKcal, 0, lang, 'kcal/100g')}
+                            </p>
+                          </div>
+                        </div>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--mz-muted)] rtl:rotate-180" aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {results.conditions.length > 0 && onSelectCondition && (
+                <div className="space-y-1.5">
+                  <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--mz-muted)]">
+                    {tr('Condition Dietary Guides', 'Guides par Pathologie', 'أدلة الأمراض الغذائية')}
+                  </p>
+                  <div className="divide-y divide-[var(--mz-border)]/70 rounded-md border border-[var(--mz-border)]">
+                    {results.conditions.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectCondition(g.id);
+                          onClose();
+                        }}
+                        className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start hover:bg-[var(--mz-surface-hover)]"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <HeartPulse className="h-4 w-4 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-[var(--mz-ink-strong)]">
+                              {pickText(g.name, lang)}
+                            </p>
+                            <p className="truncate text-xs text-[var(--mz-muted)]">
+                              {tr('Allowed / Moderate / Avoid food lists', 'Listes Autorisés / Modérés / À éviter', 'قوائم المسموح والمعتدل والممنوع')}
                             </p>
                           </div>
                         </div>

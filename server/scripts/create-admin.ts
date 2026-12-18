@@ -37,6 +37,15 @@ async function main() {
       process.exit(1);
     }
 
+    const reviewerInput = (readArg('--reviewer-id') ?? '').trim();
+    if (reviewerInput) {
+      const { findExpertReviewer } = await import('../../src/data/reviewers.ts');
+      if (!findExpertReviewer(reviewerInput)) {
+        console.error(`Error: Reviewer ID "${reviewerInput}" was not found in src/data/reviewers.ts.`);
+        process.exit(1);
+      }
+    }
+
     const passwordHash = await hashPassword(passwordInput);
     const existing = store.findUserByEmail(email);
 
@@ -48,8 +57,9 @@ async function main() {
           target.displayName = displayName;
           target.passwordHash = passwordHash;
           target.emailVerified = true;
-          target.totpSecret = null;
-          target.totpEnabled = false;
+          if (reviewerInput) {
+            target.reviewerId = reviewerInput;
+          }
         }
       } else {
         draft.users.push({
@@ -57,11 +67,13 @@ async function main() {
           email,
           displayName,
           role: 'admin',
+          reviewerId: reviewerInput || null,
           passwordHash,
           createdAt: new Date().toISOString(),
           emailVerified: true,
           totpSecret: null,
           totpEnabled: false,
+          totpRecoveryHashes: [],
         });
       }
       draft.auditLog.unshift({
@@ -73,7 +85,7 @@ async function main() {
       });
     });
 
-    console.log(`Administrator account ${existing ? 'updated' : 'created'} in SQLite store: ${email}`);
+    console.log(`Administrator account ${existing ? 'updated' : 'created'} in ${store.driver} store: ${email}`);
   } finally {
     await store.close();
     rl.close();

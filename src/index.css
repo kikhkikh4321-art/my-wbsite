@@ -402,4 +402,7 @@
     border-color: #d1d5db !important;
     box-shadow: none !important;
   }
+  .mz-print-expand {
+    display: block !important;
+  }
 }

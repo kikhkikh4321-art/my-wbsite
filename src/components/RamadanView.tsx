@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowUpRight,
   BookmarkPlus,
-  CheckCircle2,
+  BookOpen,
   Droplets,
   Moon,
-  ShieldAlert,
   Sparkles,
   Sun,
 } from 'lucide-react';
-import { pickText } from '../i18n/translations';
+import { pickText, UI_TEXT } from '../i18n/translations';
 import type {
   ActiveTab,
   AlgerianDish,
@@ -22,9 +20,7 @@ import type {
   NutrientKey,
 } from '../types/nutrition';
 import {
-  calculateWhoSodiumPercentPerServing,
   formatNutrientValue,
-  getProfileClinicalWarnings,
   scaleNullableNutrient,
 } from '../utils/formatters';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
@@ -37,6 +33,7 @@ interface RamadanViewProps {
   onInspectDish: (dish: AlgerianDish) => void;
   onLogDiaryItems: (slot: MealSlot, entries: Omit<DailyDiaryEntry, 'id'>[]) => void;
   onNavigate: (tab: ActiveTab) => void;
+  conditionGuidesEnabled?: boolean;
 }
 
 interface PlateComponentSpec {
@@ -156,6 +153,7 @@ export function RamadanView({
   onInspectDish,
   onLogDiaryItems,
   onNavigate,
+  conditionGuidesEnabled = true,
 }: RamadanViewProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
   const [activeMealTab, setActiveMealTab] = useState<'iftar' | 'suhoor'>('iftar');
@@ -200,15 +198,22 @@ export function RamadanView({
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
   }, [activeSpecs, dishMap, foodMap]);
 
+  const excludedResearchRows = useMemo(
+    () => resolvedRows.filter((r) => r.origin === 'research_needed'),
+    [resolvedRows]
+  );
+
   const plateSummary = useMemo(
-    () => sumStrictProfiles(resolvedRows.map((r) => ({ profile: r.profile, grams: r.spec.grams }))),
+    () =>
+      sumStrictProfiles(
+        resolvedRows
+          .filter((r) => r.origin !== 'research_needed')
+          .map((r) => ({ profile: r.profile, grams: r.spec.grams }))
+      ),
     [resolvedRows]
   );
 
   const sweetDish = dishMap[sweetCompareId] ?? dishMap['kalb-el-louz'];
-  const sweetWarnings = sweetDish
-    ? getProfileClinicalWarnings(sweetDish.per100g, sweetDish.servingSizeG, sweetDish)
-    : [];
 
   const handleLogPresetToDiary = () => {
     const slot: MealSlot = activeMealTab === 'iftar' ? 'iftar' : 'suhoor';
@@ -236,9 +241,9 @@ export function RamadanView({
               <Moon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 {tr(
-                  'Algerian Ramadan Clinical Nutrition Module · IDF-DAR & WHO Context',
-                  'Module Nutrition Clinique du Ramadan Algérien · IDF-DAR & OMS',
-                  'دليل التغذية السريرية لرمضان في الجزائر · إرشادات IDF-DAR ومنظمة الصحة العالمية'
+                  'Algerian Ramadan Nutrition Module · Meal Timing & Balance',
+                  'Module Nutrition du Ramadan Algérien · Équilibre & Horaires',
+                  'وحدة التغذية الرمضانية الجزائرية · توقيت الوجبات والتوازن الغذائي'
                 )}
               </span>
             </span>
@@ -251,9 +256,9 @@ export function RamadanView({
             </h1>
             <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
               {tr(
-                'Structured Iftar & Suhoor nutrient breakdowns built from verified catalog dishes, highlighting glycemic pacing, cumulative WHO sodium allowance, renal potassium load, and fasting safety thresholds.',
-                'Analyses nutritionnelles d’Iftar et de Sahour basées sur le catalogue vérifié : charge glycémique, budget sodium OMS, charge en potassium et seuils de sécurité.',
-                'تحليل غذائي لوجبتي الإفطار والسحور بالاعتماد على أطباق الموسوعة الموثقة: ضبط الحمل السكري، ميزانية الصوديوم، البوتاسيوم، وإرشادات السلامة أثناء الصيام.'
+                'Structured Iftar & Suhoor nutrient breakdowns built from documented catalog dishes, highlighting glycemic pacing, cumulative sodium, potassium balance, and evening hydration.',
+                'Analyses nutritionnelles d’Iftar et de Sahour basées sur le catalogue documenté : charge glycémique, budget sodium, équilibre potassique et hydratation.',
+                'تحليل غذائي لوجبتي الإفطار والسحور بالاعتماد على أطباق الموسوعة المدرجة: ضبط الحمل السكري، ميزانية الصوديوم، البوتاسيوم، وتوزيع السوائل.'
               )}
             </p>
           </div>
@@ -417,6 +422,15 @@ export function RamadanView({
             </div>
           </div>
 
+          {excludedResearchRows.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]"
+            >
+              {UI_TEXT[lang].researchExcludedWarning}
+            </div>
+          )}
+
           {plateSummary.partialKeys.length > 0 && (
             <p className="text-[11px] text-[var(--mz-muted)]">
               {tr(
@@ -464,10 +478,13 @@ export function RamadanView({
 
             {sweetDish && (
               <div className="space-y-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[var(--mz-ink-strong)]">
-                    {pickText(sweetDish.name, lang)}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-[var(--mz-ink-strong)]">
+                      {pickText(sweetDish.name, lang)}
+                    </span>
+                    <DataQualityBadge origin={sweetDish.dataOrigin} lang={lang} />
+                  </div>
                   <span className="font-mono text-xs text-[var(--mz-subtle)]">
                     {sweetDish.servingSizeG} g
                   </span>
@@ -492,18 +509,7 @@ export function RamadanView({
                     </span>
                   </div>
                 </div>
-                {sweetWarnings.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {sweetWarnings.map((w) => (
-                      <span
-                        key={w.id}
-                        className="rounded border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mz-high-text)]"
-                      >
-                        {w.label[lang]}
-                      </span>
-                    ))}
-                  </div>
-                )}
+
                 <button
                   type="button"
                   onClick={() => onInspectDish(sweetDish)}
@@ -527,9 +533,9 @@ export function RamadanView({
               </div>
               <p className="mt-1">
                 {tr(
-                  'Space 6–8 glasses of plain water gradually between Iftar and Suhoor rather than drinking large boluses at Suhoor; pair fluid intake with potassium-rich vegetables and unsalted soups.',
-                  'Répartissez 6 à 8 verres d’eau entre l’Iftar et le Sahour ; limitez les boissons sucrées et le thé/café très concentrés tard le soir.',
-                  'وزّع 6 إلى 8 أكواب من الماء تدريجياً بين الإفطار والسحور، مع تقليل المشروبات المحلاة والمنبهات ليلاً لتفادي إدرار السوائل.'
+                  'Sip plain water steadily across the evening between Iftar and Suhoor rather than drinking large amounts all at once; pair fluids with water-rich vegetables and mildly seasoned soups. Individual fluid targets vary by health condition.',
+                  'Répartissez l’eau plate progressivement entre l’Iftar et le Sahour plutôt qu’en une seule prise ; privilégiez légumes riches en eau et soupes peu salées. Les besoins hydriques individuels varient selon l’état de santé.',
+                  'وزّع شرب الماء تدريجياً بين الإفطار والسحور بدل شرب كميات كبيرة دفعة واحدة، مع تفضيل الخضر الغنية بالماء والشربات قليلة الملح. تختلف احتياجات السوائل الفردية حسب الحالة الصحية.'
                 )}
               </p>
             </div>
@@ -537,87 +543,45 @@ export function RamadanView({
         </div>
       </section>
 
-      {/* Clinical Fasting Safety Guidance */}
-      <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <div className="mz-card space-y-3 border-s-4 border-s-[var(--mz-mod-text)] p-6">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-[var(--mz-mod-text)]" aria-hidden="true" />
-            <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
-              {tr(
-                'Diabetes & Fasting Safety (IDF-DAR Guidance)',
-                'Diabète & Sécurité du Jeûne (IDF-DAR)',
-                'سلامة الصيام لمرضى السكري (إرشادات IDF-DAR)'
-              )}
-            </h2>
+      {/* Link to Condition Dietary Guidance */}
+      {conditionGuidesEnabled && (
+        <section className="mz-card flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
+            <div className="space-y-1">
+              <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
+                {tr(
+                  'Fasting & Medical Conditions',
+                  'Jeûne & Pathologies Chroniques',
+                  'الصيام والحالات الصحية المزمنة'
+                )}
+              </h2>
+              <p className="max-w-2xl text-xs leading-relaxed text-[var(--mz-muted)]">
+                {tr(
+                  'Specific Ramadan fasting precautions and food lists (Allowed, Moderate, Avoid) by health condition have moved to the dedicated Condition Guides.',
+                  'Les précautions de jeûne et listes alimentaires (Autorisés, Modérés, À éviter) par pathologie sont regroupées dans les Guides par Pathologie.',
+                  'نُقلت احتياطات الصيام وقوائم الأغذية (مسموح، باعتدال، يُتجنب) حسب كل حالة صحية إلى صفحة الأدلة الغذائية للأمراض.'
+                )}
+              </p>
+            </div>
           </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-[var(--mz-muted)]">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
-              <span>
-                {tr(
-                  'Break the fast immediately if blood glucose falls below 70 mg/dL (3.9 mmol/L) or rises above 300 mg/dL (16.7 mmol/L), or if symptomatic hypoglycemia occurs.',
-                  'Rompez le jeûne immédiatement si la glycémie passe sous 70 mg/dL (3,9 mmol/L) ou dépasse 300 mg/dL (16,7 mmol/L).',
-                  'يجب إفطار الصائم فوراً إذا انخفض سكر الدم عن 70 مغ/دل أو ارتفع فوق 300 مغ/دل أو عند ظهور أعراض هبوط السكر.'
-                )}
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
-              <span>
-                {tr(
-                  'Limit Iftar quick sugars to 1–3 dates followed by high-fiber Chorba Frik/vegetables and protein before consuming refined starches.',
-                  'Limitez les sucres rapides à l’Iftar à 1–3 dattes suivies de fibres (Chorba Frik, légumes) et protéines avant les féculents.',
-                  'اكتفِ بـ 1 إلى 3 حبات تمر ثم حساء غني بالألياف وخضار وبروتين قبل النشويات المكررة لتخفيف ارتفاع السكر المفاجئ.'
-                )}
-              </span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="mz-card space-y-3 border-s-4 border-s-[var(--mz-high-text)] p-6">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-[var(--mz-high-text)]" aria-hidden="true" />
-            <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
+          <button
+            type="button"
+            data-testid="ramadan-conditions-cta"
+            onClick={() => onNavigate('conditions')}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--mz-btn-primary)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] whitespace-nowrap"
+          >
+            <span>
               {tr(
-                'Hypertension, Renal Health & Sodium Allowance',
-                'Hypertension, Santé Rénale & Budget Sodium',
-                'ارتفاع الضغط، الكلى وميزانية الصوديوم'
+                'See dietary guidance by condition',
+                'Voir les conseils alimentaires par pathologie',
+                'اطّلع على الإرشادات الغذائية حسب الحالة الصحية'
               )}
-            </h2>
-          </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-[var(--mz-muted)]">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
-              <span>
-                {tr(
-                  'One Zlafa of restaurant Chorba Frik plus olives/Tajine Zitoune can exceed 50% of the WHO 2,000 mg/day sodium limit in a single meal; rinse brined olives thoroughly.',
-                  'Un bol de Chorba plus un Tajine Zitoune peut dépasser 50 % du plafond OMS (2 000 mg Na/j) ; dessalez soigneusement les olives.',
-                  'جمع الشربة مع أطباق الزيتون المملح قد يتجاوز 50% من حد الصوديوم اليومي (2000 مغ) في وجبة واحدة؛ يُنصح بغسل الزيتون وتقليل الملح.'
-                )}
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
-              <span>
-                {tr(
-                  `For CKD stages 3–5, review cumulative potassium from dates, chickpeas, and tomato broths with your nephrologist before fasting.`,
-                  `En MRC stades 3–5, évaluez le potassium cumulé des dattes, pois chiches et bouillons avec votre néphrologue avant de jeûner.`,
-                  `في القصور الكلوي (المراحل 3–5)، راجع الطبيب قبل الصيام لتقدير البوتاسيوم التراكمي في التمر والحمص ومرق الطماطم.`
-                )}
-              </span>
-            </li>
-          </ul>
-          {resolvedRows[1]?.dish && (
-            <p className="text-[11px] font-medium text-[var(--mz-subtle)]">
-              {tr(
-                `Example sodium share of current ${activeMealTab} plate: ${calculateWhoSodiumPercentPerServing(plateSummary.totals.sodiumMg, 100) ?? 0}% of WHO daily limit.`,
-                `Part sodium actuelle de l’assiette : ${calculateWhoSodiumPercentPerServing(plateSummary.totals.sodiumMg, 100) ?? 0}% du seuil OMS.`,
-                `نسبة الصوديوم للوجبة المعروضة: ${calculateWhoSodiumPercentPerServing(plateSummary.totals.sodiumMg, 100) ?? 0}% من الحد اليومي لـ WHO.`
-              )}
-            </p>
-          )}
-        </div>
-      </section>
+            </span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </section>
+      )}
 
       <MedicalDisclaimerBanner lang={lang} />
     </div>

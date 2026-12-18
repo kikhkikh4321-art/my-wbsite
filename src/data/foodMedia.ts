@@ -159,10 +159,11 @@ export function resolveDishResponsiveImage(dish: {
   id: string;
   imagePath?: string;
 }): ResponsiveFoodMedia | string | undefined {
+  if (DISH_MEDIA[dish.id]) return DISH_MEDIA[dish.id];
   if (dish.imagePath) return dish.imagePath;
-  return DISH_MEDIA[dish.id];
+  return undefined;
 }
 
 export function resolveDishImagePath(dish: { id: string; imagePath?: string }): string | undefined {
-  return dish.imagePath ?? DISH_PHOTO_MAP[dish.id];
+  return DISH_PHOTO_MAP[dish.id] ?? dish.imagePath;
 }

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookOpen, Calculator, Database, Info, Mail, Utensils } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Calculator, ClipboardCheck, Database, Flag, HeartPulse, Info, Mail, Utensils } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { ActiveTab, Language } from '../types/nutrition';
 import { ONBOARDING_COPY } from '../utils/onboarding';
@@ -20,6 +20,7 @@ interface SiteFooterProps {
   ) => void;
   experienceLabel?: string;
   onChangeExperience?: () => void;
+  conditionGuidesEnabled?: boolean;
 }
 
 export function SiteFooter({
@@ -28,6 +29,7 @@ export function SiteFooter({
   onNavigate,
   experienceLabel,
   onChangeExperience,
+  conditionGuidesEnabled = true,
 }: SiteFooterProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -92,6 +94,18 @@ export function SiteFooter({
                   <span>{t.navDatabase}</span>
                 </button>
               </li>
+              {conditionGuidesEnabled && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('conditions')}
+                    className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
+                  >
+                    <HeartPulse className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                    <span>{tr('Condition Dietary Guides', 'Guides par Pathologie', 'أدلة الأمراض الغذائية')}</span>
+                  </button>
+                </li>
+              )}
               <li>
                 <button
                   type="button"
@@ -184,6 +198,16 @@ export function SiteFooter({
               <li>
                 <button
                   type="button"
+                  onClick={() => onNavigate('quality')}
+                  className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
+                >
+                  <ClipboardCheck className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                  <span>{tr('Data Quality & Reviewers', 'Qualité & Réviseurs', 'جودة البيانات والمراجعون')}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={() => onNavigate('about')}
                   className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
                 >
@@ -225,14 +249,24 @@ export function SiteFooter({
                   'اقترح تنويعاً جهوياً أو تصحيحاً علمياً موثقاً.'
                 )}
               </p>
-              <button
-                type="button"
-                onClick={() => onNavigate('about')}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-primary)] hover:border-[var(--mz-primary)] hover:bg-[var(--mz-primary-soft)]"
-              >
-                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{tr('Contact Page', 'Formulaire de Contact', 'صفحة التواصل')}</span>
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('about')}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-primary)] hover:border-[var(--mz-primary)] hover:bg-[var(--mz-primary-soft)]"
+                >
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tr('Contact Page', 'Formulaire de Contact', 'صفحة التواصل')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('quality')}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
+                >
+                  <Flag className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                  <span>{tr('Report Error', 'Signaler Erreur', 'إبلاغ عن خطأ')}</span>
+                </button>
+              </div>
             </div>
 
             <div className="space-y-1.5">

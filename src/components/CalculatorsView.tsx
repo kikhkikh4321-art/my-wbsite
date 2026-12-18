@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { pickText } from '../i18n/translations';
+import { pickText, UI_TEXT } from '../i18n/translations';
 import { AlgerianDish, FoodItem, Language, LocalizedText } from '../types/nutrition';
 import { formatNutrientValue } from '../utils/formatters';
 import { ALGERIAN_HOUSEHOLD_UNITS } from '../utils/householdMeasures';
@@ -294,16 +294,18 @@ export function CalculatorsView({
   const portionItems = useMemo(() => {
     const dishOpts = dishes.map((d) => ({
       key: `dish:${d.id}`,
-      label: `[${lang === 'ar' ? 'طبق' : lang === 'fr' ? 'Plat' : 'Dish'}] ${pickText(d.name, lang)}`,
+      label: `[${lang === 'ar' ? 'طبق' : lang === 'fr' ? 'Plat' : 'Dish'}] ${pickText(d.name, lang)}${d.dataOrigin === 'research_needed' ? ` (${UI_TEXT[lang].researchInProgress})` : ''}`,
       defaultG: d.servingSizeG,
       per100g: d.per100g,
+      dataOrigin: d.dataOrigin,
       note: `${pickText(d.servingLabel, lang)} · ${d.dataSource}`,
     }));
     const foodOpts = foods.map((f) => ({
       key: `food:${f.id}`,
-      label: `[${f.state === 'raw' ? (lang === 'ar' ? 'نيء' : lang === 'fr' ? 'Cru' : 'Raw') : (lang === 'ar' ? 'مطبوخ' : lang === 'fr' ? 'Cuit' : 'Cooked')}] ${pickText(f.name, lang)}`,
+      label: `[${f.state === 'raw' ? (lang === 'ar' ? 'نيء' : lang === 'fr' ? 'Cru' : 'Raw') : (lang === 'ar' ? 'مطبوخ' : lang === 'fr' ? 'Cuit' : 'Cooked')}] ${pickText(f.name, lang)}${f.dataOrigin === 'research_needed' ? ` (${UI_TEXT[lang].researchInProgress})` : ''}`,
       defaultG: f.defaultServingG,
       per100g: f.per100g,
+      dataOrigin: f.dataOrigin,
       note: `${pickText(f.moistureYieldNote, lang)} · ${f.sourceRef}`,
     }));
     return [...dishOpts, ...foodOpts];
@@ -1052,6 +1054,14 @@ export function CalculatorsView({
                     ))}
                   </div>
                   <p className="text-xs text-[var(--mz-muted)]">{activePortionItem.note}</p>
+                  {activePortionItem.dataOrigin === 'research_needed' && (
+                    <div
+                      role="status"
+                      className="rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]"
+                    >
+                      {UI_TEXT[lang].researchInProgress} — {UI_TEXT[lang].researchExcludedWarning}
+                    </div>
+                  )}
                   {!portionRes.ok ? (
                     renderError(portionRes.error)
                   ) : (

@@ -11,7 +11,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     officialUrl: 'https://www.who.int/publications/i/item/9789241504836',
     evidenceTier: 'scientific_evidence',
     researchType: 'clinical_guideline',
-    diseases: ['hypertension', 'cardiovascular', 'ckd'],
+    diseases: ['hypertension', 'cardiovascular-dyslipidemia', 'ckd-non-dialysis', 'hemodialysis'],
     nutrients: ['Sodium'],
     population: {
       en: 'Adults & Children (2–15 years)',
@@ -44,7 +44,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     officialUrl: 'https://www.who.int/publications/i/item/9789241504829',
     evidenceTier: 'scientific_evidence',
     researchType: 'clinical_guideline',
-    diseases: ['hypertension', 'cardiovascular'],
+    diseases: ['hypertension', 'cardiovascular-dyslipidemia'],
     nutrients: ['Potassium'],
     population: {
       en: 'General Adult Population (excluding impaired renal excretion)',
@@ -77,7 +77,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     officialUrl: 'https://www.fao.org/infoods/infoods/standards-guidelines/en/',
     evidenceTier: 'scientific_evidence',
     researchType: 'food_composition_standard',
-    diseases: ['diabetes', 'hypertension', 'cardiovascular', 'obesity', 'ckd'],
+    diseases: ['type-2-diabetes', 'hypertension', 'cardiovascular-dyslipidemia', 'obesity-overweight', 'ckd-non-dialysis', 'hemodialysis'],
     nutrients: ['Energy', 'Protein', 'Carbohydrates', 'Sodium', 'Potassium'],
     population: {
       en: 'Nutritionists, Researchers & Database Developers',
@@ -110,7 +110,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     officialUrl: 'https://kdigo.org/guidelines/ckd-evaluation-and-management/',
     evidenceTier: 'scientific_evidence',
     researchType: 'clinical_guideline',
-    diseases: ['ckd', 'hypertension', 'cardiovascular'],
+    diseases: ['ckd-non-dialysis', 'hemodialysis', 'hypertension', 'cardiovascular-dyslipidemia'],
     nutrients: ['Protein', 'Sodium', 'Potassium', 'Phosphorus'],
     population: {
       en: 'Adults & Children with Chronic Kidney Disease (G1–G5)',
@@ -143,7 +143,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     officialUrl: 'https://diabetesjournals.org/care',
     evidenceTier: 'scientific_evidence',
     researchType: 'clinical_guideline',
-    diseases: ['diabetes', 'obesity', 'cardiovascular'],
+    diseases: ['type-2-diabetes', 'gestational-diabetes', 'obesity-overweight', 'cardiovascular-dyslipidemia'],
     nutrients: ['Carbohydrates', 'Fiber', 'Sugar', 'Saturated Fat'],
     population: {
       en: 'Adults and Youth Living with Diabetes or Prediabetes',
@@ -176,7 +176,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     officialUrl: 'https://www.efsa.europa.eu/en/topics/topic/dietary-reference-values',
     evidenceTier: 'scientific_evidence',
     researchType: 'reference_values',
-    diseases: ['obesity', 'cardiovascular', 'diabetes'],
+    diseases: ['obesity-overweight', 'cardiovascular-dyslipidemia', 'type-2-diabetes'],
     nutrients: ['Energy', 'Protein', 'Carbohydrates', 'Fat', 'Water', 'Fiber'],
     population: {
       en: 'Healthy Infants, Children, Adults, Pregnant & Lactating Women',
@@ -209,7 +209,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     officialUrl: 'https://www.espen.org/guidelines-home/espen-guidelines',
     evidenceTier: 'scientific_evidence',
     researchType: 'clinical_guideline',
-    diseases: ['obesity', 'ckd', 'diabetes'],
+    diseases: ['obesity-overweight', 'ckd-non-dialysis', 'type-2-diabetes'],
     nutrients: ['Energy', 'Protein'],
     population: {
       en: 'Clinical Nutrition Students, Dietitians & Hospitalized Adults',
@@ -242,7 +242,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     officialUrl: 'https://fdc.nal.usda.gov/',
     evidenceTier: 'scientific_evidence',
     researchType: 'food_composition_standard',
-    diseases: ['diabetes', 'hypertension', 'cardiovascular', 'obesity', 'ckd'],
+    diseases: ['type-2-diabetes', 'hypertension', 'cardiovascular-dyslipidemia', 'obesity-overweight', 'ckd-non-dialysis'],
     nutrients: ['Energy', 'Protein', 'Carbohydrates', 'Fiber', 'Sodium', 'Potassium', 'Phosphorus', 'Saturated Fat', 'Sugar'],
     population: {
       en: 'General Research & Food Composition Reference',
