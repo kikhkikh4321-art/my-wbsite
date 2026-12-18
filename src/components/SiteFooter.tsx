@@ -332,7 +332,7 @@ export function SiteFooter({
       <div className="border-t border-[var(--mz-border)] bg-[var(--mz-surface-subtle)]">
         <div className="mx-auto flex max-w-[1240px] flex-col gap-2 px-4 py-3.5 text-xs text-[var(--mz-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="font-medium text-[var(--mz-ink-strong)]">
-            MIZANUTRA · {t.brandTagline}
+            MIZANUTRA · {t.brandTagline} (v1.0.1)
           </p>
           <p>
             {lang === 'ar'
