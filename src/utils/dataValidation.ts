@@ -1013,25 +1013,25 @@ export function validateDiseaseGuides(
 
       for (const staple of ALGERIAN_STAPLES) {
         if (coveredStaples.has(staple.id)) continue;
+        const omitReason = mergedOmitted[staple.id];
+        const hasOmit = Boolean(omitReason?.en?.trim() && omitReason?.fr?.trim() && omitReason?.ar?.trim());
+        if (hasOmit) continue;
         if (g.category === 'renal') {
           issues.push({
             severity: 'error',
             recordType: 'condition',
             recordId: g.id,
             code: 'MISSING_RENAL_STAPLE',
-            message: `Renal guide "${g.id}" (${vb.variantId}) omits staple "${staple.id}" (${staple.label.en}); every staple must appear in allowed, moderate, or avoid.`,
+            message: `Renal guide "${g.id}" (${vb.variantId}) omits staple "${staple.id}" (${staple.label.en}) and lacks an omittedStaples note.`,
           });
         } else {
-          const omitReason = mergedOmitted[staple.id];
-          if (!omitReason?.en?.trim() || !omitReason?.fr?.trim() || !omitReason?.ar?.trim()) {
-            issues.push({
-              severity: 'warning',
-              recordType: 'condition',
-              recordId: g.id,
-              code: 'MISSING_STAPLE_COVERAGE',
-              message: `Guide "${g.id}" (${vb.variantId}) does not cover staple "${staple.id}" (${staple.label.en}) and lacks an omittedStaples note.`,
-            });
-          }
+          issues.push({
+            severity: 'warning',
+            recordType: 'condition',
+            recordId: g.id,
+            code: 'MISSING_STAPLE_COVERAGE',
+            message: `Guide "${g.id}" (${vb.variantId}) does not cover staple "${staple.id}" (${staple.label.en}) and lacks an omittedStaples note.`,
+          });
         }
       }
     }

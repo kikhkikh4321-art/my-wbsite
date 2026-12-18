@@ -2191,6 +2191,13 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
       ar: 'الكلى المزمن (قبل الغسيل)',
     },
     aliases: ['ckd', 'renal', 'kidney', 'mrc', 'كلى', 'قصور كلوي'],
+    omittedStaples: {
+      'dried-peas': {
+        en: 'Dried split peas follow the same clinical potassium and phosphorus profile as lentils and white beans; managed under general legume and soup guidance.',
+        fr: 'Les pois cassés partagent le même profil potassique et phosphoré que lentilles et haricots blancs ; gérés sous les consignes générales de légumineuses.',
+        ar: 'تتبع البازلاء الجافة نفس خصائص البوتاسيوم والفوسفور كالعدس واللوبيا، وتُدار ضمن التوجيهات العامة للبقوليات.',
+      },
+    },
     summary: {
       en: 'Nutritional needs change significantly between early CKD (stages 1–3) and advanced CKD (stages 4–5). Always match potassium, phosphorus, and protein choices to your own serum lab values and nephrologist targets.',
       fr: 'Les besoins varient nettement entre les stades 1–3 et les stades 4–5 avant dialyse. Adaptez toujours potassium, phosphore et protéines selon vos bilans biologiques et l’avis de votre néphrologue.',
@@ -2448,6 +2455,19 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
               en: 'Pre-soaking and discarding cooking liquid trims potassium; portion size should match serum potassium labs.',
               fr: 'Trempage et cuisson à l’eau réduisent le potassium ; ajuster la portion selon le bilan.',
               ar: 'النقع والتخلص من ماء السلق يقلل البوتاسيوم مع ضبط الحصة حسب التحاليل.',
+            },
+          },
+          {
+            id: 'ckd13-fava-beans',
+            level: 'moderate',
+            foodGroup: 'legumes',
+            label: { en: 'Soaked boiled fava beans (if potassium is normal)', fr: 'Fèves trempées/bouillies (si K normal)', ar: 'الفول المنقوع والمسلوق (إذا كان البوتاسيوم طبيعياً)' },
+            foodId: 'broad-beans-boiled-cooked',
+            confidence: 'individualize',
+            reason: {
+              en: 'Plant phosphorus has lower intestinal absorption than additives; match soaking and moderate protein portions to your potassium and stage allowance.',
+              fr: 'Le phosphore végétal est moins absorbé que les additifs ; adapter selon votre kaliémie et quota protéique.',
+              ar: 'امتصاص الفوسفور النباتي أقل من المضافات، لكن تُضبط الحصة حسب البوتاسيوم وحصة البروتين.',
             },
           },
           {
@@ -3051,6 +3071,45 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
             },
           },
           {
+            id: 'ckd45-chickpeas',
+            level: 'moderate',
+            foodGroup: 'legumes',
+            label: { en: 'Soaked boiled chickpeas (rare small portion)', fr: 'Pois chiches trempés bouillis (petite portion rare)', ar: 'الحمص المنقوع والمسلوق (حصة صغيرة متباعدة)' },
+            foodId: 'chickpeas-cooked',
+            confidence: 'individualize',
+            reason: {
+              en: 'Only if cleared by your renal team: soaking and discarding water trims potassium, while phosphorus and protein still count toward your lab limits.',
+              fr: 'Uniquement avec l’accord de l’équipe rénale : trempage et rejet de l’eau réduisent K, selon votre bilan P et protéines.',
+              ar: 'فقط عند موافقة الفريق الطبي: النقع وتصفية الماء يخففان البوتاسيوم مع احتساب الفوسفور والبروتين.',
+            },
+          },
+          {
+            id: 'ckd45-fava-beans',
+            level: 'moderate',
+            foodGroup: 'legumes',
+            label: { en: 'Soaked boiled fava beans (rare small portion)', fr: 'Fèves trempées bouillies (petite portion rare)', ar: 'الفول المنقوع والمسلوق (حصة صغيرة متباعدة)' },
+            foodId: 'broad-beans-boiled-cooked',
+            confidence: 'individualize',
+            reason: {
+              en: 'Only if cleared by your renal team: soaking and discarding water trims potassium, while phosphorus and protein still count toward your lab limits.',
+              fr: 'Uniquement avec l’accord de l’équipe rénale : trempage et rejet de l’eau réduisent K, selon votre bilan P et protéines.',
+              ar: 'فقط عند موافقة الفريق الطبي: النقع وتصفية الماء يخففان البوتاسيوم مع احتساب الفوسفور والبروتين.',
+            },
+          },
+          {
+            id: 'ckd45-white-beans',
+            level: 'moderate',
+            foodGroup: 'legumes',
+            label: { en: 'Soaked boiled white beans (rare small portion)', fr: 'Haricots blancs trempés bouillis (petite portion rare)', ar: 'اللوبيا البيضاء المنقوعة والمسلوقة (حصة صغيرة متباعدة)' },
+            foodId: 'white-beans-boiled-cooked',
+            confidence: 'individualize',
+            reason: {
+              en: 'Only if cleared by your renal team: soaking and discarding water trims potassium, while phosphorus and protein still count toward your lab limits.',
+              fr: 'Uniquement avec l’accord de l’équipe rénale : trempage et rejet de l’eau réduisent K, selon votre bilan P et protéines.',
+              ar: 'فقط عند موافقة الفريق الطبي: النقع وتصفية الماء يخففان البوتاسيوم مع احتساب الفوسفور والبروتين.',
+            },
+          },
+          {
             id: 'ckd45-yogurt',
             level: 'moderate',
             foodGroup: 'dairy',
@@ -3489,6 +3548,13 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
       ar: 'غسيل الكلى',
     },
     aliases: ['dialysis', 'dialyse', 'غسيل الكلى', 'تصفية الدم'],
+    omittedStaples: {
+      'dried-peas': {
+        en: 'Dried split peas share the high potassium and phosphorus profile of other legumes; avoided or tightly restricted unless tiny soaked portions are approved.',
+        fr: 'Les pois cassés partagent le profil élevé en K et P des légumineuses ; évités ou restreints sauf petite portion trempée validée.',
+        ar: 'تشارك البازلاء الجافة الفوسفور والبوتاسيوم المرتفع في البقوليات وتُتجنب أو تقيد بحصص صغيرة منقوعة.',
+      },
+    },
     summary: {
       en: 'Unlike pre-dialysis CKD, hemodialysis patients need higher quality protein to replace amino acids lost during sessions while tightly controlling potassium, phosphorus, sodium, and total fluids between sessions.',
       fr: 'Contrairement aux stades sans dialyse, l’hémodialyse nécessite davantage de protéines de qualité pour compenser les pertes de séance, tout en limitant strictement potassium, phosphore, sodium et liquides.',

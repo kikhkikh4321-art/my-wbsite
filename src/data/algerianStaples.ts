@@ -7,7 +7,11 @@ export const ALGERIAN_STAPLE_IDS = [
   'semolina',
   'couscous',
   'frik',
-  'legumes',
+  'lentils',
+  'chickpeas',
+  'fava-beans',
+  'white-beans',
+  'dried-peas',
   'tomatoes-paste',
   'potatoes',
   'leafy-greens',
@@ -97,24 +101,54 @@ export const ALGERIAN_STAPLES: AlgerianStaple[] = [
     matchRegex: /\b(frik|freekeh)\b/i,
   },
   {
-    id: 'legumes',
+    id: 'lentils',
     label: {
-      en: 'Legumes (lentils, chickpeas, fava beans, white beans)',
-      fr: 'Légumineuses (lentilles, pois chiches, fèves, haricots blancs)',
-      ar: 'البقوليات (عدس، حمص، فول، لوبيا بيضاء)',
+      en: 'Lentils',
+      fr: 'Lentilles',
+      ar: 'العدس',
     },
-    foodIds: [
-      'lentils-raw',
-      'lentils-cooked',
-      'chickpeas-raw',
-      'chickpeas-cooked',
-      'fava-beans-raw',
-      'fava-beans-cooked',
-      'white-beans-dry-raw',
-      'white-beans-boiled-cooked',
-    ],
-    dishIds: ['loubia-bida', 'dobara-biskria', 'karantika'],
-    matchRegex: /\b(lentils?|chickpeas?|fava beans?|broad beans?|white beans?|loubia|legumes?)\b/i,
+    foodIds: ['lentils-raw', 'lentils-cooked'],
+    matchRegex: /\b(lentils?|lentilles|عدس)\b/i,
+  },
+  {
+    id: 'chickpeas',
+    label: {
+      en: 'Chickpeas',
+      fr: 'Pois chiches',
+      ar: 'الحمص',
+    },
+    foodIds: ['chickpeas-raw', 'chickpeas-cooked'],
+    matchRegex: /\b(chickpeas?|pois chiches?|حمص)\b/i,
+  },
+  {
+    id: 'fava-beans',
+    label: {
+      en: 'Fava beans (broad beans)',
+      fr: 'Fèves',
+      ar: 'الفول',
+    },
+    foodIds: ['fava-beans-raw', 'fava-beans-cooked', 'broad-beans-boiled-cooked'],
+    matchRegex: /\b(fava beans?|broad beans?|fèv(es)?|فول)\b/i,
+  },
+  {
+    id: 'white-beans',
+    label: {
+      en: 'White beans (Loubia)',
+      fr: 'Haricots blancs (Loubia)',
+      ar: 'اللوبيا البيضاء',
+    },
+    foodIds: ['white-beans-dry-raw', 'white-beans-boiled-cooked'],
+    dishIds: ['loubia-bida', 'dobara-biskria'],
+    matchRegex: /\b(white beans?|loubia|haricots? blancs?|لوبيا)\b/i,
+  },
+  {
+    id: 'dried-peas',
+    label: {
+      en: 'Dried split peas',
+      fr: 'Pois cassés',
+      ar: 'البازلاء الجافة / القسطل',
+    },
+    matchRegex: /\b(dried (split )?peas?|pois cassés|بازلاء جافة|قسطل)\b/i,
   },
   {
     id: 'tomatoes-paste',
@@ -373,8 +407,17 @@ export const ALGERIAN_STAPLE_MAP: Record<AlgerianStapleId, AlgerianStaple> = Obj
  * linked `foodId`/`dishId`, and conservative label matching.
  */
 export function inferItemStapleIds(item: DiseaseGuideItem): AlgerianStapleId[] {
-  if (item.stapleIds && item.stapleIds.length > 0) {
-    return Array.from(new Set(item.stapleIds));
+  const explicit = item.stapleIds;
+  const ids: AlgerianStapleId[] = [];
+  if (explicit && explicit.length > 0) {
+    for (const sId of explicit) {
+      if (sId === ('legumes' as any)) {
+        ids.push('lentils', 'chickpeas', 'fava-beans', 'white-beans', 'dried-peas');
+      } else {
+        ids.push(sId as AlgerianStapleId);
+      }
+    }
+    return Array.from(new Set(ids));
   }
   const matched = new Set<AlgerianStapleId>();
   const enLabel = item.label.en || '';
