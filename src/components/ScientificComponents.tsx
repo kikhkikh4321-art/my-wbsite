@@ -595,7 +595,7 @@ export function BackToTopButton({ label }: { label: string }) {
 /* -------------------------------------------------------------------------- */
 export function CatalogSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading scientific data">
+    <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading scientific data">
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}

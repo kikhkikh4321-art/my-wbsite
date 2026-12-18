@@ -910,7 +910,7 @@ export function DiseaseGuidesView({
                       : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-muted)] hover:border-[var(--mz-primary)] hover:text-[var(--mz-ink-strong)]'
                   }`}
                 >
-                  {CATEGORY_LABELS[cat][lang]} <span className="tabular-nums opacity-80">({count})</span>
+                  {CATEGORY_LABELS[cat][lang]} <span className="tabular-nums">({count})</span>
                 </button>
               );
             })}
