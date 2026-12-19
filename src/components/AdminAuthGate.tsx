@@ -124,7 +124,7 @@ export function AdminAuthGate({
     setSubmitting(true);
     try {
       if (mode === 'passcode') {
-        const res = await loginAdminPasscode(passcode);
+        const res = await loginAdminPasscode(passcode.trim());
         setPasscode('');
         onAuthenticated(res.token, res.user);
       } else {

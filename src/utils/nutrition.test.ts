@@ -689,6 +689,27 @@ test('Every standardized server error code has non-empty EN, FR, and AR translat
     formatApiError({ message: 'Custom fallback' }, 'en'),
     'Custom fallback'
   );
+  const customFallback = { en: 'EN fallback', fr: 'FR repli', ar: 'AR بديل' };
+  assert.equal(
+    formatApiError({ message: 'Unable to complete the request.' }, 'fr', customFallback),
+    'FR repli'
+  );
+  assert.equal(
+    formatApiError({ status: 400, message: 'Unable to complete the request.' }, 'fr', customFallback),
+    'FR repli'
+  );
+  assert.equal(
+    formatApiError({ status: 404, message: '' }, 'fr', customFallback),
+    'Le service serveur est indisponible sur ce déploiement.'
+  );
+  assert.equal(
+    formatApiError({ status: 503, message: '<html><body>503</body></html>' }, 'ar', customFallback),
+    'الخادم غير متاح مؤقتاً. يرجى المحاولة مرة أخرى بعد قليل.'
+  );
+  assert.equal(
+    formatApiError({ message: 'Failed to fetch' }, 'fr', customFallback),
+    'Erreur réseau lors de la connexion au serveur. Vérifiez votre connexion et réessayez.'
+  );
   assert.equal(
     localizeErrorCode(undefined, 'fr'),
     'Impossible de finaliser la requête.'

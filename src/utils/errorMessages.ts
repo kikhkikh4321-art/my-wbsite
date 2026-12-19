@@ -220,19 +220,69 @@ export function localizeErrorCode(
   return DEFAULT_FALLBACK[lang];
 }
 
+const NETWORK_ERROR_RE =
+  /^(?:failed to fetch|load failed|networkerror.*|fetch failed)$/i;
+
+const GENERIC_ENGLISH_ERROR_RE =
+  /^unable to complete the request\.?$/i;
+
+const HTTP_FALLBACK_MESSAGES: Record<'unavailable' | 'endpoint' | 'network' | 'server', LocalizedText> = {
+  unavailable: {
+    en: 'The server is temporarily unavailable. Please try again shortly.',
+    fr: 'Le serveur est temporairement indisponible. Veuillez réessayer dans un instant.',
+    ar: 'الخادم غير متاح مؤقتاً. يرجى المحاولة مرة أخرى بعد قليل.',
+  },
+  endpoint: {
+    en: 'The backend service is unavailable on this deployment.',
+    fr: 'Le service serveur est indisponible sur ce déploiement.',
+    ar: 'خدمة الخادم غير متوفرة في هذا النشر.',
+  },
+  network: {
+    en: 'Network error while contacting the server. Check your connection and try again.',
+    fr: 'Erreur réseau lors de la connexion au serveur. Vérifiez votre connexion et réessayez.',
+    ar: 'حدث خطأ في الشبكة أثناء الاتصال بالخادم. تحقق من الاتصال وأعد المحاولة.',
+  },
+  server: {
+    en: 'Unable to process the request on the server right now.',
+    fr: 'Impossible de traiter la requête sur le serveur pour le moment.',
+    ar: 'تعذر معالجة الطلب على الخادم حالياً.',
+  },
+};
+
 export function formatApiError(
   err: unknown,
   lang: Language,
   fallbackText?: LocalizedText
 ): string {
   if (err && typeof err === 'object') {
-    const record = err as { code?: unknown; message?: unknown };
+    const record = err as { code?: unknown; message?: unknown; status?: unknown };
     const code = typeof record.code === 'string' ? record.code : undefined;
     if (code && code in ERROR_MESSAGES) {
       return ERROR_MESSAGES[code as ServerErrorCode][lang];
     }
-    if (typeof record.message === 'string' && record.message.trim().length > 0) {
-      return record.message;
+    const status = typeof record.status === 'number' ? record.status : undefined;
+    const rawMsg = typeof record.message === 'string' ? record.message.trim() : '';
+    const isHtml = /<[a-z][\s\S]*>/i.test(rawMsg);
+    const isNetworkError = rawMsg.length > 0 && NETWORK_ERROR_RE.test(rawMsg);
+    const isGenericEnglish = rawMsg.length > 0 && GENERIC_ENGLISH_ERROR_RE.test(rawMsg);
+
+    if (isNetworkError && status === undefined) {
+      return HTTP_FALLBACK_MESSAGES.network[lang];
+    }
+    if (status === 404 || status === 405) {
+      return HTTP_FALLBACK_MESSAGES.endpoint[lang];
+    }
+    if (status === 429) {
+      return ERROR_MESSAGES.RATE_LIMITED[lang];
+    }
+    if (status === 502 || status === 503 || status === 504) {
+      return HTTP_FALLBACK_MESSAGES.unavailable[lang];
+    }
+    if (status !== undefined && status >= 500) {
+      return HTTP_FALLBACK_MESSAGES.server[lang];
+    }
+    if (rawMsg.length > 0 && !isHtml && !isGenericEnglish && !isNetworkError) {
+      return rawMsg;
     }
   }
   return fallbackText ? fallbackText[lang] : DEFAULT_FALLBACK[lang];

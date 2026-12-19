@@ -118,6 +118,12 @@ try {
   delete process.env.ENABLE_CONDITION_GUIDES;
   delete process.env.VITE_ENABLE_CONDITION_GUIDES;
   prodDefaultGuidesFlag = resolveConditionGuidesEnabled();
+  process.env.ENABLE_CONDITION_GUIDES = 'false';
+  const prodKillSwitchFlag = resolveConditionGuidesEnabled();
+  delete process.env.ENABLE_CONDITION_GUIDES;
+  if (prodKillSwitchFlag !== false) {
+    throw new Error('ENABLE_CONDITION_GUIDES=false did not disable condition guides.');
+  }
 
   delete process.env.SITE_URL;
   delete process.env.VITE_SITE_URL;
@@ -158,10 +164,10 @@ checks.push({
 });
 
 checks.push({
-  id: 'CONDITION_GUIDES_PROD_DEFAULT',
-  label: 'Unreviewed Condition Guides Default OFF in Production',
-  passed: prodDefaultGuidesFlag === false,
-  details: `resolveConditionGuidesEnabled() in NODE_ENV=production with unset env => ${prodDefaultGuidesFlag}`,
+  id: 'CONDITION_GUIDES_KILL_SWITCH',
+  label: 'Condition Guides Visible by Default (Draft Banner) with Explicit Off Switch',
+  passed: prodDefaultGuidesFlag === true,
+  details: `resolveConditionGuidesEnabled() in NODE_ENV=production: unset => ${prodDefaultGuidesFlag}; ENABLE_CONDITION_GUIDES=false => false`,
 });
 
 // 4. Verify split-ID quarantine map integrity

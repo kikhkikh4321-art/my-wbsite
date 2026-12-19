@@ -41,21 +41,26 @@ export class ApiError extends Error {
 
 async function parseJsonResponse<T>(res: Response): Promise<T> {
   const text = await res.text();
+  const looksLikeHtml = /^\s*(?:<!doctype\s+html|<html[\s>])/i.test(text);
   let data: unknown = {};
-  if (text) {
+  let parsedAsJson = false;
+  if (text && !looksLikeHtml) {
     try {
       data = JSON.parse(text);
+      parsedAsJson = true;
     } catch {
-      data = { error: text };
+      data = {};
     }
   }
   if (!res.ok) {
-    const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
-    throw new ApiError(
-      res.status,
-      typeof obj.error === 'string' ? obj.error : 'Unable to complete the request.',
-      typeof obj.code === 'string' ? obj.code : undefined
-    );
+    const obj =
+      parsedAsJson && data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+    const serverMsg = typeof obj.error === 'string' ? obj.error.trim() : '';
+    const serverCode = typeof obj.code === 'string' ? obj.code : undefined;
+    throw new ApiError(res.status, serverMsg, serverCode);
+  }
+  if (looksLikeHtml || (text && !parsedAsJson)) {
+    throw new ApiError(res.status, '', 'API_NOT_FOUND');
   }
   return data as T;
 }

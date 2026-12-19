@@ -1,6 +1,6 @@
 # MIZANUTRA — Pre-Publication Release Readiness Report
 
-Generated automatically by `npm run release:check` on `2026-12-19T18:23:37.459Z`.
+Generated automatically by `npm run release:check` on `2026-12-19T18:37:15.421Z`.
 
 > **CRITICAL HONESTY & SCOPE STATEMENT**
 > Automated engineering checks passing does **NOT** make MIZANUTRA ready for medical or clinical use.
@@ -17,7 +17,7 @@ Generated automatically by `npm run release:check` on `2026-12-19T18:23:37.459Z`
 | `DATA_VALIDATION` | Catalog & Condition Guide Validation (0 errors) | PASS | 62 dishes, 60 foods, 15 guides; 0 error(s), 97 warning(s) |
 | `NO_FABRICATED_CLINICAL_SIGNOFF` | Honest Draft / Zero-Fabrication Policy Enforced | PASS | EXPERT_REVIEWERS=0, catalogReviewed=0, guidesClinicallyReviewed=0/15, verifiedSources=0/33 |
 | `PROD_FAIL_FAST_GUARDS` | Production Startup Fail-Fast Config & SITE_URL Enforcement | PASS | Invalid prod rejected 6 misconfigs; missing SITE_URL threw=true; valid prod ok=true |
-| `CONDITION_GUIDES_PROD_DEFAULT` | Unreviewed Condition Guides Default OFF in Production | PASS | resolveConditionGuidesEnabled() in NODE_ENV=production with unset env => false |
+| `CONDITION_GUIDES_KILL_SWITCH` | Condition Guides Visible by Default (Draft Banner) with Explicit Off Switch | PASS | resolveConditionGuidesEnabled() in NODE_ENV=production: unset => true; ENABLE_CONDITION_GUIDES=false => false |
 | `SPLIT_ID_MIGRATION_MAP` | Legacy Condition Item Split Quarantine Map | PASS | 0 auto-migrated 1->1 renames, 142 quarantined 1->many splits |
 
 ### Live Catalog & Guide Telemetry Snapshot

@@ -5,7 +5,7 @@ export function getDefaultConditionGuidesEnabled(): boolean {
   const raw = env?.VITE_ENABLE_CONDITION_GUIDES;
   if (raw === 'true' || raw === '1' || raw === true) return true;
   if (raw === 'false' || raw === '0' || raw === false) return false;
-  return !Boolean(env?.PROD);
+  return true;
 }
 
 export function isConditionGuidesEnabledClient(authStatus?: AuthStatusInfo | null): boolean {

@@ -1899,6 +1899,9 @@ test('ENABLE_CONDITION_GUIDES feature flag gates public /conditions routes and A
     process.env.NODE_ENV = 'production';
     delete process.env.ENABLE_CONDITION_GUIDES;
     delete process.env.VITE_ENABLE_CONDITION_GUIDES;
+    assert.equal(resolveConditionGuidesEnabled(), true);
+
+    process.env.ENABLE_CONDITION_GUIDES = 'false';
     assert.equal(resolveConditionGuidesEnabled(), false);
 
     process.env.ENABLE_CONDITION_GUIDES = 'true';
