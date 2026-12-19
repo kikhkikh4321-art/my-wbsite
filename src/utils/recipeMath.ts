@@ -119,6 +119,7 @@ export type RecipeCalculationOutput = {
   perServing: NullableNutrientProfile;
   per100gCooked: NullableNutrientProfile;
   incompleteNutrients: NutrientKey[];
+  estimatedNutrients: NutrientKey[];
   excludedResearchItems: { foodId: string; name: LocalizedText; grams: number }[];
 };
 
@@ -153,6 +154,7 @@ export function calculateRecipeNutrition(
       perServing: { ...NULL_NUTRIENT_PROFILE },
       per100gCooked: { ...NULL_NUTRIENT_PROFILE },
       incompleteNutrients: [],
+      estimatedNutrients: [],
       excludedResearchItems: [],
     };
   }
@@ -175,6 +177,7 @@ export function calculateRecipeNutrition(
     vitaminCMg: 0,
   };
   const missingSet = new Set<NutrientKey>();
+  const estimatedSet = new Set<NutrientKey>();
   const excludedResearchItems: { foodId: string; name: LocalizedText; grams: number }[] = [];
 
   let totalRawWeightG = 0;
@@ -189,6 +192,11 @@ export function calculateRecipeNutrition(
       continue;
     }
 
+    const isEstimatedOrigin =
+      food.dataOrigin === 'estimated' ||
+      food.dataOrigin === 'ingredient_calculated' ||
+      (food.dataOrigin === 'reference_table' && food.specificationConfirmed === false);
+
     validEntries += 1;
     totalRawWeightG += entry.grams;
     const factor = entry.grams / 100;
@@ -198,6 +206,9 @@ export function calculateRecipeNutrition(
       if (rawVal === null || rawVal === undefined || !Number.isFinite(rawVal)) {
         missingSet.add(key);
         continue;
+      }
+      if (isEstimatedOrigin) {
+        estimatedSet.add(key);
       }
       availableCount[key] += 1;
       const retention = key === 'vitaminCMg' ? methodMeta.vitaminCRetention : 1;
@@ -214,6 +225,7 @@ export function calculateRecipeNutrition(
       perServing: { ...NULL_NUTRIENT_PROFILE },
       per100gCooked: { ...NULL_NUTRIENT_PROFILE },
       incompleteNutrients: [],
+      estimatedNutrients: [],
       excludedResearchItems,
     };
   }
@@ -253,6 +265,7 @@ export function calculateRecipeNutrition(
     perServing: roundProfile(totals, servings, 1),
     per100gCooked: roundProfile(totals, estimatedCookedWeightG, 100),
     incompleteNutrients: Array.from(missingSet),
+    estimatedNutrients: Array.from(estimatedSet),
     excludedResearchItems,
   };
 }

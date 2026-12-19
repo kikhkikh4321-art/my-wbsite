@@ -20,6 +20,8 @@ import {
   formatNutrientValue,
   getClinicalMineralTier,
   getClinicalMineralTierForServing,
+  getMineralTrust,
+  getMineralTrustTag,
   normalizeFoodTerm,
 } from './formatters';
 import {
@@ -841,7 +843,10 @@ test('Phase 1 (Final Pass): Renal and non-renal guides cover Algerian staples wi
   const hd = DISEASE_GUIDES.find((g) => g.id === 'hemodialysis');
   const ckd = DISEASE_GUIDES.find((g) => g.id === 'ckd-non-dialysis');
   assert.ok(hd && ckd);
-  assert.equal(ALGERIAN_STAPLES.length, 30);
+  assert.equal(ALGERIAN_STAPLES.length, 34);
+  for (const legId of ['lentils', 'chickpeas', 'fava-beans', 'white-beans', 'dried-peas']) {
+    assert.ok(ALGERIAN_STAPLES.some((s) => s.id === legId), `Missing split legume staple ${legId}`);
+  }
 
   // Hemodialysis & CKD variants cover every required staple and carry zero BUNDLED_ITEM_LABEL warnings
   const renalIssues = validateDiseaseGuides([hd, ckd]);
@@ -925,4 +930,99 @@ test('Phase 3 (Final Pass): Every guide has EN/FR/AR ramadanNote and omission tr
   );
 });
 
+test('Phase 1 (Pass 2): Renal guides cover lentils, chickpeas, fava beans, and white beans individually', () => {
+  const hd = DISEASE_GUIDES.find((g) => g.id === 'hemodialysis');
+  const ckd = DISEASE_GUIDES.find((g) => g.id === 'ckd-non-dialysis');
+  assert.ok(hd && ckd);
+  const ckd13 = ckd.variants?.find((v) => v.id === 'stages-1-3');
+  const ckd45 = ckd.variants?.find((v) => v.id === 'stages-4-5');
+  assert.ok(ckd13 && ckd45);
 
+  const requiredLegumes = ['lentils', 'chickpeas', 'fava-beans', 'white-beans'] as const;
+  for (const [name, items] of [
+    ['hemodialysis', [...(hd.allowed ?? []), ...(hd.moderate ?? []), ...(hd.avoid ?? [])]],
+    ['ckd stages 1-3', [...ckd13.allowed, ...ckd13.moderate, ...ckd13.avoid]],
+    ['ckd stages 4-5', [...ckd45.allowed, ...ckd45.moderate, ...ckd45.avoid]],
+  ] as const) {
+    const present = new Set(items.flatMap((i) => inferItemStapleIds(i)));
+    for (const leg of requiredLegumes) {
+      assert.ok(present.has(leg), `${name} must contain individual staple item for ${leg}`);
+    }
+    for (const item of items) {
+      assert.ok(
+        !/\s&\s|\sand\s/i.test(item.label.en),
+        `${name} item "${item.label.en}" must not bundle multiple foods`
+      );
+    }
+  }
+
+  // Removing lentils from hemodialysis fails validation
+  const missingLentils = structuredClone(hd);
+  missingLentils.allowed = (missingLentils.allowed ?? []).filter((i) => !inferItemStapleIds(i).includes('lentils'));
+  missingLentils.moderate = (missingLentils.moderate ?? []).filter((i) => !inferItemStapleIds(i).includes('lentils'));
+  missingLentils.avoid = (missingLentils.avoid ?? []).filter((i) => !inferItemStapleIds(i).includes('lentils'));
+  const missingLentilsIssues = validateDiseaseGuides([missingLentils]);
+  assert.ok(
+    missingLentilsIssues.some((i) => i.severity === 'error' && i.code === 'MISSING_RENAL_STAPLE' && i.message.includes('lentils')),
+    'Removing lentils from hemodialysis must fail renal staple validation'
+  );
+
+  // Explicit omittedStaples entry with localized reason is accepted
+  missingLentils.omittedStaples = {
+    ...(missingLentils.omittedStaples ?? {}),
+    lentils: { en: 'Omitted in test fixture.', fr: 'Omis dans le test.', ar: 'مستبعد في الاختبار.' },
+  };
+  const omittedAcceptedIssues = validateDiseaseGuides([missingLentils]);
+  assert.ok(
+    !omittedAcceptedIssues.some((i) => i.code === 'MISSING_RENAL_STAPLE' && i.message.includes('lentils')),
+    'Explicit omittedStaples entry with EN/FR/AR reason should be accepted'
+  );
+});
+
+test('Phase 2 (Pass 2): getMineralTrust and recipeMath estimatedNutrients classify trust honestly', () => {
+  assert.deepEqual(
+    getMineralTrust({ dataOrigin: 'reference_table', per100g: { potassiumMg: 120, phosphorusMg: 80 } }),
+    { potassiumMg: 'reference', phosphorusMg: 'reference', overall: 'reference' }
+  );
+  assert.deepEqual(
+    getMineralTrust({ dataOrigin: 'laboratory_measured', per100g: { potassiumMg: 120, phosphorusMg: 80 } }),
+    { potassiumMg: 'reference', phosphorusMg: 'reference', overall: 'reference' }
+  );
+  assert.deepEqual(
+    getMineralTrust({
+      dataOrigin: 'reference_table',
+      specificationConfirmed: false,
+      per100g: { potassiumMg: 120, phosphorusMg: 80 },
+    }),
+    { potassiumMg: 'estimated', phosphorusMg: 'estimated', overall: 'estimated' }
+  );
+  assert.deepEqual(
+    getMineralTrust({ dataOrigin: 'ingredient_calculated', per100g: { potassiumMg: 120, phosphorusMg: 80 } }),
+    { potassiumMg: 'calculated', phosphorusMg: 'calculated', overall: 'calculated' }
+  );
+  assert.deepEqual(
+    getMineralTrust({ dataOrigin: 'estimated', per100g: { potassiumMg: 250, phosphorusMg: null } }),
+    { potassiumMg: 'estimated', phosphorusMg: 'unavailable', overall: 'estimated' }
+  );
+  assert.deepEqual(
+    getMineralTrust({ dataOrigin: 'research_needed', per100g: { potassiumMg: 250, phosphorusMg: 90 } }),
+    { potassiumMg: 'unavailable', phosphorusMg: 'unavailable', overall: 'unavailable' }
+  );
+  assert.equal(getMineralTrustTag('estimated', 'en'), 'Est.');
+  assert.equal(getMineralTrustTag('estimated', 'fr'), 'Estim.');
+  assert.equal(getMineralTrustTag('estimated', 'ar'), 'تقديري');
+  assert.equal(getMineralTrustTag('calculated', 'ar'), 'محسوب');
+
+  const estimatedFood = [...FOOD_COMPOSITION_DB, ...ALGERIAN_ENCYCLOPEDIA_FOODS].find(
+    (f) => f.dataOrigin === 'estimated' && f.per100g.potassiumMg !== null
+  );
+  if (estimatedFood) {
+    const res = calculateRecipeNutrition(
+      [{ uid: 'est-1', foodId: estimatedFood.id, grams: 100, selectedState: estimatedFood.state }],
+      { [estimatedFood.id]: estimatedFood },
+      1,
+      'raw'
+    );
+    assert.ok(res.estimatedNutrients.includes('potassiumMg'));
+  }
+});

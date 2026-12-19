@@ -78,6 +78,7 @@ export const DISEASE_ITEM_SPLITS_1_TO_MANY: Record<string, readonly string[]> = 
   'hd-dates-dried-fruit': ['hd-dates-dried-fruit-dates', 'hd-dates-dried-fruit-figs', 'hd-dates-dried-fruit-bananas', 'hd-dates-dried-fruit-orange-juice'],
   'hd-soups-fluids': ['hd-soups-fluids-harira', 'hd-soups-fluids-cherbet', 'hd-soups-fluids-sodas'],
   'hd-nuts-processed': ['hd-nuts-processed-olives', 'hd-nuts-processed-merguez', 'hd-nuts-processed-gueddid', 'hd-nuts-processed-almonds', 'hd-nuts-processed-sesame'],
+  'hd-legumes': ['hd-white-beans', 'hd-lentils', 'hd-chickpeas', 'hd-fava-beans'],
 
   // Crohn's Disease
   'cr-rem-fish': ['cr-rem-fish-sea-bream', 'cr-rem-fish-sardines', 'cr-rem-fish-chicken', 'cr-rem-fish-eggs'],

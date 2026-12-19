@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { AlgerianDish, FoodItem, Language, LocalizedText } from '../types/nutrition';
-import { formatNutrientValue } from '../utils/formatters';
+import { formatNutrientValue, getMineralTrust, getMineralTrustTag } from '../utils/formatters';
 import { ALGERIAN_HOUSEHOLD_UNITS } from '../utils/householdMeasures';
 import {
   ActivityLevel,
@@ -298,6 +298,7 @@ export function CalculatorsView({
       defaultG: d.servingSizeG,
       per100g: d.per100g,
       dataOrigin: d.dataOrigin,
+      specificationConfirmed: undefined as boolean | undefined,
       note: `${pickText(d.servingLabel, lang)} · ${d.dataSource}`,
     }));
     const foodOpts = foods.map((f) => ({
@@ -306,6 +307,7 @@ export function CalculatorsView({
       defaultG: f.defaultServingG,
       per100g: f.per100g,
       dataOrigin: f.dataOrigin,
+      specificationConfirmed: f.specificationConfirmed,
       note: `${pickText(f.moistureYieldNote, lang)} · ${f.sourceRef}`,
     }));
     return [...dishOpts, ...foodOpts];
@@ -1113,12 +1115,28 @@ export function CalculatorsView({
                         <span className="text-sm font-semibold">
                           {formatNutrientValue(portionRes.data.potassiumMg, 0, lang, 'mg')}
                         </span>
+                        {(() => {
+                          const t = getMineralTrust(activePortionItem).potassiumMg;
+                          return t === 'estimated' || t === 'calculated' ? (
+                            <span className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
+                              {getMineralTrustTag(t, lang)}
+                            </span>
+                          ) : null;
+                        })()}
                       </div>
                       <div>
                         <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Phosphorus', 'Phosphore', 'الفوسفور')}</span>
                         <span className="text-sm font-semibold">
                           {formatNutrientValue(portionRes.data.phosphorusMg, 0, lang, 'mg')}
                         </span>
+                        {(() => {
+                          const t = getMineralTrust(activePortionItem).phosphorusMg;
+                          return t === 'estimated' || t === 'calculated' ? (
+                            <span className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
+                              {getMineralTrustTag(t, lang)}
+                            </span>
+                          ) : null;
+                        })()}
                       </div>
                       <div>
                         <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">{tr('Calcium', 'Calcium', 'الكالسيوم')}</span>

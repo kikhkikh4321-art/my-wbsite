@@ -87,6 +87,7 @@ const robotsTxt = [
   'Allow: /',
   'Disallow: /admin',
   'Disallow: /api/',
+  ...(conditionGuidesEnabled ? [] : ['Disallow: /conditions']),
   `Sitemap: ${siteUrl}/sitemap.xml`,
   '',
 ].join('\n');

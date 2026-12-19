@@ -21,6 +21,8 @@ import type {
 } from '../types/nutrition';
 import {
   formatNutrientValue,
+  getMineralTrust,
+  getMineralTrustTag,
   scaleNullableNutrient,
 } from '../utils/formatters';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
@@ -419,6 +421,16 @@ export function RamadanView({
               <span className="font-mono text-base font-bold tabular-nums">
                 {formatNutrientValue(plateSummary.totals.potassiumMg, 0, lang, 'mg')}
               </span>
+              {resolvedRows
+                .filter((r) => r.origin !== 'research_needed')
+                .some((r) => {
+                  const trust = getMineralTrust({ dataOrigin: r.origin, per100g: r.profile }).potassiumMg;
+                  return trust === 'estimated' || trust === 'calculated';
+                }) && (
+                <span className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
+                  {getMineralTrustTag('estimated', lang)}
+                </span>
+              )}
             </div>
           </div>
 

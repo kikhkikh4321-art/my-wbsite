@@ -32,6 +32,7 @@ type FoodInput = {
   provisionalPer100g?: NullableNutrientProfile;
   specification?: LocalizedText;
   specificationConfirmed?: boolean;
+  proxyFor?: LocalizedText;
   rawCookedPairId?: string;
   moistureYieldNote: LocalizedText;
 };
@@ -59,6 +60,7 @@ function makeFood(input: FoodInput): FoodItem {
     provisionalPer100g: isResearch ? (input.provisionalPer100g ?? input.per100g) : input.provisionalPer100g,
     specification: input.specification,
     specificationConfirmed: input.specificationConfirmed,
+    proxyFor: input.proxyFor,
     rawCookedPairId: input.rawCookedPairId,
     moistureYieldNote: input.moistureYieldNote,
   };
@@ -1371,12 +1373,18 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
       retrievedAt: null,
     },
     specificationConfirmed: false,
+    proxyFor: lt(
+      'Proxy mismatch: USDA FDC #169094 represents ripe canned olives, not Algerian brine-cured green olives. Provisional figures are withheld from public calculations pending a verified brined green olive source.',
+      'Référence proxy non concordante : la fiche USDA FDC #169094 correspond aux olives mûres en conserve et non aux olives vertes algériennes en saumure. Les valeurs provisoires sont exclues des calculs publics en attente d’une source vérifiée.',
+      'مرجع بديل غير مطابق: يمثل USDA FDC #169094 الزيتون الأسود المعلب وليس الزيتون الأخضر الجزائري المملح. حُفظت القيم المؤقتة بعيداً عن الحسابات العامة لحين توفر مصدر موثق.'
+    ),
     specification: lt(
       'Warning: Cited USDA FDC #169094 covers ripe canned olives rather than Algerian brined green olives; sodium and fat differ by brining method and cultivar.',
       'Avertissement : la fiche USDA FDC #169094 correspond aux olives mûres en conserve et non aux olives vertes algériennes en saumure ; le sodium varie selon la saumure.',
       'تنبيه: مرجع USDA FDC #169094 يصف الزيتون الأسود المعلب وليس الزيتون الأخضر الجزائري المملح؛ قد يختلف الصوديوم والدهون حسب طريقة التخليل.'
     ),
-    dataOrigin: 'reference_table',
+    dataOrigin: 'research_needed',
+    requiresResearch: true,
     moistureYieldNote: lt(
       'Rinsing and boiling brined olives briefly (as in Tajine Zitoune) lowers surface sodium substantially vs eating straight from brine.',
       'Le rinçage et le blanchiment (comme pour le Tajine Zitoune) réduisent fortement le sodium par rapport aux olives crues en saumure.',

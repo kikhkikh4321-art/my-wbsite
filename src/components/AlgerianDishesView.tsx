@@ -19,6 +19,8 @@ import {
   getClinicalMineralTextClass,
   getClinicalMineralTierForServing,
   getGlycemicLoadLabel,
+  getMineralTrust,
+  getMineralTrustTag,
   matchesMultilingualSearch,
   scaleNullableNutrient,
   UNVERIFIED_LABEL,
@@ -613,32 +615,67 @@ export function AlgerianDishesView({
                     </dl>
 
                     {/* Secondary Clinical Minerals Line */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-[var(--mz-muted)]">
-                      <span title={mineralTitle('potassiumMg', dish.per100g.potassiumMg, dish.servingSizeG, dish.nutrientRanges)}>
-                        <span className="text-[var(--mz-subtle)]">K:</span>{' '}
-                        <span className={`font-semibold ${getClinicalMineralTextClass(kTier)}`}>
-                          {renderMetricWithMutedUnit(dish.per100g.potassiumMg, dish.servingSizeG, 0, 'mg')}
-                        </span>
-                      </span>
-                      <span title={mineralTitle('phosphorusMg', dish.per100g.phosphorusMg, dish.servingSizeG, dish.nutrientRanges)}>
-                        <span className="text-[var(--mz-subtle)]">P:</span>{' '}
-                        <span className={`font-semibold ${getClinicalMineralTextClass(pTier)}`}>
-                          {renderMetricWithMutedUnit(dish.per100g.phosphorusMg, dish.servingSizeG, 0, 'mg')}
-                        </span>
-                      </span>
-                      <span>
-                        <span className="text-[var(--mz-subtle)]">
-                          {tr('Sat Fat', 'AG sat.', 'مشبعة')}:
-                        </span>{' '}
-                        {renderMetricWithMutedUnit(dish.per100g.saturatedFatG, dish.servingSizeG, 1, 'g')}
-                      </span>
-                      <span>
-                        <span className="text-[var(--mz-subtle)]">
-                          {tr('Sugar', 'Sucres', 'سكريات')}:
-                        </span>{' '}
-                        {renderMetricWithMutedUnit(dish.per100g.sugarG, dish.servingSizeG, 1, 'g')}
-                      </span>
-                    </div>
+                    {(() => {
+                      const trust = getMineralTrust(dish);
+                      const kEst = trust.potassiumMg === 'estimated' || trust.potassiumMg === 'calculated';
+                      const pEst = trust.phosphorusMg === 'estimated' || trust.phosphorusMg === 'calculated';
+                      const estAria = tr(
+                        'Estimated value — verify with recipe or laboratory source',
+                        'Valeur estimée — à vérifier avec une recette ou un laboratoire',
+                        'قيمة تقديرية — يرجى التحقق من الوصفة أو مصدر مخبري'
+                      );
+                      const calcAria = tr(
+                        'Calculated from ingredients',
+                        'Calculé à partir des ingrédients',
+                        'محسوب من المكونات'
+                      );
+                      return (
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-[var(--mz-muted)]">
+                          <span title={mineralTitle('potassiumMg', dish.per100g.potassiumMg, dish.servingSizeG, dish.nutrientRanges)}>
+                            <span className="text-[var(--mz-subtle)]">K:</span>{' '}
+                            <span className={`font-semibold ${getClinicalMineralTextClass(kTier)}`}>
+                              {renderMetricWithMutedUnit(dish.per100g.potassiumMg, dish.servingSizeG, 0, 'mg')}
+                            </span>
+                            {kEst && (
+                              <span
+                                aria-label={trust.potassiumMg === 'calculated' ? calcAria : estAria}
+                                title={trust.potassiumMg === 'calculated' ? calcAria : estAria}
+                                className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2"
+                              >
+                                {getMineralTrustTag(trust.potassiumMg, lang)}
+                              </span>
+                            )}
+                          </span>
+                          <span title={mineralTitle('phosphorusMg', dish.per100g.phosphorusMg, dish.servingSizeG, dish.nutrientRanges)}>
+                            <span className="text-[var(--mz-subtle)]">P:</span>{' '}
+                            <span className={`font-semibold ${getClinicalMineralTextClass(pTier)}`}>
+                              {renderMetricWithMutedUnit(dish.per100g.phosphorusMg, dish.servingSizeG, 0, 'mg')}
+                            </span>
+                            {pEst && (
+                              <span
+                                aria-label={trust.phosphorusMg === 'calculated' ? calcAria : estAria}
+                                title={trust.phosphorusMg === 'calculated' ? calcAria : estAria}
+                                className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2"
+                              >
+                                {getMineralTrustTag(trust.phosphorusMg, lang)}
+                              </span>
+                            )}
+                          </span>
+                          <span>
+                            <span className="text-[var(--mz-subtle)]">
+                              {tr('Sat Fat', 'AG sat.', 'مشبعة')}:
+                            </span>{' '}
+                            {renderMetricWithMutedUnit(dish.per100g.saturatedFatG, dish.servingSizeG, 1, 'g')}
+                          </span>
+                          <span>
+                            <span className="text-[var(--mz-subtle)]">
+                              {tr('Sugar', 'Sucres', 'سكريات')}:
+                            </span>{' '}
+                            {renderMetricWithMutedUnit(dish.per100g.sugarG, dish.servingSizeG, 1, 'g')}
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                   </div>
 
@@ -1057,6 +1094,11 @@ export function AlgerianDishesView({
                               mineralKey === 'sodiumMg'
                                 ? calculateWhoSodiumPercentPerServing(raw, modalMeasureGrams)
                                 : null;
+                            const mineralTrust =
+                              mineralKey === 'potassiumMg' || mineralKey === 'phosphorusMg'
+                                ? getMineralTrust(selectedDishModal)[mineralKey]
+                                : null;
+                            const showMineralTrust = mineralTrust === 'estimated' || mineralTrust === 'calculated';
                             return (
                               <tr key={label}>
                                 <td className="px-3.5 py-2.5 font-sans font-medium text-[var(--mz-ink-strong)]">
@@ -1069,6 +1111,26 @@ export function AlgerianDishesView({
                                         `(par portion de ${modalMeasureGrams} g)`,
                                         `(لكل حصة ${modalMeasureGrams} غ)`
                                       )}
+                                    </span>
+                                  )}
+                                  {showMineralTrust && mineralTrust && (
+                                    <span
+                                      aria-label={
+                                        mineralTrust === 'estimated'
+                                          ? tr(
+                                              'Estimated value — not derived from a verified lab or recipe source',
+                                              'Valeur estimée — non issue d’une analyse ou recette vérifiée',
+                                              'قيمة تقديرية — غير مشتقة من تحليل أو وصفة موثقة'
+                                            )
+                                          : tr(
+                                              'Calculated from ingredients',
+                                              'Calculé à partir des ingrédients',
+                                              'محسوب من المكونات'
+                                            )
+                                      }
+                                      className="ms-2 inline-block rounded border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--mz-mod-text)]"
+                                    >
+                                      {getMineralTrustTag(mineralTrust, lang)}
                                     </span>
                                   )}
                                 </td>

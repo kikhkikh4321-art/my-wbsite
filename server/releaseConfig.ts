@@ -8,6 +8,7 @@ export interface ProductionConfigInput {
   totpFeatureEnabled?: boolean;
   anyStoredUserHasTotp?: boolean;
   smtpConfigured?: boolean;
+  smtpFrom?: string;
   publicSignupEnabled?: boolean;
   explicitEmailFlowsRequested?: boolean;
   trustProxy?: number | boolean | string;
@@ -248,6 +249,7 @@ export function evaluateProductionConfig(input: ProductionConfigInput = {}): Pro
 
   // 5. SMTP config if signup/verification/reset flows requested
   const smtpConfigured = Boolean(input.smtpConfigured);
+  const smtpFrom = (input.smtpFrom ?? process.env.SMTP_FROM ?? '').trim();
   const publicSignupEnabled =
     input.publicSignupEnabled ?? process.env.PUBLIC_SIGNUP_ENABLED === 'true';
   const emailFlowsRequested =
@@ -257,6 +259,12 @@ export function evaluateProductionConfig(input: ProductionConfigInput = {}): Pro
     smtpOk = false;
     errors.push(
       'SMTP configuration (SMTP_URL or SMTP_HOST) is required when PUBLIC_SIGNUP_ENABLED=true or EMAIL_FLOWS_ENABLED=true in production.'
+    );
+  }
+  if (isProd && (publicSignupEnabled || emailFlowsRequested) && smtpConfigured && !smtpFrom) {
+    smtpOk = false;
+    errors.push(
+      'SMTP_FROM must be configured when PUBLIC_SIGNUP_ENABLED=true or EMAIL_FLOWS_ENABLED=true in production.'
     );
   }
 

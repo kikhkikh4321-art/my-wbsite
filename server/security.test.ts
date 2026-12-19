@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { createApiAppAsync } from './app.ts';
 import { AuthService, hashPassword } from './auth.ts';
-import type { Mailer } from './mailer.ts';
+import { createMailerFromEnv, type Mailer } from './mailer.ts';
 import { ServerDataStore } from './store.ts';
 import { createSentryReporter, scrubSensitiveData } from './telemetry.ts';
 import { computeTotpCode } from './totp.ts';
@@ -1775,6 +1775,7 @@ test('assertProductionStartupConfig enforces fail-fast checks and /api/health re
     databaseUrl: 'postgres://user:pass@localhost:5432/mizanutra',
     trustProxyEnvRaw: '1',
     smtpConfigured: true,
+    smtpFrom: 'noreply@example.org',
     publicSignupEnabled: true,
     totpEncryptionKey: 'prod-totp-key-abcdef0123456789abcdef012345',
     totpFeatureEnabled: true,
@@ -1971,6 +1972,38 @@ test('ENABLE_CONDITION_GUIDES feature flag gates public /conditions routes and A
   });
   assert.equal(sqliteReport.ok, true);
   assert.ok(sqliteReport.warnings.some((w) => /SQLite/i.test(w)));
+});
+
+test('createMailerFromEnv and production readiness require explicit SMTP_FROM when SMTP is configured', () => {
+  const prevUrl = process.env.SMTP_URL;
+  const prevHost = process.env.SMTP_HOST;
+  const prevFrom = process.env.SMTP_FROM;
+  try {
+    delete process.env.SMTP_URL;
+    process.env.SMTP_HOST = 'smtp.example.org';
+    delete process.env.SMTP_FROM;
+    assert.throws(() => createMailerFromEnv(), /SMTP_FROM/);
+
+    const missingFromReport = evaluateProductionConfig({
+      isProduction: true,
+      sessionSecret: 'prod-session-secret-0123456789abcdef012345',
+      siteUrl: 'https://example.org',
+      databaseUrl: 'postgres://user:pass@localhost:5432/mizanutra',
+      trustProxyEnvRaw: '1',
+      smtpConfigured: true,
+      smtpFrom: '',
+      publicSignupEnabled: true,
+    });
+    assert.equal(missingFromReport.ok, false);
+    assert.ok(missingFromReport.errors.some((e) => /SMTP_FROM/i.test(e)));
+  } finally {
+    if (prevUrl === undefined) delete process.env.SMTP_URL;
+    else process.env.SMTP_URL = prevUrl;
+    if (prevHost === undefined) delete process.env.SMTP_HOST;
+    else process.env.SMTP_HOST = prevHost;
+    if (prevFrom === undefined) delete process.env.SMTP_FROM;
+    else process.env.SMTP_FROM = prevFrom;
+  }
 });
 
 

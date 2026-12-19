@@ -222,6 +222,30 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
         },
       },
       {
+        id: 't2d-white-beans',
+        level: 'moderate',
+        foodGroup: 'legumes',
+        label: { en: 'Boiled white beans (Loubia)', fr: 'Haricots blancs bouillis (Loubia)', ar: 'اللوبيا البيضاء المسلوقة' },
+        foodId: 'white-beans-boiled-cooked',
+        reason: {
+          en: 'Fiber and low-glycemic complex carbohydrates support blood glucose stability when counted in the meal carbohydrate budget.',
+          fr: 'Fibres et glucides complexes à index bas favorisant la stabilité glycémique dans la limite de la portion.',
+          ar: 'ألياف ونشويات معقدة منخفضة المؤشر السكري تدعم استقرار السكر عند احتسابها ضمن وجبة الكربوهيدرات.',
+        },
+      },
+      {
+        id: 't2d-fava-beans',
+        level: 'moderate',
+        foodGroup: 'legumes',
+        label: { en: 'Boiled fava beans', fr: 'Fèves bouillies', ar: 'الفول المسلوق' },
+        foodId: 'broad-beans-boiled-cooked',
+        reason: {
+          en: 'High fiber pulse offering low glycemic impact, though carbohydrate content counts toward meal allowance.',
+          fr: 'Légumineuse riche en fibres et index modéré, à comptabiliser dans l’apport glucidique.',
+          ar: 'بقوليات غنية بالألياف ذات تأثير سكري معتدل، وتُحسب كربوهيدراتها ضمن الحصة المقررة.',
+        },
+      },
+      {
         id: 't2d-chorba-frik',
         level: 'moderate',
         foodGroup: 'grains_breads',
@@ -514,6 +538,11 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
         fr: 'Très peu de glucides ; consommer en petite quantité peu salée pour la tension artérielle.',
         ar: 'كربوهيدراتها ضئيلة جداً؛ تُؤكل بكميات معتدلة قليلة الملح لحماية الضغط.',
       },
+      'dried-peas': {
+        en: 'Dried split peas follow the same dietary fiber and low-glycemic starch guidance as lentils and white beans.',
+        fr: 'Les pois cassés suivent les mêmes repères nutritionnels et glycémiques que les lentilles et haricots blancs.',
+        ar: 'تتبع البازلاء الجافة نفس التوجيهات الغذائية للألياف والنشويات بطيئة الهضم كالعدس واللوبيا.',
+      },
     },
     generalTips: [
       {
@@ -659,6 +688,30 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
           en: 'Unsalted dry-cooked white beans supply plant protein and potassium while avoiding canning brine sodium.',
           fr: 'Cuits à partir de haricots secs, ils apportent potassium et fibres sans le sodium des conserves.',
           ar: 'تحضيرها من الحبوب الجافة يمنح بوتاسيوم وبروتيناً دون صوديوم المعلبات.',
+        },
+      },
+      {
+        id: 'htn-chickpeas',
+        level: 'allowed',
+        foodGroup: 'legumes',
+        label: { en: 'Home-cooked chickpeas (without added salt)', fr: 'Pois chiches maison (sans sel ajouté)', ar: 'الحمص المنزلي بدون ملح مضاف' },
+        foodId: 'chickpeas-cooked',
+        reason: {
+          en: 'Rich in dietary potassium, magnesium, and soluble fiber aligned with DASH dietary approaches.',
+          fr: 'Riches en potassium, magnésium et fibres solubles au cœur du modèle DASH.',
+          ar: 'غني بالبوتاسيوم والمغنيسيوم والألياف الذائبة المتوافقة مع حمية داش.',
+        },
+      },
+      {
+        id: 'htn-fava-beans',
+        level: 'allowed',
+        foodGroup: 'legumes',
+        label: { en: 'Boiled fava beans (unsalted)', fr: 'Fèves bouillies sans sel', ar: 'الفول المسلوق بدون ملح' },
+        foodId: 'broad-beans-boiled-cooked',
+        reason: {
+          en: 'Supplies potassium and magnesium supporting vascular function when prepared without canning brine sodium.',
+          fr: 'Fournit potassium et magnésium soutenant la santé vasculaire sans sodium de conserve.',
+          ar: 'يمد الجسم بالبوتاسيوم والمغنيسيوم لدعم الأوعية الدموية عند تحضيره بدون ملح معلبات.',
         },
       },
       {
@@ -1053,6 +1106,11 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
         fr: 'Riches en sucres et graisses plutôt qu’en sel.',
         ar: 'مرتفعة بالسكريات والدهون أكثر من الصوديوم وتُقلل لاعتبارات القلب والوزن.',
       },
+      'dried-peas': {
+        en: 'Unsalted dried split peas share the high potassium and low sodium mineral pattern of lentils and chickpeas.',
+        fr: 'Les pois cassés sans sel partagent le profil riche en potassium et pauvre en sodium des lentilles.',
+        ar: 'تشارك البازلاء الجافة غير المملحة غنى البوتاسيوم وانخفاض الصوديوم كالعدس والحمص.',
+      },
     },
     generalTips: [
       {
@@ -1216,6 +1274,18 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
           en: 'High-fiber, very-low-saturated-fat legume protein when dressed with olive oil and cumin.',
           fr: 'Protéine végétale riche en fibres sans graisses saturées, préparée à l’huile d’olive.',
           ar: 'بروتين نباتي غني بالألياف ومنخفض الدهون المشبعة عند تحضيره بزيت الزيتون والكمون.',
+        },
+      },
+      {
+        id: 'cvd-legumes-white-beans',
+        level: 'allowed',
+        foodGroup: 'legumes',
+        label: { en: 'Boiled white beans (Loubia)', fr: 'Haricots blancs bouillis (Loubia)', ar: 'اللوبيا البيضاء المسلوقة' },
+        foodId: 'white-beans-boiled-cooked',
+        reason: {
+          en: 'Provides viscous soluble fiber and plant protein that help support healthy LDL cholesterol levels when prepared without animal fat.',
+          fr: 'Apporte des fibres solubles et des protéines végétales favorables au bilan lipidique sans graisses animales.',
+          ar: 'توفر أليافاً ذائبة وبروتيناً نباتياً يساعد على دعم مستويات الكوليسترول الصحية عند تحضيرها بدون دهون حيوانية.',
         },
       },
       {
@@ -1623,6 +1693,11 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
         fr: 'Café filtré modéré sans sucre compatible ; limiter le café bouilli non filtré si LDL élevé.',
         ar: 'القهوة المعتدلة غير المحلاة مناسبة عموماً مع تفضيل المفلترة عن المغلية غير المصفاة.',
       },
+      'dried-peas': {
+        en: 'Dried split peas share the same viscous soluble fiber and low saturated fat profile as lentils and white beans.',
+        fr: 'Les pois cassés partagent le même apport en fibres solubles et la faible teneur en graisses saturées des lentilles.',
+        ar: 'تشارك البازلاء الجافة نفس خصائص الألياف الذائبة وانخفاض الدهون المشبعة كالعدس واللوبيا.',
+      },
     },
     generalTips: [
       {
@@ -1787,6 +1862,42 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
           en: 'Water-rich vegetable and lentil soup promotes early fullness before the main course.',
           fr: 'Soupe riche en eau et fibres favorisant un rassasiement précoce.',
           ar: 'حساء غني بالماء والألياف يساعد على الشبع المبكر قبل الطبق الرئيسي.',
+        },
+      },
+      {
+        id: 'ob-chickpeas',
+        level: 'allowed',
+        foodGroup: 'legumes',
+        label: { en: 'Boiled chickpeas (Hommos)', fr: 'Pois chiches bouillis', ar: 'الحمص المسلوق' },
+        foodId: 'chickpeas-cooked',
+        reason: {
+          en: 'Slow-digesting complex carbohydrates and resistant starch promote prolonged satiety in calorie-conscious meals.',
+          fr: 'Amidon résistant et fibres végétales favorisant une satiété prolongée.',
+          ar: 'نشويات بطيئة الهضم وألياف تمنح شعوراً طويلاً بالشبع ضمن الوجبات المتوازنة.',
+        },
+      },
+      {
+        id: 'ob-white-beans',
+        level: 'allowed',
+        foodGroup: 'legumes',
+        label: { en: 'Boiled white beans (Loubia)', fr: 'Haricots blancs bouillis (Loubia)', ar: 'اللوبيا البيضاء المسلوقة' },
+        foodId: 'white-beans-boiled-cooked',
+        reason: {
+          en: 'High fiber volume and low energy density help manage appetite when cooked without excess oil or cured meat.',
+          fr: 'Volume élevé de fibres et densité énergétique modérée aidant à réguler l’appétit.',
+          ar: 'حجم ألياف مرتفع وكثافة سعرات معتدلة تساعد في ضبط الشهية عند الطهي دون زيوت زائدة.',
+        },
+      },
+      {
+        id: 'ob-fava-beans',
+        level: 'allowed',
+        foodGroup: 'legumes',
+        label: { en: 'Boiled fava beans (Foul)', fr: 'Fèves bouillies (Foul)', ar: 'الفول المسلوق' },
+        foodId: 'broad-beans-boiled-cooked',
+        reason: {
+          en: 'Rich in dietary fiber and vegetable protein promoting meal satisfaction when lightly seasoned with cumin and lemon.',
+          fr: 'Riches en fibres alimentaires et protéines végétales favorisant la satiété.',
+          ar: 'غني بالألياف الغذائية والبروتين النباتي لدعم الشبع مع الكمون والليمون.',
         },
       },
       {
@@ -2137,6 +2248,11 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
         en: 'High-protein filling option when drained thoroughly of packing oil.',
         fr: 'Bonne source de protéines rassasiantes si bien égouttée de son huile.',
         ar: 'خيار مشبع وغني بالبروتين عند تصفيته جيداً من الزيت.',
+      },
+      'dried-peas': {
+        en: 'Dried split peas share the same high-satiety fiber and complex carbohydrate benefits as lentils and chickpeas.',
+        fr: 'Les pois cassés partagent le même profil rassasiant et riche en fibres que les lentilles.',
+        ar: 'تشارك البازلاء الجافة نفس فوائد الشبع والألياف كالعدس والحمص.',
       },
     },
     generalTips: [
@@ -3872,17 +3988,56 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
         },
       },
           {
-        id: 'hd-legumes',
+        id: 'hd-white-beans',
         level: 'avoid',
         foodGroup: 'legumes',
-        label: { en: 'Loubia white bean stew', fr: 'Ragoût de haricots blancs Loubia', ar: 'طبق اللوبيا البيضاء' },
+        label: { en: 'Loubia white bean stew', fr: 'Ragoût de haricots blancs Loubia', ar: 'مرق اللوبيا البيضاء' },
         dishId: 'loubia-bida',
-        stapleIds: ['legumes'],
+        foodId: 'white-beans-boiled-cooked',
         confidence: 'individualize',
         reason: {
-          en: 'Legumes such as white beans, lentils, and chickpeas combine high potassium, phosphorus, and cooking broth fluid unless tiny soaked portions are approved.',
-          fr: 'Cumulent potassium, phosphore et bouillon liquide ; limiter ou n’en prendre qu’en très faible portion trempée selon vos bilans.',
-          ar: 'تجمع البقوليات بين البوتاسيوم والفوسفور والسوائل؛ تُتجنب أو تُضبط بحصص صغيرة جداً ومنقوعة حسب تحاليلك.',
+          en: 'Combines potassium, phosphorus, and cooking broth liquid; avoid or tightly limit to small soaked portions based on lab results and nephrology plan.',
+          fr: 'Associe potassium, phosphore et liquide de cuisson ; à éviter ou limiter à de petites portions trempées selon vos bilans et le plan rénal.',
+          ar: 'تجمع بين البوتاسيوم والفوسفور وسوائل المرق؛ تُتجنب أو تُقيد بحصص صغيرة منقوعة وفق التحاليل وخطة الكلى.',
+        },
+      },
+      {
+        id: 'hd-lentils',
+        level: 'avoid',
+        foodGroup: 'legumes',
+        label: { en: 'Boiled lentils in soup broth', fr: 'Lentilles cuites en bouillon', ar: 'العدس المطهو في المرق' },
+        foodId: 'lentils-cooked',
+        confidence: 'individualize',
+        reason: {
+          en: 'Concentrated source of potassium and phosphorus; avoid or restrict to small soaked portions if approved by your renal team.',
+          fr: 'Source concentrée de potassium et phosphore ; à restreindre ou limiter à de petites portions trempées après accord médical.',
+          ar: 'مصدر مركز للبوتاسيوم والفوسفور؛ يُتجنب أو يُقيد بحصص صغيرة منقوعة بعد موافقة الفريق الطبي.',
+        },
+      },
+      {
+        id: 'hd-chickpeas',
+        level: 'avoid',
+        foodGroup: 'legumes',
+        label: { en: 'Cooked whole chickpeas', fr: 'Pois chiches entiers cuits', ar: 'الحمص المطهو' },
+        foodId: 'chickpeas-cooked',
+        confidence: 'individualize',
+        reason: {
+          en: 'Rich in potassium and plant phosphorus; avoid regular servings between dialysis sessions to help protect serum targets.',
+          fr: 'Riche en potassium et phosphore végétal ; éviter les portions courantes pour préserver vos cibles biologiques.',
+          ar: 'غني بالبوتاسيوم والفوسفور النباتي؛ يُتجنب بحصصه المعتادة بين الجلسات لحماية أهداف التحاليل.',
+        },
+      },
+      {
+        id: 'hd-fava-beans',
+        level: 'avoid',
+        foodGroup: 'legumes',
+        label: { en: 'Cooked fava beans', fr: 'Fèves cuites', ar: 'الفول المطهو' },
+        foodId: 'broad-beans-boiled-cooked',
+        confidence: 'individualize',
+        reason: {
+          en: 'High potassium and phosphorus content; avoid unless small soaked portions are specifically integrated into your renal diet plan.',
+          fr: 'Teneur élevée en potassium et phosphore ; à éviter sauf petite portion trempée intégrée à votre plan rénal.',
+          ar: 'محتوى مرتفع من البوتاسيوم والفوسفور؛ يُتجنب إلا إذا أُدرجت حصة صغيرة منقوعة ضمن خطتك الغذائية للكلى.',
         },
       },
       {
@@ -4414,6 +4569,19 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
             },
           },
           {
+            id: 'cr-rem-white-beans',
+            level: 'moderate',
+            foodGroup: 'legumes',
+            label: { en: 'Soft pureed white beans (small portion)', fr: 'Haricots blancs bien cuits mixés (petite portion)', ar: 'اللوبيا البيضاء المهروسة جيداً (حصة صغيرة)' },
+            foodId: 'white-beans-boiled-cooked',
+            confidence: 'individualize',
+            reason: {
+              en: 'Reintroduce cautiously in remission as a smooth puree without tough skins; evaluate individual bowel comfort.',
+              fr: 'Réintroduire prudemment en purée lisse selon la tolérance digestive personnelle.',
+              ar: 'تُدخل بحذر في مرحلة الهدوء مطهوة ومهروسة جيداً مع مراقبة التحمل الفردي.',
+            },
+          },
+          {
             id: 'cr-rem-whole-couscous',
             level: 'moderate',
             foodGroup: 'grains_breads',
@@ -4569,6 +4737,16 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
             en: 'Cracked roasted wheat retains fibrous bran that requires gradual testing in remission.',
             fr: 'Le frik garde du son fibreux ; tester progressivement en rémission.',
             ar: 'الفريك يحتوي أليافاً خشنة نسبياً فيُجرّب تدريجياً في الهدوء.',
+          },
+          'fava-beans': {
+            en: 'Thick fibrous skins may trigger gas or discomfort; test only small peeled pureed portions in stable remission.',
+            fr: 'Les peaux épaisses peuvent causer des gaz ; tester seulement de petites portions épluchées et mixées en rémission stable.',
+            ar: 'قد تسبب القشور السميكة غازات أو انزعاجاً؛ يُختبر الفول بحصص صغيرة مقشرة ومهروسة فقط في الهدوء المستقر.',
+          },
+          'dried-peas': {
+            en: 'Dried split peas follow the same gradual reintroduction guidance as pureed red lentils in remission.',
+            fr: 'Les pois cassés suivent les mêmes repères de réintroduction progressive que les lentilles corail mixées en rémission.',
+            ar: 'تتبع البازلاء الجافة نفس إرشادات الإدخال التدريجي كالعدس الأحمر المهروس في فترة الهدوء.',
           },
           'tomatoes-paste': {
             en: 'Peeled deseeded tomatoes are easier in remission, while acidic concentrate may bother sensitive stomachs.',
@@ -5013,6 +5191,16 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
             en: 'Coarse cracked grain bran is too fibrous during active strictures.',
             fr: 'Céréale trop fibreuse et dure en poussée ou sténose.',
             ar: 'قشور الفريك الخشنة غير مناسبة أثناء النوبة أو التضيق.',
+          },
+          'white-beans': {
+            en: 'Whole white bean hulls add insoluble residue and gas; avoid alongside other whole legumes during flares or strictures.',
+            fr: 'Les peaux des haricots blancs ajoutent résidus et gaz ; à éviter avec les autres légumineuses entières en poussée ou sténose.',
+            ar: 'تزيد قشور اللوبيا البيضاء البقايا والغازات؛ تُتجنب مع بقية البقوليات الكاملة أثناء النوبة أو التضيق.',
+          },
+          'dried-peas': {
+            en: 'Dried split peas can increase gas and residue during active flares; reintroduce only once in stable remission.',
+            fr: 'Les pois cassés peuvent majorer gaz et résidus en poussée ; à réintroduire uniquement en rémission stable.',
+            ar: 'قد تزيد البازلاء الجافة الغازات والبقايا أثناء النوبة؛ يُؤجل إدخالها إلى مرحلة الهدوء المستقر.',
           },
           'tomatoes-paste': {
             en: 'Tomato skins, seeds, and concentrated acidity often irritate inflamed bowel during flares.',
@@ -5485,6 +5673,21 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
         en: 'High fiber roasted wheat fits remission gradually but pause during bloody flares.',
         fr: 'À suspendre en poussée active et réintroduire doucement en rémission.',
         ar: 'يُؤجّل أثناء النوبة الدموية ويُختبر تدريجياً في الهدوء.',
+      },
+      'fava-beans': {
+        en: 'Thick fibrous skins are generally paused during flares and tested cautiously peeled and mashed in remission.',
+        fr: 'Peaux fibreuses épaisses à mettre en pause en poussée ; tester prudemment pelées et mixées en rémission.',
+        ar: 'تُؤجل قشور الفول السميكة وقت النوبة وتُختبر بحذر مقشرة ومهروسة في الهدوء.',
+      },
+      'white-beans': {
+        en: 'Test small well-cooked or pureed white bean portions in remission while pausing during active flare urgency.',
+        fr: 'Tester de petites portions bien cuites ou mixées en rémission ; suspendre en poussée active.',
+        ar: 'تُختبر حصص صغيرة مطهوة أو مهروسة في الهدوء مع تأجيلها أثناء النوبة النشطة.',
+      },
+      'dried-peas': {
+        en: 'Dried split peas share the same gas and fiber tolerance considerations as lentils during remission and flares.',
+        fr: 'Les pois cassés suivent les mêmes précautions de tolérance digestive que les lentilles en poussée et rémission.',
+        ar: 'تشارك البازلاء الجافة نفس اعتبارات تحمل الألياف والغازات كالعدس أثناء النوبة والهدوء.',
       },
       'tomatoes-paste': {
         en: 'Remove skins and seeds; concentrated spiced tomato sauces can trigger urgency.',

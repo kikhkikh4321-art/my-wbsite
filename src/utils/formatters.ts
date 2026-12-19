@@ -273,6 +273,66 @@ export function getClinicalMineralLabel(tier: ClinicalMineralTier, lang: Languag
   return map[tier][lang];
 }
 
+export type MineralTrustLevel = 'reference' | 'calculated' | 'estimated' | 'unavailable';
+
+/**
+ * Classifies the evidentiary trust level of potassium and phosphorus values
+ * for clinical nutrition display (renal/electrolyte awareness).
+ */
+export function getMineralTrust(record: {
+  dataOrigin?: NutritionDataOrigin;
+  per100g?: Partial<Record<'potassiumMg' | 'phosphorusMg', number | null>>;
+  specificationConfirmed?: boolean;
+}): {
+  potassiumMg: MineralTrustLevel;
+  phosphorusMg: MineralTrustLevel;
+  overall: MineralTrustLevel;
+} {
+  const classify = (val: number | null | undefined): MineralTrustLevel => {
+    if (
+      record.dataOrigin === 'research_needed' ||
+      val === null ||
+      val === undefined ||
+      !Number.isFinite(val)
+    ) {
+      return 'unavailable';
+    }
+    if (
+      record.dataOrigin === 'laboratory_measured' ||
+      (record.dataOrigin === 'reference_table' && record.specificationConfirmed !== false)
+    ) {
+      return 'reference';
+    }
+    if (record.dataOrigin === 'ingredient_calculated') {
+      return 'calculated';
+    }
+    return 'estimated';
+  };
+
+  const potassiumMg = classify(record.per100g?.potassiumMg);
+  const phosphorusMg = classify(record.per100g?.phosphorusMg);
+  const overall: MineralTrustLevel =
+    potassiumMg === 'unavailable' && phosphorusMg === 'unavailable'
+      ? 'unavailable'
+      : potassiumMg === 'estimated' || phosphorusMg === 'estimated'
+      ? 'estimated'
+      : potassiumMg === 'calculated' || phosphorusMg === 'calculated'
+      ? 'calculated'
+      : 'reference';
+
+  return { potassiumMg, phosphorusMg, overall };
+}
+
+export function getMineralTrustTag(trust: MineralTrustLevel, lang: Language): string {
+  const map: Record<MineralTrustLevel, Record<Language, string>> = {
+    reference: { en: 'Reference', fr: 'Réf.', ar: 'مرجعي' },
+    calculated: { en: 'Calc.', fr: 'Calc.', ar: 'محسوب' },
+    estimated: { en: 'Est.', fr: 'Estim.', ar: 'تقديري' },
+    unavailable: UNAVAILABLE_LABEL,
+  };
+  return map[trust][lang];
+}
+
 export function normalizeFoodTerm(input: string): string {
   return input
     .toLowerCase()

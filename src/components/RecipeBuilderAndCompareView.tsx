@@ -13,6 +13,8 @@ import {
 import {
   formatNutrientValue,
   getDataOriginLabel,
+  getMineralTrust,
+  getMineralTrustTag,
   scaleNullableNutrient,
 } from '../utils/formatters';
 import {
@@ -230,6 +232,7 @@ export function RecipeBuilderAndCompareView({
       servingG: d.servingSizeG,
       per100g: d.per100g,
       dataOrigin: d.dataOrigin,
+      specificationConfirmed: undefined as boolean | undefined,
     }));
     const foodEntries = foods.map((f) => ({
       compareKey: `food:${f.id}`,
@@ -238,6 +241,7 @@ export function RecipeBuilderAndCompareView({
       servingG: f.defaultServingG,
       per100g: f.per100g,
       dataOrigin: f.dataOrigin,
+      specificationConfirmed: f.specificationConfirmed,
     }));
     return [...dishEntries, ...foodEntries];
   }, [dishes, foods, lang, t.cookedState, t.rawState]);
@@ -626,6 +630,27 @@ export function RecipeBuilderAndCompareView({
                         )}
                       </div>
                     )}
+                    {(recipeCalc.estimatedNutrients.includes('potassiumMg') ||
+                      recipeCalc.estimatedNutrients.includes('phosphorusMg') ||
+                      recipeCalc.estimatedNutrients.length > 0) && (
+                      <div
+                        role="status"
+                        className="mb-3 rounded-md border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] p-3 text-xs text-[var(--mz-mod-text)]"
+                      >
+                        {recipeCalc.estimatedNutrients.includes('potassiumMg') ||
+                        recipeCalc.estimatedNutrients.includes('phosphorusMg')
+                          ? tr(
+                              'Estimated mineral notice: One or more ingredients use estimated or calculated potassium/phosphorus values rather than laboratory-verified reference tables. Verify carefully if managing kidney disease.',
+                              'Avis sur les minéraux estimés : un ou plusieurs ingrédients utilisent des valeurs estimées ou calculées de potassium/phosphore. À vérifier avec un professionnel en cas de maladie rénale.',
+                              'تنبيه تقديري للمعادن: يحتوي واحد أو أكثر من المكونات على قيم بوتاسيوم أو فوسفور تقديرية أو محسوبة وليست من جدول مرجعي مخبري. يرجى التحقق عند المتابعة الكلوية.'
+                            )
+                          : tr(
+                              'Notice: One or more ingredients use estimated or calculated nutrient values rather than reference tables.',
+                              'Note : un ou plusieurs ingrédients utilisent des valeurs nutritionnelles estimées ou calculées.',
+                              'ملاحظة: يعتمد واحد أو أكثر من المكونات على قيم غذائية تقديرية أو محسوبة.'
+                            )}
+                      </div>
+                    )}
                     <table className="mz-table w-full text-start text-xs sm:text-sm">
                       <thead className="border-b border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-xs font-semibold text-[var(--mz-muted)]">
                         <tr>
@@ -653,9 +678,19 @@ export function RecipeBuilderAndCompareView({
                         ] as const).map(([label, key, dec]) => {
                           const k = key as NutrientKey;
                           const d = dec as number;
+                          const isEstMineral =
+                            (k === 'potassiumMg' || k === 'phosphorusMg') &&
+                            recipeCalc.estimatedNutrients.includes(k);
                           return (
                             <tr key={k} className="hover:bg-[var(--mz-surface-hover)]">
-                              <td className="px-2.5 py-2 font-sans font-medium text-[var(--mz-ink-strong)]">{label}</td>
+                              <td className="px-2.5 py-2 font-sans font-medium text-[var(--mz-ink-strong)]">
+                                <span>{label}</span>
+                                {isEstMineral && (
+                                  <span className="ms-1.5 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
+                                    {getMineralTrustTag('estimated', lang)}
+                                  </span>
+                                )}
+                              </td>
                               <td className="px-2.5 py-2 text-right font-semibold text-[var(--mz-primary)]">
                                 {formatNutrientValue(recipeCalc.perServing[k], d, lang)}
                               </td>
@@ -933,9 +968,19 @@ export function RecipeBuilderAndCompareView({
                           <td className="px-4 py-2.5 font-sans font-medium text-[var(--mz-ink-strong)]">{label}</td>
                           {activeComparedItems.map((it) => {
                             const val = getCompareValue(it.per100g, it.servingG, k, d);
+                            const trust =
+                              k === 'potassiumMg' || k === 'phosphorusMg'
+                                ? getMineralTrust(it)[k]
+                                : null;
+                            const showTrust = trust === 'estimated' || trust === 'calculated';
                             return (
                               <td key={it.compareKey} className="px-4 py-2.5 text-right">
-                                {formatNutrientValue(val, d, lang)}
+                                <span>{formatNutrientValue(val, d, lang)}</span>
+                                {showTrust && trust && (
+                                  <span className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
+                                    {getMineralTrustTag(trust, lang)}
+                                  </span>
+                                )}
                               </td>
                             );
                           })}

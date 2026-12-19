@@ -16,7 +16,10 @@ import {
   getClinicalMineralLabel,
   getClinicalMineralTextClass,
   getClinicalMineralTierForServing,
+  getMineralTrust,
+  getMineralTrustTag,
   matchesMultilingualSearch,
+  MineralTrustLevel,
 } from '../utils/formatters';
 import {
   DataQualityBadge,
@@ -176,7 +179,8 @@ export function FoodDatabaseView({
     unit: string,
     servingSizeG: number,
     mineral?: ClinicalMineralKey,
-    nutrientRanges?: NutrientRangeMap
+    nutrientRanges?: NutrientRangeMap,
+    trust?: MineralTrustLevel
   ) => {
     if (value === null) {
       return (
@@ -194,11 +198,37 @@ export function FoodDatabaseView({
           `${getClinicalMineralLabel(tier, 'ar')} لكل حصة ${servingSizeG} غ`
         )
       : undefined;
+    const showTrustTag = trust === 'estimated' || trust === 'calculated';
+    const trustAria =
+      trust === 'estimated'
+        ? tr(
+            'Estimated value — verify with lab or recipe source',
+            'Valeur estimée — à vérifier avec une source de référence',
+            'قيمة تقديرية — يرجى التحقق من مصدر مرجعي'
+          )
+        : trust === 'calculated'
+        ? tr(
+            'Calculated from ingredients',
+            'Calculé à partir des ingrédients',
+            'محسوب من المكونات'
+          )
+        : undefined;
 
     return (
-      <span className={`whitespace-nowrap ${toneClass}`} title={title}>
-        {formatNutrientValue(value, decimals, lang)}
-        <span className="ms-0.5 text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
+      <span className={`inline-flex items-baseline gap-1 whitespace-nowrap ${toneClass}`} title={title}>
+        <span>
+          {formatNutrientValue(value, decimals, lang)}
+          <span className="ms-0.5 text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
+        </span>
+        {showTrustTag && trust && (
+          <span
+            aria-label={trustAria}
+            title={trustAria}
+            className="font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2"
+          >
+            {getMineralTrustTag(trust, lang)}
+          </span>
+        )}
       </span>
     );
   };
@@ -342,6 +372,9 @@ export function FoodDatabaseView({
                   )}
                 </p>
                 <p className="mt-0.5">{pickText(selectedDetail.specification, lang)}</p>
+                {selectedDetail.proxyFor && (
+                  <p className="mt-1 font-medium">{pickText(selectedDetail.proxyFor, lang)}</p>
+                )}
               </div>
             </div>
           )}
@@ -670,10 +703,26 @@ export function FoodDatabaseView({
                           {renderCellValue(item.per100g.sodiumMg, 0, 'mg', item.defaultServingG, 'sodiumMg', item.nutrientRanges)}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.potassiumMg, 0, 'mg', item.defaultServingG, 'potassiumMg', item.nutrientRanges)}
+                          {renderCellValue(
+                            item.per100g.potassiumMg,
+                            0,
+                            'mg',
+                            item.defaultServingG,
+                            'potassiumMg',
+                            item.nutrientRanges,
+                            getMineralTrust(item).potassiumMg
+                          )}
                         </td>
                         <td className="px-3 py-3 text-end font-mono text-[13px] tabular-nums">
-                          {renderCellValue(item.per100g.phosphorusMg, 0, 'mg', item.defaultServingG, 'phosphorusMg', item.nutrientRanges)}
+                          {renderCellValue(
+                            item.per100g.phosphorusMg,
+                            0,
+                            'mg',
+                            item.defaultServingG,
+                            'phosphorusMg',
+                            item.nutrientRanges,
+                            getMineralTrust(item).phosphorusMg
+                          )}
                         </td>
                         <td className="px-4 py-3 text-end">
                           <div className="inline-flex items-center gap-1.5">

@@ -195,6 +195,7 @@ export type FoodItem = {
   source?: SourceMetadata;
   specification?: LocalizedText;
   specificationConfirmed?: boolean;
+  proxyFor?: LocalizedText;
   dataOrigin: NutritionDataOrigin;
   approvalStatus?: ApprovalStatus;
   requiresResearch?: boolean;

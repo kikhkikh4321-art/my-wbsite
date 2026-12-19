@@ -26,6 +26,8 @@ import { fetchDailyDiary, saveDailyDiary } from '../utils/api';
 import { formatApiError } from '../utils/errorMessages';
 import {
   formatNutrientValue,
+  getMineralTrust,
+  getMineralTrustTag,
   matchesMultilingualSearch,
   scaleNullableNutrient,
   WHO_SODIUM_DAILY_LIMIT_MG,
@@ -366,6 +368,7 @@ export function MealDiaryView({
   const dailySummary = useMemo(() => {
     const totals = {} as NullableNutrientProfile;
     const incompleteKeys: NutrientKey[] = [];
+    const estimatedMineralKeys: ('potassiumMg' | 'phosphorusMg')[] = [];
     const excludedResearchNames: string[] = [];
     let includedCount = 0;
 
@@ -375,6 +378,21 @@ export function MealDiaryView({
         excludedResearchNames.push(pickText(entry.label, lang));
       } else {
         includedCount += 1;
+        if (record) {
+          const trust = getMineralTrust(record);
+          if (
+            (trust.potassiumMg === 'estimated' || trust.potassiumMg === 'calculated') &&
+            !estimatedMineralKeys.includes('potassiumMg')
+          ) {
+            estimatedMineralKeys.push('potassiumMg');
+          }
+          if (
+            (trust.phosphorusMg === 'estimated' || trust.phosphorusMg === 'calculated') &&
+            !estimatedMineralKeys.includes('phosphorusMg')
+          ) {
+            estimatedMineralKeys.push('phosphorusMg');
+          }
+        }
       }
     }
 
@@ -411,7 +429,7 @@ export function MealDiaryView({
           : Number(sum.toFixed(1));
     }
 
-    return { totals, incompleteKeys, excludedResearchNames };
+    return { totals, incompleteKeys, estimatedMineralKeys, excludedResearchNames };
   }, [entries, dishMap, foodMap, lang]);
 
   const progressCards = [
@@ -883,25 +901,46 @@ export function MealDiaryView({
               })}
 
               {/* Extra Mineral Totals */}
-              <div className="grid grid-cols-3 gap-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5 font-mono text-xs tabular-nums">
-                <div>
-                  <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">
-                    {tr('Dietary Fiber', 'Fibres', 'الألياف')}
-                  </span>
-                  <strong>{formatNutrientValue(dailySummary.totals.fiberG, 1, lang, 'g')}</strong>
+              <div className="space-y-2 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5">
+                <div className="grid grid-cols-3 gap-3 font-mono text-xs tabular-nums">
+                  <div>
+                    <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">
+                      {tr('Dietary Fiber', 'Fibres', 'الألياف')}
+                    </span>
+                    <strong>{formatNutrientValue(dailySummary.totals.fiberG, 1, lang, 'g')}</strong>
+                  </div>
+                  <div>
+                    <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">
+                      {tr('Potassium (K)', 'Potassium (K)', 'البوتاسيوم (K)')}
+                    </span>
+                    <strong>{formatNutrientValue(dailySummary.totals.potassiumMg, 0, lang, 'mg')}</strong>
+                    {dailySummary.estimatedMineralKeys.includes('potassiumMg') && (
+                      <span className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
+                        {getMineralTrustTag('estimated', lang)}
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">
+                      {tr('Phosphorus (P)', 'Phosphore (P)', 'الفوسفور (P)')}
+                    </span>
+                    <strong>{formatNutrientValue(dailySummary.totals.phosphorusMg, 0, lang, 'mg')}</strong>
+                    {dailySummary.estimatedMineralKeys.includes('phosphorusMg') && (
+                      <span className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
+                        {getMineralTrustTag('estimated', lang)}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">
-                    {tr('Potassium (K)', 'Potassium (K)', 'البوتاسيوم (K)')}
-                  </span>
-                  <strong>{formatNutrientValue(dailySummary.totals.potassiumMg, 0, lang, 'mg')}</strong>
-                </div>
-                <div>
-                  <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">
-                    {tr('Phosphorus (P)', 'Phosphore (P)', 'الفوسفور (P)')}
-                  </span>
-                  <strong>{formatNutrientValue(dailySummary.totals.phosphorusMg, 0, lang, 'mg')}</strong>
-                </div>
+                {dailySummary.estimatedMineralKeys.length > 0 && (
+                  <p role="status" className="text-[11px] text-[var(--mz-mod-text)]">
+                    {tr(
+                      'Note: Potassium/phosphorus totals include estimated or calculated values from logged entries — verify carefully if following a renal plan.',
+                      'Note : les totaux de potassium/phosphore incluent des valeurs estimées ou calculées — vérifiez avec un professionnel en cas de suivi rénal.',
+                      'تنبيه: يشمل مجموع البوتاسيوم/الفوسفور قيماً تقديرية أو محسوبة — يرجى التحقق عند اتباع حمية كلوية.'
+                    )}
+                  </p>
+                )}
               </div>
             </div>
           )}

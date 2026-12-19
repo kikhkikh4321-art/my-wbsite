@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
-Sitemap: https://example.org/sitemap.xml
+Sitemap: http://localhost:3000/sitemap.xml

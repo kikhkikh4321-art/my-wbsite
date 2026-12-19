@@ -15,7 +15,7 @@ export interface Mailer {
 export function createMailerFromEnv(): Mailer {
   const smtpUrl = (process.env.SMTP_URL ?? '').trim();
   const smtpHost = (process.env.SMTP_HOST ?? '').trim();
-  const fromAddress = (process.env.SMTP_FROM ?? 'no-reply@mizanutra.dz').trim();
+  const fromAddress = (process.env.SMTP_FROM ?? '').trim();
 
   if (!smtpUrl && !smtpHost) {
     return {
@@ -24,6 +24,12 @@ export function createMailerFromEnv(): Mailer {
         throw new Error('SMTP is not configured.');
       },
     };
+  }
+
+  if (!fromAddress) {
+    throw new Error(
+      'SMTP_FROM must be explicitly configured when SMTP_URL or SMTP_HOST is set.'
+    );
   }
 
   const transporter = smtpUrl

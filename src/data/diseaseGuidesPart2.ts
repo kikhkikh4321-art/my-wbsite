@@ -701,6 +701,26 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
       },
     ],
     omittedStaples: {
+      lentils: {
+        en: 'Naturally gluten-free; sort dry lentils and rinse thoroughly to remove any stray wheat or barley grains.',
+        fr: 'Naturellement sans gluten ; trier et rincer soigneusement les lentilles sèches pour écarter tout grain de blé ou d’orge.',
+        ar: 'خالية طبيعياً من الغلوتين؛ يُفرز العدس الجاف ويُغسل جيداً لإزالة أي حبوب قمح أو شعير عرضية.',
+      },
+      'fava-beans': {
+        en: 'Naturally gluten-free when bought whole and inspected for stray cereal grains before soaking.',
+        fr: 'Naturellement sans gluten lorsqu’elles sont achetées entières et triées avant trempage.',
+        ar: 'خالية طبيعياً من الغلوتين عند شرائها كاملة وفرزها من أي حبوب أخرى قبل النقع.',
+      },
+      'white-beans': {
+        en: 'Naturally gluten-free whole pulse; sort and rinse carefully to reduce the risk of cross-contact with wheat or barley.',
+        fr: 'Légumineuse entière naturellement sans gluten ; trier et rincer soigneusement pour réduire le risque de contamination croisée.',
+        ar: 'بقوليات كاملة خالية طبيعياً من الغلوتين؛ تُفرز وتُغسل جيداً لتقليل خطر التلوث المتقاطع.',
+      },
+      'dried-peas': {
+        en: 'Naturally gluten-free whole pulse when sorted and rinsed; check packaged split peas for cross-contact notices.',
+        fr: 'Naturellement sans gluten une fois triés et rincés ; vérifier les mentions de traces sur les paquets.',
+        ar: 'خالية طبيعياً من الغلوتين عند فرزها وغسلها؛ تُفحص العبوات للتحقق من غياب آثار الغلوتين.',
+      },
       'leafy-greens': {
         en: 'Plain fresh or cooked spinach, chard, and leafy greens are naturally gluten-free.',
         fr: 'Épinards, blettes et légumes-feuilles nature sont naturellement sans gluten.',
@@ -1215,6 +1235,16 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         fr: 'Très pauvre en purines ; base féculente neutre pour l’uricémie.',
         ar: 'منخفض البيورينات جداً وحيادي بالنسبة لحمض اليوريك.',
       },
+      'fava-beans': {
+        en: 'Moderate plant purines; similar to lentils and chickpeas, plant sources are generally less linked to flares than meat.',
+        fr: 'Purines végétales modérées ; comme les lentilles et pois chiches, elles déclenchent rarement des crises comparées aux viandes.',
+        ar: 'بيورينات نباتية متوسطة؛ مثل العدس والحمص ترتبط غالباً بنوبات أقل من اللحوم.',
+      },
+      'dried-peas': {
+        en: 'Moderate plant purines; enjoy in reasonable portions alongside vegetables rather than meat broths.',
+        fr: 'Purines végétales modérées ; consommer en portion raisonnable sans bouillon de viande.',
+        ar: 'بيورينات نباتية متوسطة؛ تُؤكل بحصة معتدلة دون مرق لحم مركز.',
+      },
       couscous: {
         en: 'Low in purines; pair vegetable-heavy portions rather than heavy red-meat broths.',
         fr: 'Pauvre en purines ; privilégier le bouillon aux légumes plutôt que trop de viande rouge.',
@@ -1701,6 +1731,21 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         en: 'Well-cooked soft soup amounts are often tolerated if cooked mild without tomato paste or harissa.',
         fr: 'Généralement toléré en soupe douce sans concentré de tomate ni piment.',
         ar: 'غالباً يُحتمل في الشوربة الخفيفة إذا خلت من الهريسة ومعجون الطماطم الحامض.',
+      },
+      'fava-beans': {
+        en: 'Large portions or coarse skins can cause bloating and stomach pressure; test small well-cooked peeled portions.',
+        fr: 'De grandes portions ou les peaux épaisses favorisent les ballonnements ; tester de petites portions pelées et bien cuites.',
+        ar: 'الكميات الكبيرة أو القشور السميكة قد تسبب انتفاخاً وضغطاً على المعدة؛ تُختبر حصة صغيرة مقشرة ومطهوة جيداً.',
+      },
+      'white-beans': {
+        en: 'Small well-soaked and thoroughly boiled portions may be tolerated depending on individual bloating and reflux sensitivity.',
+        fr: 'De petites portions bien trempées et bouillies peuvent être tolérées selon la sensibilité individuelle aux gaz et au reflux.',
+        ar: 'قد تُحتمل حصص صغيرة منقوعة ومطهوة جيداً تبعاً لحساسية كل شخص تجاه الانتفاخ والارتجاع.',
+      },
+      'dried-peas': {
+        en: 'Dried split peas follow the same portion caution as well-cooked lentils to avoid upward stomach pressure.',
+        fr: 'Les pois cassés suivent la même prudence de portion que les lentilles bien cuites pour limiter la pression gastrique.',
+        ar: 'تتبع البازلاء الجافة نفس الحذر في الحصة كالعدس المطهو جيداً لتجنب الضغط على المعدة.',
       },
       'leafy-greens': {
         en: 'Steamed or well-cooked tender spinach is gentler than raw sour-dressed salads.',
@@ -2213,6 +2258,16 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         fr: 'La semoule raffinée élève la glycémie ; privilégier les versions complètes en petite quantité.',
         ar: 'السميد المكرر سريع الامتصاص؛ يفضل الحبوب الكاملة بحصة مقننة.',
       },
+      'fava-beans': {
+        en: 'High-fiber plant protein sharing the same favorable metabolic profile as lentils, chickpeas, and white beans.',
+        fr: 'Protéine végétale riche en fibres partageant le même profil métabolique que lentilles et pois chiches.',
+        ar: 'بروتين نباتي غني بالألياف يشارك العدس والحمص نفس الفائدة الأيضية عند طهيه دون دهون زائدة.',
+      },
+      'dried-peas': {
+        en: 'Dried split peas offer viscous soluble fiber comparable to lentils and white beans for steady glucose balance.',
+        fr: 'Les pois cassés apportent des fibres solubles comparables aux lentilles et haricots blancs.',
+        ar: 'توفر البازلاء الجافة أليافاً ذائبة مماثلة للعدس واللوبيا لدعم توازن السكر.',
+      },
       'tomatoes-paste': {
         en: 'Fresh tomatoes are low calorie and rich in antioxidants; verify commercial tomato sauces have no added sugar.',
         fr: 'Tomates fraîches conseillées ; vérifier l’absence de sucre ajouté dans les concentrés/sauces.',
@@ -2413,9 +2468,9 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         label: { en: 'Cooked lentils (paired with lemon)', fr: 'Lentilles cuites (avec jus de citron)', ar: 'العدس المطبوخ مع عصير الليمون' },
         foodId: 'lentils-cooked',
         reason: {
-          en: 'Rich in non-heme iron and folate; soaking reduces phytates and lemon vitamin C converts ferric iron into absorbable ferrous iron.',
-          fr: 'Riches en fer végétal et folates ; trempage et vitamine C améliorent nettement l’absorption.',
-          ar: 'غني بالحديد النباتي والفولات؛ والنقع والليمون يعززان الامتصاص بقوة.',
+          en: 'Rich in non-heme iron and folate; soaking reduces phytates and lemon vitamin C may help improve iron absorption.',
+          fr: 'Riches en fer végétal et folates ; le trempage et la vitamine C peuvent aider à améliorer l’absorption.',
+          ar: 'غني بالحديد النباتي والفولات؛ وقد يساعد النقع والليمون على تحسين الامتصاص.',
         },
       },
       {
@@ -2449,9 +2504,9 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         label: { en: 'Fresh oranges (with meals)', fr: 'Oranges fraîches (avec les repas)', ar: 'البرتقال الطازج (مع الوجبات)' },
         foodId: 'orange-fresh-raw',
         reason: {
-          en: 'Vitamin C (ascorbic acid) strongly enhances intestinal non-heme iron uptake.',
-          fr: 'La vitamine C augmente fortement l’absorption intestinale du fer non héminique.',
-          ar: 'فيتامين C يعزز بقوة امتصاص الحديد النباتي في الأمعاء.',
+          en: 'Vitamin C (ascorbic acid) may help improve intestinal non-heme iron uptake.',
+          fr: 'La vitamine C peut aider à améliorer l’absorption intestinale du fer non héminique.',
+          ar: 'قد يساعد فيتامين C على تحسين امتصاص الحديد النباتي في الأمعاء.',
         },
       },
       {
@@ -2473,9 +2528,9 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         label: { en: 'Fresh tomatoes (with meals)', fr: 'Tomates fraîches (aux repas)', ar: 'الطماطم الطازجة مع الوجبات' },
         foodId: 'tomato-raw',
         reason: {
-          en: 'Ascorbic acid in fresh raw tomatoes boosts non-heme iron absorption from bread and pulses.',
-          fr: 'La vitamine C des tomates crues facilite l’absorption du fer des céréales et légumineuses.',
-          ar: 'فيتامين C في الطماطم الطازجة يحسّن امتصاص الحديد من البقوليات.',
+          en: 'Ascorbic acid in fresh raw tomatoes may help improve non-heme iron absorption from bread and pulses.',
+          fr: 'La vitamine C des tomates crues peut aider à améliorer l’absorption du fer des céréales et légumineuses.',
+          ar: 'قد يساعد فيتامين C في الطماطم الطازجة على تحسين امتصاص الحديد من البقوليات.',
         },
       },
       {
@@ -2714,6 +2769,16 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         en: 'Moderate plant iron and mineral carrier in Chorba, best separated from post-meal mint tea.',
         fr: 'Apport modéré en fer végétal en soupe, à espacer du thé après le repas.',
         ar: 'مصدر داعم في الشوربة مع ضرورة المباعدة عن الشاي بعد الأكل.',
+      },
+      'fava-beans': {
+        en: 'Provides non-heme iron and folate; soaking and pairing with vitamin C (lemon, tomato) may help improve absorption.',
+        fr: 'Apportent fer non héminique et folates ; trempage et vitamine C peuvent aider à améliorer l’absorption.',
+        ar: 'يوفر حديداً نباتياً وفولات؛ قد يساعد النقع وإقرانه بفيتامين C على تحسين الامتصاص.',
+      },
+      'dried-peas': {
+        en: 'Contains modest non-heme iron comparable to other pulses; pair with vitamin-C-rich foods and delay tea after meals.',
+        fr: 'Contiennent du fer végétal comparable aux autres légumineuses ; associer à la vitamine C et décaler le thé.',
+        ar: 'تحتوي على حديد نباتي مماثل لبقية البقوليات؛ تُقرن بفيتامين C مع تأخير الشاي بعد الوجبة.',
       },
       potatoes: {
         en: 'Baked or boiled potatoes contribute modest vitamin C that helps plant-meal iron uptake.',
@@ -3189,6 +3254,21 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         en: 'Whole grain supporting magnesium intake in soups alongside calcium foods.',
         fr: 'Céréale complète apportant du magnésium en complément du calcium.',
         ar: 'يوفر المغنيسيوم الداعم لصحة العظام في الشوربة.',
+      },
+      'fava-beans': {
+        en: 'Soaked and boiled fava beans provide plant protein and magnesium similar to soaked lentils.',
+        fr: 'Les fèves trempées et bouillies apportent protéines végétales et magnésium comme les lentilles.',
+        ar: 'الفول المنقوع والمسلوق يوفر بروتيناً نباتياً ومغنيسيوماً مثل العدس المنقوع.',
+      },
+      'white-beans': {
+        en: 'Soaked white beans supply plant protein, potassium, and modest calcium as part of varied bone-supporting meals.',
+        fr: 'Les haricots blancs trempés apportent protéines végétales, potassium et un peu de calcium dans un régime varié.',
+        ar: 'اللوبيا البيضاء المنقوعة تمد بالبروتين النباتي والبوتاسيوم وقدراً معتدلاً من الكالسيوم ضمن غذاء متنوع.',
+      },
+      'dried-peas': {
+        en: 'Soaked dried split peas follow the same plant protein and phytate-reduction guidance as soaked lentils.',
+        fr: 'Les pois cassés trempés suivent les mêmes repères que les lentilles trempées.',
+        ar: 'تتبع البازلاء الجافة المنقوعة نفس توجيهات تقليل الفايتات والبروتين النباتي كالعدس.',
       },
       'tomatoes-paste': {
         en: 'Fresh tomatoes supply potassium and vitamin C without harming bones; watch heavy salt in pastes.',
@@ -3719,6 +3799,16 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
         en: 'Refined white semolina acts like white bread; favor measured whole-wheat couscous or legumes.',
         fr: 'La semoule blanche agit comme le pain blanc ; préférer le couscous complet en petite portion.',
         ar: 'السميد المكرر يرفع السكر سريعاً؛ يفضل الكسكس الكامل بحصة صغيرة.',
+      },
+      'fava-beans': {
+        en: 'Measured portions supply fiber, folate, and slow-release carbohydrate; verify post-meal glucose response.',
+        fr: 'En portion mesurée, fournissent fibres, folates et glucides lents ; vérifier la glycémie post-prandiale.',
+        ar: 'توفر بحصة مقننة أليافاً وفولات وكربوهيدرات بطيئة الامتصاص مع متابعة سكر ما بعد الوجبة.',
+      },
+      'dried-peas': {
+        en: 'Follows the same measured portion and post-meal glucose check guidance as lentils and white beans.',
+        fr: 'Suit les mêmes repères de portion mesurée et de suivi glycémique que lentilles et haricots blancs.',
+        ar: 'تتبع نفس إرشادات الحصة المقننة ومتابعة السكر بعد الوجبة كالعدس واللوبيا.',
       },
       potatoes: {
         en: 'Starchy carbohydrate requiring portion counting alongside vegetables and protein; avoid fried potatoes.',
