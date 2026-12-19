@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import {
   AlgerianDish,
@@ -233,6 +234,7 @@ export function RecipeBuilderAndCompareView({
       per100g: d.per100g,
       dataOrigin: d.dataOrigin,
       specificationConfirmed: undefined as boolean | undefined,
+      proxyFor: undefined as string | undefined,
     }));
     const foodEntries = foods.map((f) => ({
       compareKey: `food:${f.id}`,
@@ -242,6 +244,10 @@ export function RecipeBuilderAndCompareView({
       per100g: f.per100g,
       dataOrigin: f.dataOrigin,
       specificationConfirmed: f.specificationConfirmed,
+      proxyFor:
+        f.specificationConfirmed === false && f.dataOrigin !== 'research_needed' && f.proxyFor
+          ? pickText(f.proxyFor, lang)
+          : undefined,
     }));
     return [...dishEntries, ...foodEntries];
   }, [dishes, foods, lang, t.cookedState, t.rawState]);
@@ -942,6 +948,15 @@ export function RecipeBuilderAndCompareView({
                         <th key={it.compareKey} className="px-4 py-3 text-right">
                           <div className="font-semibold text-[var(--mz-ink-strong)]">{it.name}</div>
                           <div className="font-normal text-[var(--mz-subtle)]">{it.sub}</div>
+                          {it.proxyFor && (
+                            <div
+                              className="mt-0.5 inline-flex items-center gap-1 font-sans text-[11px] font-semibold text-[var(--mz-mod-text)]"
+                              title={it.proxyFor}
+                            >
+                              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{tr('Proxy value', 'Valeur proxy', 'قيمة تقريبية')}</span>
+                            </div>
+                          )}
                         </th>
                       ))}
                     </tr>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Flag, Lock } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import type {
   EncyclopediaStats,
@@ -39,9 +39,6 @@ interface FoodDatabaseViewProps {
   onToggleCompareFood: (foodId: string) => void;
   onAddFoodToRecipe: (food: FoodItem) => void;
   onOpenFoodInPortion: (foodId: string) => void;
-  onOpenAdmin: () => void;
-  isAdmin: boolean;
-  onReportError?: (recordKey: string) => void;
 }
 
 const CATEGORIES: { id: FoodCategory | 'all'; en: string; fr: string; ar: string }[] = [
@@ -87,9 +84,6 @@ export function FoodDatabaseView({
   onToggleCompareFood,
   onAddFoodToRecipe,
   onOpenFoodInPortion,
-  onOpenAdmin,
-  isAdmin,
-  onReportError,
 }: FoodDatabaseViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -254,15 +248,9 @@ export function FoodDatabaseView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 self-start">
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] whitespace-nowrap"
-          >
-            {!isAdmin && <Lock className="h-3 w-3 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />}
-            <span>{t.openEncyclopediaAdmin}</span>
-            {isAdmin && stats.pendingReviewCount > 0 ? ` (${stats.pendingReviewCount})` : ''}
-          </button>
+          <p className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-[11px] font-medium text-[var(--mz-muted)]">
+            {t.dataSourceNote}
+          </p>
 
           <div
             className="inline-flex rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5"
@@ -314,6 +302,18 @@ export function FoodDatabaseView({
                 </span>
                 <span aria-hidden="true">·</span>
                 <DataQualityBadge origin={selectedDetail.dataOrigin} lang={lang} />
+                {selectedDetail.specificationConfirmed === false &&
+                  selectedDetail.dataOrigin !== 'research_needed' &&
+                  selectedDetail.proxyFor && (
+                    <span
+                      data-testid="food-detail-proxy-tag"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--mz-mod-text)]"
+                      title={pickText(selectedDetail.proxyFor, lang)}
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{tr('Proxy value', 'Valeur proxy', 'قيمة تقريبية')}</span>
+                    </span>
+                  )}
                 <span aria-hidden="true">·</span>
                 <span>{selectedDetail.sourceRef}</span>
               </div>
@@ -328,17 +328,6 @@ export function FoodDatabaseView({
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {onReportError && (
-                <button
-                  type="button"
-                  data-testid="food-detail-report-error"
-                  onClick={() => onReportError(`food:${selectedDetail.id}`)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
-                >
-                  <Flag className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-                  <span>{tr('Report Error', 'Signaler', 'إبلاغ')}</span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => chooseDetail(null)}
@@ -679,6 +668,21 @@ export function FoodDatabaseView({
                             <span>{catObj ? catObj[lang] : item.category}</span>
                             <span aria-hidden="true">·</span>
                             <DataQualityBadge origin={item.dataOrigin} lang={lang} />
+                            {item.specificationConfirmed === false &&
+                              item.dataOrigin !== 'research_needed' &&
+                              item.proxyFor && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span
+                                    data-testid="food-proxy-tag"
+                                    className="inline-flex items-center gap-1 font-semibold text-[var(--mz-mod-text)]"
+                                    title={pickText(item.proxyFor, lang)}
+                                  >
+                                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    <span>{tr('Proxy value', 'Valeur proxy', 'قيمة تقريبية')}</span>
+                                  </span>
+                                </>
+                              )}
                             {item.brand && (
                               <>
                                 <span aria-hidden="true">·</span>

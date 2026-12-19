@@ -14,26 +14,26 @@ import {
 export * from './encyclopediaCore.ts';
 
 export function buildUnifiedDishes(
-  adminDishes: AlgerianDish[] = [],
+  extraDishes: AlgerianDish[] = [],
   approvalOverrides: Record<string, ApprovalStatus> = {},
   recordOverrides: Record<string, EncyclopediaRecordOverride> = {}
 ): AlgerianDish[] {
   return buildUnifiedDishesFromSources(
     ALGERIAN_ENCYCLOPEDIA_DISHES,
-    adminDishes,
+    extraDishes,
     approvalOverrides,
     recordOverrides
   );
 }
 
 export function buildUnifiedFoods(
-  adminFoods: FoodItem[] = [],
+  extraFoods: FoodItem[] = [],
   approvalOverrides: Record<string, ApprovalStatus> = {},
   recordOverrides: Record<string, EncyclopediaRecordOverride> = {}
 ): FoodItem[] {
   return buildUnifiedFoodsFromSources(
     ALGERIAN_ENCYCLOPEDIA_FOODS,
-    adminFoods,
+    extraFoods,
     approvalOverrides,
     recordOverrides
   );

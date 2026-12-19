@@ -4,24 +4,14 @@
   "version": "1.0.0",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.6"
   },
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "tsx scripts/generate-seo.ts && vite build && tsx scripts/prerender-seo.ts",
-    "start": "node server.ts",
+    "dev": "vite",
+    "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "create-admin": "tsx server/scripts/create-admin.ts",
-    "migrate:db": "tsx server/scripts/migrate-db.ts",
-    "validate:data": "tsx scripts/validate-data.ts",
-    "crosscheck:data": "tsx scripts/crosscheck-data.ts",
-    "release:check": "tsx scripts/release-check.ts",
-    "docs:guides": "tsx scripts/generate-guides-docs.ts",
-    "generate:seo": "tsx scripts/generate-seo.ts",
-    "test": "tsx --test src/utils/nutrition.test.ts server/security.test.ts server/store.test.ts",
-    "test:smoke": "bash scripts/e2e-smoke.sh",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -30,32 +20,20 @@
     "@fontsource/inter": "^5.3.2",
     "@fontsource/source-serif-4": "^5.3.2",
     "@tailwindcss/vite": "^4.3.3",
-    "@types/cors": "^2.8.19",
-    "@types/nodemailer": "^8.0.2",
-    "@types/pg": "^8.23.1",
     "@vitejs/plugin-react": "^6.1.1",
-    "cors": "^2.8.6",
-    "dotenv": "^17.2.3",
-    "express": "^4.21.2",
-    "helmet": "^9.0.0",
     "lucide-react": "^0.546.0",
-    "nodemailer": "^10.6.7",
-    "pg": "^8.23.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.3.0",
-    "vite-plugin-pwa": "^2.0.0",
-    "zod": "^4.6.7"
+    "vite-plugin-pwa": "^2.0.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
-    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.3",
-    "tsx": "^4.21.0",
     "typescript": "^7.0.2"
   }
 }

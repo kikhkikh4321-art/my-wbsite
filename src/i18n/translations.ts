@@ -47,7 +47,7 @@ export type TranslationKeys = {
   clearFilters: string;
   unavailable: string;
   nonExhaustiveNotice: string;
-  openEncyclopediaAdmin: string;
+  dataSourceNote: string;
   backToTop: string;
   researchInProgress: string;
   notYetReviewed: string;
@@ -107,7 +107,7 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     unavailable: 'Unavailable',
     nonExhaustiveNotice:
       'Ongoing non-exhaustive Algerian food encyclopedia — regional recipes vary by household and unverified measurements are explicitly shown as Unavailable.',
-    openEncyclopediaAdmin: 'Encyclopedia Admin & CSV',
+    dataSourceNote: 'Data source: curated catalog updated directly by the site owner.',
     backToTop: 'Back to top',
     researchInProgress: 'Research in progress',
     notYetReviewed: 'Not yet expert-reviewed',
@@ -165,7 +165,7 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     unavailable: 'Non disponible',
     nonExhaustiveNotice:
       'Encyclopédie algérienne évolutive et non exhaustive — les recettes varient selon les foyers et les mesures manquantes sont affichées « Non disponible ».',
-    openEncyclopediaAdmin: 'Admin Encyclopédie & CSV',
+    dataSourceNote: 'Source des données : catalogue mis à jour directement par le propriétaire du site.',
     backToTop: 'Haut de page',
     researchInProgress: 'Recherche en cours',
     notYetReviewed: 'Pas encore révisé par un expert',
@@ -223,7 +223,7 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     unavailable: 'غير متوفر',
     nonExhaustiveNotice:
       'موسوعة غذائية جزائرية متجددة وغير شاملة — تختلف الوصفات حسب المناطق والبيوت، وتُعرض أي قيم غير موثقة كـ«غير متوفر».',
-    openEncyclopediaAdmin: 'إدارة الموسوعة وCSV',
+    dataSourceNote: 'مصدر البيانات: محتوى موثق يُحدَّث مباشرة من طرف مالك الموقع.',
     backToTop: 'العودة للأعلى',
     researchInProgress: 'بحث قيد الإجراء',
     notYetReviewed: 'لم يُراجع من قِبل خبير بعد',

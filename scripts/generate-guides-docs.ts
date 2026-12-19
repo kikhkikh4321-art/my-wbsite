@@ -37,15 +37,68 @@ function renderReviewStatusDoc(): string {
     );
   }
 
+  // Collect decision points where linked foods differ across related guides or variants
+  const byFoodId = new Map<
+    string,
+    Array<{ guideId: string; variantId: string; level: string; label: string }>
+  >();
+  for (const g of DISEASE_GUIDES) {
+    for (const { variantId, item } of getAllGuideItems(g)) {
+      if (!item.foodId) continue;
+      const list = byFoodId.get(item.foodId) ?? [];
+      list.push({ guideId: g.id, variantId, level: item.level, label: item.label.en });
+      byFoodId.set(item.foodId, list);
+    }
+  }
+
+  const renalDifferences: Array<{
+    foodId: string;
+    entries: Array<{ guideId: string; variantId: string; level: string; label: string }>;
+  }> = [];
+  for (const [foodId, entries] of byFoodId.entries()) {
+    const renal = entries.filter(
+      (e) => e.guideId === 'ckd-non-dialysis' || e.guideId === 'hemodialysis'
+    );
+    const levels = new Set(renal.map((e) => e.level));
+    if (renal.length > 1 && levels.size > 1) {
+      renalDifferences.push({ foodId, entries: renal });
+    }
+  }
+
+  lines.push(
+    '',
+    '## Decision points for clinicians',
+    '',
+    'The items below show classifications that intentionally or potentially differ between related guides or variants (especially **CKD non-dialysis stages 1–3 vs 4–5 vs Hemodialysis**). No levels were changed automatically — please confirm or adjust each entry during nephrology/dietetics sign-off:',
+    '',
+    '### Cross-variant & cross-guide differences in renal guides',
+    '',
+    '| Food ID | Guide / Variant Classifications | Clinical Question to Confirm |',
+    '|---|---|---|'
+  );
+
+  for (const diff of renalDifferences) {
+    const summary = diff.entries
+      .map((e) => `\`${e.guideId}\` (${e.variantId}): **${e.level}** — ${e.label}`)
+      .join('<br/>');
+    const isLegume = /lentil|chickpea|bean|pea|loubia/i.test(diff.foodId);
+    const isProtein = /chicken|fish|bream|sardine|egg|beef|lamb|turkey|meat/i.test(diff.foodId);
+    const note = isLegume
+      ? 'Confirm soaking/boiling potassium nuance vs phosphorus bioavailability; align CKD 4–5 vs hemodialysis restriction if needed.'
+      : isProtein
+      ? 'Confirm protein restriction wording (non-dialysis CKD) vs higher protein needs (hemodialysis).'
+      : 'Confirm whether preparation method (e.g., double-boiling, unsalted) justifies differing levels across CKD stages and dialysis.';
+    lines.push(`| \`${diff.foodId}\` | ${summary} | ${note} |`);
+  }
+
   lines.push(
     '',
     '## Governance Workflow for Clinical Specialists',
     '',
     '1. Register the credentialed reviewer in `src/data/reviewers.ts` (`id`, `name`, `credentials`, `licenseOrAffiliation`, `addedAt`).',
-    '2. Link the administrator user account in SQLite/PostgreSQL to that `reviewerId` (`npm run create-admin -- ... --reviewer-id <id>`).',
-    '3. Verify cited guideline documents via Admin UI or `PATCH /api/admin/conditions/:id/sources/:sourceIndex` (`{ verified: true }`).',
-    '4. Any movement of an item to a **less restrictive** level (`avoid -> moderate`, `moderate -> allowed`, or `avoid -> allowed`) via Admin UI or `PATCH /api/admin/conditions/:id/items/:itemId` requires that allow-listed `reviewerId` and a written justification.',
-    '5. Sign off a guide once all item classifications, Algerian dish/food mappings, Ramadan fasting advice, and guideline citations have been audited.',
+    '2. Verify cited guideline documents directly in `src/data/diseaseGuidesPart1.ts` / `Part2.ts` (`verified: true` with exact source metadata).',
+    '3. Any movement of an item to a **less restrictive** level (`avoid -> moderate`, `moderate -> allowed`, or `avoid -> allowed`) requires clinical justification by an allow-listed reviewer.',
+    '4. Sign off a guide once all item classifications, Algerian dish/food mappings, Ramadan fasting advice, and guideline citations have been audited.',
     ''
   );
 

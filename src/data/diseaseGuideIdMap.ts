@@ -11,8 +11,8 @@ export const DISEASE_ITEM_RENAMES_1_TO_1: Record<string, string> = {};
 
 /**
  * 1-to-many bundled legacy item IDs that were split into separate single-food items.
- * Overrides targeting these keys MUST NOT auto-apply to children; stores quarantine them
- * into `legacyNeedsReReview` for explicit human admin/clinical resolution.
+ * Overrides targeting these keys MUST NOT auto-apply to children; quarantine them
+ * into `legacyNeedsReReview` for explicit human clinical resolution.
  */
 export const DISEASE_ITEM_SPLITS_1_TO_MANY: Record<string, readonly string[]> = {
   // Type 2 Diabetes

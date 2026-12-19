@@ -311,6 +311,11 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
       'Couscous de semoule complète cuit à la vapeur sans sel ; estimation dérivée de CIQUAL #9616 en attente de fiche dédiée.',
       'كسكس القمح الكامل المفور دون ملح؛ تقدير مستند إلى مرجع تقريبي بانتظار بيانات مخبرية مخصصة.'
     ),
+    proxyFor: lt(
+      'Proxy value: French CIQUAL ANSES #9616 steamed whole-wheat couscous stands in for Algerian steamed whole-semolina couscous (unsalted). Hydration and bran ratio vary by household steaming.',
+      'Valeur proxy : le couscous complet cuit vapeur CIQUAL ANSES #9616 représente le couscous complet algérien sans sel. L’hydratation et le son varient selon la cuisson.',
+      'قيمة تقريبية (بديل): مرجع الكسكس الكامل المطهو على البخار (CIQUAL #9616) يمثل الكسكس الجزائري الكامل دون ملح؛ تختلف نسبة الماء والنخالة حسب التحضير.'
+    ),
     moistureYieldNote: lt(
       'Retains cereal bran, yielding more than double the fiber and iron of refined semolina couscous.',
       'Conserve le son de blé : deux fois plus de fibres que le couscous raffiné.',
@@ -344,13 +349,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     stateDetail: lt('Pressed pitted cured dates', 'Dattes dénoyautées pressées', 'تمر غرس منزوع النوى ومعجون'),
     defaultServingG: 30,
     servingLabel: lt('30 g paste (~1.5 tbsp)', '30 g pâte', '30 غ عجينة غرس'),
-    sourceRef: 'USDA FDC Medjool/Deglet baseline adjusted for date paste hydration',
-    dataOrigin: 'estimated',
+    sourceRef: 'USDA FDC Medjool/Deglet baseline adjusted for date paste hydration (provisional — withheld publicly)',
+    dataOrigin: 'research_needed',
+    requiresResearch: true,
     specificationConfirmed: false,
     specification: lt(
       'Pressed pitted soft Ghars date paste; estimated from USDA Medjool/Deglet baseline adjusted for paste hydration pending Algerian oasis lab assay.',
       'Pâte de dattes molles Ghars dénoyautées ; estimation ajustée depuis les références USDA en attente d’analyse locale.',
       'عجينة تمر الغرس منزوع النوى؛ تقدير مبني على مراجع التمور وبانتظار تحليل مخبري للغرس الجزائري.'
+    ),
+    proxyFor: lt(
+      'Withheld proxy mismatch: Medjool/Deglet baseline figures do not reliably reflect Algerian Ghars date paste hydration, sugars, or potassium. Public values are nulled pending a verified assay.',
+      'Valeurs publiques masquées : la référence Medjool/Deglet ne reflète pas fidèlement l’hydratation, les sucres ou le potassium de la pâte Ghars algérienne. Valeurs publiques nulles en attente d’analyse.',
+      'قيم محجوبة لتباين المرجع: مراجع التمور الأخرى لا تعكس بدقة نسبة الرطوبة أو السكر أو البوتاسيوم في عجينة الغرس الجزائرية؛ تبقى القيم العامة غير متوفرة بانتظار تحليل مخبري.'
     ),
     moistureYieldNote: lt(
       'Pressed soft oasis date filling used in Makroud, Bradj, and Rfis Tounsi; very dense in sugars and potassium.',
@@ -358,6 +369,21 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
       'عجينة التمر اللين المستعملة في المقروض والبراج والرفيس؛ عالية السكريات والبوتاسيوم.'
     ),
     per100g: {
+      energyKcal: null,
+      proteinG: null,
+      carbsG: null,
+      fiberG: null,
+      sugarG: null,
+      totalFatG: null,
+      saturatedFatG: null,
+      sodiumMg: null,
+      potassiumMg: null,
+      phosphorusMg: null,
+      calciumMg: null,
+      ironMg: null,
+      vitaminCMg: null,
+    },
+    provisionalPer100g: {
       energyKcal: 282,
       proteinG: 2.2,
       carbsG: 74.5,
@@ -749,6 +775,11 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
       'Lben traditionnel baratté après séparation du beurre ; estimation basée sur le babeurre fermenté maigre USDA #171261 en attente d’analyse locale.',
       'لبن تقليدي ممخوض منزوع الزبدة؛ تقدير مستند إلى مرجع مخيض اللبن الأمريكي بانتظار تحليل الألبان الجزائرية.'
     ),
+    proxyFor: lt(
+      'Proxy value: USDA lowfat cultured buttermilk #171261 stands in for traditional Algerian churned lben; fat, lactose, acidity, and added salt vary between artisanal and commercial brands.',
+      'Valeur proxy : le babeurre fermenté maigre USDA #171261 représente le lben algérien baratté ; les lipides, l’acidité et le sel varient entre versions artisanales et industrielles.',
+      'قيمة تقريبية (بديل): مخيض اللبن الأمريكي قليل الدسم (#171261) يمثل اللبن الجزائري التقليدي؛ تختلف نسبة الدسم والحموضة والملح بين الإنتاج المنزلي والتجاري.'
+    ),
     moistureYieldNote: lt(
       'Traditional churned fermented milk paired with couscous and dates; naturally low fat after butter (zebda) separation.',
       'Lait fermenté baratté après extraction du beurre ; pauvre en matières grasses.',
@@ -818,13 +849,19 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
     stateDetail: lt('Fresh drained unsalted/lightly salted curd', 'Caillé frais égoutté', 'جبن طازج مصفى'),
     defaultServingG: 50,
     servingLabel: lt('50 g fresh slice', '50 g portion', 'قطعة (50 غ)'),
-    sourceRef: 'CIQUAL / USDA Queso Fresco & Fresh Farm Cheese profile',
-    dataOrigin: 'estimated',
+    sourceRef: 'CIQUAL / USDA Queso Fresco & Fresh Farm Cheese profile (provisional — withheld publicly)',
+    dataOrigin: 'research_needed',
+    requiresResearch: true,
     specificationConfirmed: false,
     specification: lt(
       'Fresh unripened drained white curd cheese (jben); estimated from CIQUAL/USDA fresh cheese reference, with household sodium varying by brining.',
       'Fromage frais artisanal égoutté non affiné (jben) ; estimation issue des références fromage frais, sodium variable selon le salage.',
       'جبن بلدي طازج غير معتق؛ تقدير مستند إلى مراجع الأجبان الطازجة مع تباين الصوديوم حسب التمليح.'
+    ),
+    proxyFor: lt(
+      'Withheld proxy mismatch: generic fresh cheese/queso fresco sodium (380 mg/100g) does not reliably represent artisanal Algerian jben (unsalted to heavily brined). Public values are nulled pending a verified assay.',
+      'Valeurs publiques masquées : le sodium d’un fromage frais générique (380 mg/100 g) ne représente pas fidèlement le jben artisanal algérien (non salé à très salé). Valeurs publiques nulles en attente d’analyse.',
+      'قيم محجوبة لتباين المرجع: نسبة الصوديوم في الأجبان الطازجة العامة لا تعكس بدقة الجبن البلدي الجزائري (من غير مملح إلى شديد الملوحة)؛ تبقى القيم العامة غير متوفرة بانتظار تحليل مخبري.'
     ),
     moistureYieldNote: lt(
       'Higher moisture than aged cheddar; sodium varies widely from lightly salted artisanal to heavily brined styles.',
@@ -832,6 +869,21 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
       'أعلى رطوبة من الأجبان المعتقة، ويختلف الصوديوم حسب درجة التمليح المنزلي.'
     ),
     per100g: {
+      energyKcal: null,
+      proteinG: null,
+      carbsG: null,
+      fiberG: null,
+      sugarG: null,
+      totalFatG: null,
+      saturatedFatG: null,
+      sodiumMg: null,
+      potassiumMg: null,
+      phosphorusMg: null,
+      calciumMg: null,
+      ironMg: null,
+      vitaminCMg: null,
+    },
+    provisionalPer100g: {
       energyKcal: 215,
       proteinG: 14.5,
       carbsG: 2.4,
@@ -993,6 +1045,11 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
       'Sweetened green mint tea calculated from brewed green tea + ~12% sucrose weight/volume assumption; actual household/Saharan sugar varies.',
       'Thé vert à la menthe sucré calculé sur une base de ~12 % de saccharose ajouté ; le sucrage réel varie selon les foyers.',
       'شاي أخضر بالنعناع محلى محسوب على أساس تقديري (~12% سكر مضاف) وتختلف كمية السكر فعلياً حسب التحضير.'
+    ),
+    proxyFor: lt(
+      'Proxy value: calculated formula (brewed green tea + 12 g sucrose per 100 mL) stands in for traditionally sweetened Algerian atay. Actual sugar varies widely by household and region.',
+      'Valeur proxy : formule théorique (infusion de thé vert + 12 g de saccharose pour 100 mL) représentant l’atay sucré traditionnel. Le sucrage réel varie fortement selon les régions.',
+      'قيمة تقريبية (بديل): صيغة محسوبة (شاي أخضر مع ~12 غ سكر لكل 100 مل) تمثل الشاي الجزائري المحلى تقليدياً؛ تختلف كمية السكر كثيراً حسب التحضير المنزلي والمنطقة.'
     ),
     moistureYieldNote: lt(
       'Traditional multi-round mint tea (especially Saharan 3-glass service) can supply 18–25 g added sugar per glass.',
@@ -1251,6 +1308,11 @@ export const ALGERIAN_ENCYCLOPEDIA_FOODS: FoodItem[] = [
       'Whole dried nigella sativa (black cumin) seeds; derived from culinary seed literature tables pending FDC/CIQUAL standardized entry.',
       'Graines entières séchées de nigelle (sanoudj) ; estimation issue de la littérature en attente d’entrée FDC/CIQUAL dédiée.',
       'بذور السانوج (حبة البركة) الجافة الكاملة؛ تقدير مستند إلى الأدبيات الغذائية بانتظار معرف مرجعي قياسي.'
+    ),
+    proxyFor: lt(
+      'Proxy value: culinary spice seed literature tables stand in for Algerian nigella sativa (sanoudj) pending an FDC/CIQUAL entry. Per-100 g minerals are high; typical bread toppings use only 1–5 g.',
+      'Valeur proxy : valeurs issues de la littérature sur les graines aromatiques pour la nigelle algérienne (sanoudj) en attente d’entrée FDC/CIQUAL. L’usage culinaire réel reste de 1 à 5 g.',
+      'قيمة تقريبية (بديل): مستندة إلى جداول أدبيات البذور العطرية بانتظار معرف قياسي للسانوج الجزائري؛ الاستخدام الفعلي على الخبز عادةً 1–5 غ فقط.'
     ),
     moistureYieldNote: lt(
       'Used by the teaspoon on Khobz Eddar, Kesra, and Matlouh; minimal macro contribution at typical culinary doses.',

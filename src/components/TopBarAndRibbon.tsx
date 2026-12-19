@@ -14,14 +14,12 @@ import {
   Moon,
   Scale,
   Search,
-  Settings2,
   Sun,
-  User,
   Utensils,
   X,
 } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
-import { ActiveTab, AuthUser, Language, ThemeMode } from '../types/nutrition';
+import { ActiveTab, Language, ThemeMode } from '../types/nutrition';
 import { ONBOARDING_COPY } from '../utils/onboarding';
 import { MizanLogoMark } from './MizanLogoMark';
 import { PWAInstallButton } from './PWAControls';
@@ -32,16 +30,14 @@ interface TopBarAndRibbonProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   activeTab: ActiveTab;
-  databaseSubMode: 'table' | 'admin';
   builderMode: 'builder' | 'compare';
   librarySubMode: 'library' | 'cms';
   onNavigate: (
     tab: ActiveTab,
     sub?: {
-      databaseSubMode?: 'table' | 'admin';
+      databaseSubMode?: 'table';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
-      authMode?: 'login' | 'signup';
     }
   ) => void;
   onOpenGlobalSearch: () => void;
@@ -49,7 +45,6 @@ interface TopBarAndRibbonProps {
   dishCount?: number;
   experienceLabel?: string;
   onOpenExperiencePicker?: () => void;
-  authUser?: AuthUser | null;
   conditionGuidesEnabled?: boolean;
 }
 
@@ -61,7 +56,6 @@ export function TopBarAndRibbon({
   theme,
   onToggleTheme,
   activeTab,
-  databaseSubMode,
   builderMode,
   librarySubMode,
   onNavigate,
@@ -70,7 +64,6 @@ export function TopBarAndRibbon({
   dishCount,
   experienceLabel,
   onOpenExperiencePicker,
-  authUser,
   conditionGuidesEnabled = true,
 }: TopBarAndRibbonProps) {
   const t = UI_TEXT[lang];
@@ -111,10 +104,9 @@ export function TopBarAndRibbon({
   const handleGo = (
     tab: ActiveTab,
     sub?: {
-      databaseSubMode?: 'table' | 'admin';
+      databaseSubMode?: 'table';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
-      authMode?: 'login' | 'signup';
     }
   ) => {
     onNavigate(tab, sub);
@@ -122,8 +114,7 @@ export function TopBarAndRibbon({
     setMobileMenuOpen(false);
   };
 
-  const isEncyclopediaActive =
-    activeTab === 'dishes' || activeTab === 'database' || activeTab === 'admin';
+  const isEncyclopediaActive = activeTab === 'dishes' || activeTab === 'database';
   const isToolsActive =
     activeTab === 'conditions' ||
     activeTab === 'calculators' ||
@@ -139,11 +130,12 @@ export function TopBarAndRibbon({
       : tr('Switch to dark mode', 'Passer en mode sombre', 'التبديل إلى الوضع الداكن');
 
   return (
+    <>
     <header className={`no-print mz-header-bar sticky top-0 z-40 ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3 lg:gap-8">
         {/* Zone 1: Brand Emblem & Wordmark */}
         <a
-          href="/"
+          href="#/"
           onClick={(e) => {
             e.preventDefault();
             handleGo('dishes');
@@ -221,7 +213,7 @@ export function TopBarAndRibbon({
                   type="button"
                   onClick={() => handleGo('database', { databaseSubMode: 'table' })}
                   className={`mt-1 flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-start ${
-                    activeTab === 'database' && databaseSubMode === 'table'
+                    activeTab === 'database'
                       ? 'bg-[var(--mz-primary-soft)]'
                       : 'hover:bg-[var(--mz-surface-subtle)]'
                   }`}
@@ -238,32 +230,6 @@ export function TopBarAndRibbon({
                         'Per-100 g reference table separating raw and cooked foods.',
                         'Table pour 100 g distinguant strictement cru et cuit.',
                         'جدول مرجعي لكل 100 غ يفصل بدقة بين النيء والمطبوخ.'
-                      )}
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleGo('admin')}
-                  className={`mt-1 flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-start ${
-                    activeTab === 'admin'
-                      ? 'bg-[var(--mz-primary-soft)]'
-                      : 'hover:bg-[var(--mz-surface-subtle)]'
-                  }`}
-                >
-                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--mz-accent-soft)] text-[var(--mz-accent-text)]">
-                    <Settings2 className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-[var(--mz-ink-strong)]">
-                      {t.openEncyclopediaAdmin}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-[var(--mz-muted)]">
-                      {tr(
-                        'Add custom foods, moderate review status, and import CSV.',
-                        'Ajouter des fiches, gérer la validation et importer un CSV.',
-                        'إضافة سجلات مخصصة ومراجعة الحالة واستيراد ملفات CSV.'
                       )}
                     </span>
                   </span>
@@ -564,9 +530,9 @@ export function TopBarAndRibbon({
                     </span>
                     <span className="mt-0.5 block text-[11px] leading-snug text-[var(--mz-muted)]">
                       {tr(
-                        'Completeness matrix, reviewer allow-list, and error reporting.',
-                        'Matrice de complétude, réviseurs et signalements.',
-                        'مصفوفة الاكتمال، سجل المراجعين، والإبلاغ عن الأخطاء.'
+                        'Completeness matrix, reviewer allow-list, and data sources.',
+                        'Matrice de complétude, réviseurs et sources des données.',
+                        'مصفوفة الاكتمال، سجل المراجعين، ومصادر البيانات.'
                       )}
                     </span>
                   </span>
@@ -652,21 +618,6 @@ export function TopBarAndRibbon({
             })}
           </div>
 
-          {authUser && (
-            <button
-              type="button"
-              onClick={() => handleGo('login', { authMode: 'login' })}
-              className={`hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:inline-flex ${
-                activeTab === 'login'
-                  ? 'border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]'
-                  : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)] hover:border-[var(--mz-border-strong)] hover:bg-[var(--mz-surface-subtle)]'
-              }`}
-            >
-              <User className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-              <span>{authUser.displayName.split(' ')[0]}</span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => handleGo('builder_compare', { builderMode: 'builder' })}
@@ -698,13 +649,8 @@ export function TopBarAndRibbon({
               { label: t.navDishes, active: activeTab === 'dishes', fn: () => handleGo('dishes') },
               {
                 label: t.navDatabase,
-                active: activeTab === 'database' && databaseSubMode === 'table',
+                active: activeTab === 'database',
                 fn: () => handleGo('database', { databaseSubMode: 'table' }),
-              },
-              {
-                label: t.openEncyclopediaAdmin,
-                active: activeTab === 'admin',
-                fn: () => handleGo('admin'),
               },
               ...(conditionGuidesEnabled
                 ? [
@@ -750,15 +696,6 @@ export function TopBarAndRibbon({
                 active: activeTab === 'quality',
                 fn: () => handleGo('quality'),
               },
-              ...(authUser
-                ? [
-                    {
-                      label: `${authUser.displayName} (${tr('Account', 'Compte', 'الحساب')})`,
-                      active: activeTab === 'login',
-                      fn: () => handleGo('login', { authMode: 'login' }),
-                    },
-                  ]
-                : []),
               { label: t.navAbout, active: activeTab === 'about', fn: () => handleGo('about') },
             ].map((item) => (
               <button
@@ -806,5 +743,76 @@ export function TopBarAndRibbon({
         </nav>
       )}
     </header>
+
+    {/* Mobile Bottom Tab Bar (<= 58px + safe-area, RTL-aware) */}
+    <nav
+      aria-label={tr('Mobile quick navigation', 'Navigation rapide mobile', 'التنقل السريع للجوال')}
+      data-testid="mobile-bottom-nav"
+      className="no-print mz-mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 lg:hidden"
+    >
+      {[
+        {
+          id: 'dishes',
+          label: tr('Dishes', 'Plats', 'الأطباق'),
+          active: activeTab === 'dishes',
+          icon: Utensils,
+          onClick: () => handleGo('dishes'),
+        },
+        {
+          id: 'foods',
+          label: tr('Foods', 'Aliments', 'الأطعمة'),
+          active: activeTab === 'database',
+          icon: Database,
+          onClick: () => handleGo('database', { databaseSubMode: 'table' }),
+        },
+        {
+          id: 'calculators',
+          label: tr('Calc.', 'Calc.', 'حاسبات'),
+          active: activeTab === 'calculators',
+          icon: Calculator,
+          onClick: () => handleGo('calculators'),
+        },
+        {
+          id: 'diary',
+          label: tr('Diary', 'Journal', 'المفكرة'),
+          active: activeTab === 'diary',
+          icon: CalendarDays,
+          onClick: () => handleGo('diary'),
+        },
+        {
+          id: 'more',
+          label: tr('More', 'Plus', 'المزيد'),
+          active: mobileMenuOpen,
+          icon: Menu,
+          onClick: () => setMobileMenuOpen((v) => !v),
+        },
+      ].map((tab) => {
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={tab.onClick}
+            aria-current={tab.active && tab.id !== 'more' ? 'page' : undefined}
+            aria-expanded={tab.id === 'more' ? mobileMenuOpen : undefined}
+            className={`relative flex min-h-[54px] cursor-pointer flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-semibold ${
+              tab.active
+                ? 'text-[var(--mz-primary)]'
+                : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
+            }`}
+          >
+            {tab.active && tab.id !== 'more' && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-3 top-0 h-[2px] rounded-b-full bg-[var(--mz-primary)]"
+              />
+            )}
+            <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            <span className="truncate max-w-full">{tab.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+    </>
   );
 }

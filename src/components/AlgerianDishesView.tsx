@@ -1,9 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Flag, Info, Printer, Scale, Search, Utensils, X } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Calculator,
+  Database,
+  FlaskConical,
+  HeartPulse,
+  Info,
+  Moon,
+  Printer,
+  Scale,
+  Search,
+  Utensils,
+  X,
+} from 'lucide-react';
 import { HERO_TABLE_MEDIA, resolveDishResponsiveImage } from '../data/foodMedia';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import {
+  ActiveTab,
   AlgerianDish,
   DishCategory,
   EncyclopediaStats,
@@ -50,9 +65,18 @@ interface AlgerianDishesViewProps {
   onNavigateToCalculators: () => void;
   onOpenDishInPortion: (dishId: string) => void;
   onAddDishToRecipe: (dish: AlgerianDish) => void;
-  onOpenAdmin: () => void;
   onOpenCompare: () => void;
-  onReportError?: (recordKey: string) => void;
+  onOpenGlobalSearch?: () => void;
+  onNavigate?: (
+    tab: ActiveTab,
+    sub?: {
+      databaseSubMode?: 'table';
+      builderMode?: 'builder' | 'compare';
+      librarySubMode?: 'library' | 'cms';
+    }
+  ) => void;
+  foodCount?: number;
+  conditionGuidesEnabled?: boolean;
 }
 
 
@@ -95,9 +119,11 @@ export function AlgerianDishesView({
   onNavigateToCalculators,
   onOpenDishInPortion,
   onAddDishToRecipe,
-  onOpenAdmin,
   onOpenCompare,
-  onReportError,
+  onOpenGlobalSearch,
+  onNavigate,
+  foodCount,
+  conditionGuidesEnabled = false,
 }: AlgerianDishesViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -149,6 +175,30 @@ export function AlgerianDishesView({
     });
   }, [visibleDishes, brokenImages]);
 
+  const featuredDishes = useMemo(() => {
+    const preferredOrder = [
+      'couscous-algerois',
+      'chorba-frik',
+      'harira-oranaise',
+      'tajine-zitoune',
+      'rechta-algeroise',
+      'makroud-el-koucha',
+    ];
+    const picked: AlgerianDish[] = [];
+    for (const id of preferredOrder) {
+      const found = dishes.find((d) => d.id === id);
+      if (found && resolveDishResponsiveImage(found) && !brokenImages[found.id]) {
+        picked.push(found);
+      }
+    }
+    return picked.slice(0, 6);
+  }, [dishes, brokenImages]);
+
+  const displayFoodCount =
+    typeof foodCount === 'number'
+      ? foodCount
+      : Math.max(0, stats.totalCatalogCount - dishes.length);
+
   const renderMetricWithMutedUnit = (
     val: number | null,
     servingG: number,
@@ -198,7 +248,7 @@ export function AlgerianDishesView({
                 {t.brandName} · {t.brandTagline}
               </p>
 
-              <h1 className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-[var(--mz-ink-strong)] [text-wrap:balance] sm:text-4xl lg:text-[2.75rem]">
+              <h1 className="font-display text-[length:var(--mz-text-hero)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--mz-ink-strong)] [text-wrap:balance]">
                 {lang === 'ar' ? (
                   <>
                     تغذية علمية موثقة لـ{' '}
@@ -220,35 +270,67 @@ export function AlgerianDishesView({
               <p className="max-w-xl text-base leading-relaxed text-[var(--mz-muted)]">
                 {t.heroSubtitle}
               </p>
+
+              {/* Prominent Global Search Trigger */}
+              {onOpenGlobalSearch && (
+                <button
+                  type="button"
+                  data-testid="hero-search-trigger"
+                  onClick={onOpenGlobalSearch}
+                  className="flex min-h-[48px] w-full max-w-xl cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--mz-border-strong)] bg-[var(--mz-surface)] px-4 py-2.5 text-start shadow-xs hover:border-[var(--mz-primary)]"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5 text-sm text-[var(--mz-subtle)]">
+                    <Search className="h-4.5 w-4.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
+                    <span className="truncate">
+                      {tr(
+                        'Search dishes, foods, calculators…',
+                        'Rechercher plats, aliments, calculateurs…',
+                        'ابحث عن طبق، غذاء أو حاسبة…'
+                      )}
+                    </span>
+                  </span>
+                  <kbd className="hidden shrink-0 rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--mz-muted)] sm:inline">
+                    /
+                  </kbd>
+                </button>
+              )}
             </div>
 
-            {/* 3 Styled Stat Cards */}
+            {/* Live Computed "At a Glance" Row (zero hardcoded catalog totals) */}
             <dl
               data-testid="hero-stat-cards"
-              className="grid grid-cols-3 gap-2 sm:gap-3"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
             >
-              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-2.5 py-2.5 sm:px-4 sm:py-3.5">
-                <dd className="font-display text-xl font-bold leading-none tabular-nums text-[var(--mz-primary)] sm:text-[1.75rem]">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-3 py-3">
+                <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--mz-primary)]">
                   {dishes.length}
                 </dd>
                 <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
-                  {tr('Traditional Dishes', 'Plats Traditionnels', 'طبقاً تقليدياً')}
+                  {tr('Dishes', 'Plats', 'طبقاً')}
                 </dt>
               </div>
-              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-2.5 py-2.5 sm:px-4 sm:py-3.5">
-                <dd className="font-display text-xl font-bold leading-none tabular-nums text-[var(--mz-ink-strong)] sm:text-[1.75rem]">
-                  {stats.totalCatalogCount}
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-3 py-3">
+                <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--mz-ink-strong)]">
+                  {displayFoodCount}
                 </dd>
                 <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
-                  {tr('Catalog Entries', 'Entrées au Catalogue', 'سجلاً في الموسوعة')}
+                  {tr('Foods', 'Aliments', 'غذاءً')}
                 </dt>
               </div>
-              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-2.5 py-2.5 sm:px-4 sm:py-3.5">
-                <dd className="font-display text-xl font-bold leading-none tabular-nums text-[var(--mz-accent-text)] sm:text-[1.75rem]">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-3 py-3">
+                <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--mz-accent-text)]">
                   {CALCULATOR_COUNT}
                 </dd>
                 <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
-                  {tr('Clinical Calculators', 'Calculateurs Cliniques', 'حاسبة سريرية')}
+                  {tr('Calculators', 'Calculateurs', 'حاسبة')}
+                </dt>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-3 py-3">
+                <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--mz-terracotta-text)]">
+                  3
+                </dd>
+                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
+                  {tr('EN · FR · AR', 'EN · FR · AR', 'ع · FR · EN')}
                 </dt>
               </div>
             </dl>
@@ -271,13 +353,14 @@ export function AlgerianDishesView({
               </button>
               <button
                 type="button"
-                onClick={onOpenAdmin}
-                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1 px-2 py-2 text-sm font-medium text-[var(--mz-muted)] underline-offset-4 hover:text-[var(--mz-primary)] hover:underline whitespace-nowrap"
+                onClick={onOpenCompare}
+                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 px-2 py-2 text-sm font-medium text-[var(--mz-muted)] underline-offset-4 hover:text-[var(--mz-primary)] hover:underline whitespace-nowrap"
               >
-                <span>{t.openEncyclopediaAdmin}</span>
+                <span>{t.utilityCompareCount}</span>
                 <ArrowUpRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
               </button>
             </div>
+            <p className="text-xs text-[var(--mz-subtle)]">{t.dataSourceNote}</p>
           </div>
 
           {/* Rounded-2xl Hero Photography with Soft Shadow */}
@@ -303,6 +386,202 @@ export function AlgerianDishesView({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Quick-Action Navigation Tiles */}
+      {onNavigate && (
+        <section
+          aria-label={tr('Quick clinical shortcuts', 'Accès rapides', 'اختصارات سريعة')}
+          className={`grid grid-cols-2 gap-3 ${conditionGuidesEnabled ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+        >
+          {[
+            {
+              key: 'calculators',
+              title: tr('Calculators', 'Calculateurs', 'الحاسبات'),
+              desc: tr(`${CALCULATOR_COUNT} adult equations`, `${CALCULATOR_COUNT} équations adultes`, `${CALCULATOR_COUNT} معادلة للبالغين`),
+              icon: Calculator,
+              tone: 'bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]',
+              onClick: onNavigateToCalculators,
+            },
+            {
+              key: 'builder',
+              title: tr('Recipe Builder', 'Créer une Recette', 'منشئ الوصفات'),
+              desc: tr('Cooking yields & CSV', 'Rendement & export CSV', 'الطبخ وتصدير CSV'),
+              icon: FlaskConical,
+              tone: 'bg-[var(--mz-terracotta-soft)] text-[var(--mz-terracotta-text)]',
+              onClick: () => onNavigate('builder_compare', { builderMode: 'builder' }),
+            },
+            {
+              key: 'database',
+              title: tr('Food Database', 'Table Alimentaire', 'جدول الأطعمة'),
+              desc: tr('Raw vs. cooked / 100 g', 'Cru vs. cuit / 100 g', 'نيء مقابل مطبوخ / 100غ'),
+              icon: Database,
+              tone: 'bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]',
+              onClick: () => onNavigate('database', { databaseSubMode: 'table' }),
+            },
+            {
+              key: 'ramadan',
+              title: tr('Ramadan Guide', 'Guide Ramadan', 'دليل رمضان'),
+              desc: tr('Iftar & Suhoor pacing', 'Iftar & Sahour équilibrés', 'توازن الإفطار والسحور'),
+              icon: Moon,
+              tone: 'bg-[var(--mz-accent-soft)] text-[var(--mz-accent-text)]',
+              onClick: () => onNavigate('ramadan'),
+            },
+            ...(conditionGuidesEnabled
+              ? [
+                  {
+                    key: 'conditions',
+                    title: tr('Condition Guides', 'Guides Pathologies', 'أدلة الأمراض'),
+                    desc: tr('Draft food lists', 'Listes brouillons', 'قوائم مسوّدة'),
+                    icon: HeartPulse,
+                    tone: 'bg-[var(--mz-terracotta-soft)] text-[var(--mz-terracotta-text)]',
+                    onClick: () => onNavigate('conditions'),
+                  },
+                ]
+              : []),
+          ].map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <button
+                key={tile.key}
+                type="button"
+                onClick={tile.onClick}
+                className="mz-card-interactive flex min-h-[76px] cursor-pointer items-start gap-3 p-4 text-start"
+              >
+                <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tile.tone}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[var(--mz-ink-strong)]">
+                    {tile.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-[var(--mz-muted)]">
+                    {tile.desc}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {/* Featured Photographed Dishes Strip */}
+      {featuredDishes.length > 0 && (
+        <section aria-labelledby="featured-dishes-heading" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2
+                id="featured-dishes-heading"
+                className="font-display text-[length:var(--mz-text-h2)] font-bold text-[var(--mz-ink-strong)]"
+              >
+                {tr('Featured Traditional Dishes', 'Plats Traditionnels à la Une', 'أطباق تقليدية مختارة')}
+              </h2>
+              <p className="text-xs text-[var(--mz-muted)]">
+                {tr(
+                  'Tap any dish to inspect macro balance, sodium basis, and source traceability.',
+                  'Sélectionnez un plat pour consulter les macros, le sel ajouté et les sources.',
+                  'اختر طبقاً لعرض توازن المغذيات وكمية الملح والمراجع.'
+                )}
+              </p>
+            </div>
+            <a
+              href="#algerian-dish-catalog"
+              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[var(--mz-primary)] hover:underline"
+            >
+              <span>{tr('Browse full catalog', 'Voir tout le catalogue', 'عرض كامل الموسوعة')}</span>
+              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+            </a>
+          </div>
+          <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
+            {featuredDishes.map((dish) => {
+              const media = resolveDishResponsiveImage(dish);
+              if (!media) return null;
+              return (
+                <button
+                  key={dish.id}
+                  type="button"
+                  onClick={() => onOpenDishModal(dish)}
+                  className="mz-card-interactive group flex w-[230px] shrink-0 snap-start cursor-pointer flex-col overflow-hidden text-start sm:w-[250px]"
+                >
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--mz-surface-subtle)]">
+                    <FoodResponsivePicture
+                      media={media}
+                      alt={pickText(dish.name, lang)}
+                      sizes="250px"
+                      onError={() => setBrokenImages((p) => ({ ...p, [dish.id]: true }))}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="space-y-1 p-3.5">
+                    <p className="truncate text-[11px] text-[var(--mz-subtle)]">
+                      {pickText(dish.region, lang)}
+                    </p>
+                    <p className="truncate font-display text-sm font-bold text-[var(--mz-ink-strong)]">
+                      {pickText(dish.name, lang)}
+                    </p>
+                    <p className="text-xs font-semibold tabular-nums text-[var(--mz-primary)]">
+                      {formatNutrientValue(dish.per100g.energyKcal, 0, lang)}{' '}
+                      <span className="font-normal text-[var(--mz-subtle)]">kcal / 100 g</span>
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Honest "How We Label Data" Transparency Strip */}
+      <section
+        aria-label={tr('How we label data', 'Comment nous qualifions les données', 'كيف نصنّف البيانات')}
+        className="mz-card grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {[
+          {
+            title: tr('Reference Table', 'Table de Référence', 'جدول مرجعي'),
+            body: tr(
+              'Values traced to named USDA FDC or CIQUAL entries.',
+              'Valeurs issues d’entrées USDA FDC ou CIQUAL nommées.',
+              'قيم مستندة إلى مدخلات USDA FDC أو CIQUAL موثقة.'
+            ),
+            dot: 'bg-[var(--mz-good-text)]',
+          },
+          {
+            title: tr('Estimated & Calculated', 'Estimé & Calculé', 'تقديري ومحسوب'),
+            body: tr(
+              'Potassium & phosphorus carry visible “Est.” tags when not lab-measured.',
+              'K et P portent la mention « Estim. » lorsqu’ils ne sont pas mesurés.',
+              'البوتاسيوم والفوسفور يحملان وسم «تقديري» عند عدم قياسهما مخبرياً.'
+            ),
+            dot: 'bg-[var(--mz-accent)]',
+          },
+          {
+            title: tr('Proxy Value', 'Valeur Proxy', 'قيمة تقريبية'),
+            body: tr(
+              'Unconfirmed Algerian matches are explicitly tagged with proxy disclosures.',
+              'Les correspondances non confirmées portent un avertissement proxy visible.',
+              'التطابقات غير المؤكدة محلياً تُوسم بوضوح كقيمة تقريبية.'
+            ),
+            dot: 'bg-[var(--mz-terracotta)]',
+          },
+          {
+            title: tr('Unavailable = Missing', 'Indisponible = Manquant', 'غير متوفر = مفقود'),
+            body: tr(
+              'Unmeasured nutrients stay null and are never silently replaced by 0.',
+              'Les nutriments absents restent nuls et ne deviennent jamais 0.',
+              'العناصر غير المقاسة تبقى فارغة ولا تُستبدل أبداً بالصفر.'
+            ),
+            dot: 'bg-[var(--mz-high-text)]',
+          },
+        ].map((item) => (
+          <div key={item.title} className="space-y-1">
+            <p className="flex items-center gap-2 text-xs font-semibold text-[var(--mz-ink-strong)]">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${item.dot}`} aria-hidden="true" />
+              <span>{item.title}</span>
+            </p>
+            <p className="text-xs leading-relaxed text-[var(--mz-muted)]">{item.body}</p>
+          </div>
+        ))}
       </section>
 
       {/* Clean Clinical Guardrail Notice */}
@@ -614,6 +893,38 @@ export function AlgerianDishesView({
                       </div>
                     </dl>
 
+                    {/* Lightweight Inline Macro Share Bar (when P/C/F are all available) */}
+                    {dish.per100g.proteinG !== null &&
+                      dish.per100g.carbsG !== null &&
+                      dish.per100g.totalFatG !== null &&
+                      (() => {
+                        const pCal = dish.per100g.proteinG * 4;
+                        const cCal = dish.per100g.carbsG * 4;
+                        const fCal = dish.per100g.totalFatG * 9;
+                        const total = pCal + cCal + fCal;
+                        if (total <= 0) return null;
+                        const pPct = (pCal / total) * 100;
+                        const cPct = (cCal / total) * 100;
+                        const fPct = Math.max(0, 100 - pPct - cPct);
+                        return (
+                          <svg
+                            viewBox="0 0 100 4"
+                            preserveAspectRatio="none"
+                            className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--mz-surface-subtle)]"
+                            role="img"
+                            aria-label={tr(
+                              `Macro share: ${Math.round(pPct)}% protein, ${Math.round(cPct)}% carbs, ${Math.round(fPct)}% fat`,
+                              `Macros : ${Math.round(pPct)}% protéines, ${Math.round(cPct)}% glucides, ${Math.round(fPct)}% lipides`,
+                              `توزيع الطاقة: ${Math.round(pPct)}% بروتين، ${Math.round(cPct)}% كربوهيدرات، ${Math.round(fPct)}% دهون`
+                            )}
+                          >
+                            <rect x="0" y="0" width={pPct} height="4" fill="var(--mz-primary)" />
+                            <rect x={pPct} y="0" width={cPct} height="4" fill="var(--mz-accent)" />
+                            <rect x={pPct + cPct} y="0" width={fPct} height="4" fill="var(--mz-terracotta)" />
+                          </svg>
+                        );
+                      })()}
+
                     {/* Secondary Clinical Minerals Line */}
                     {(() => {
                       const trust = getMineralTrust(dish);
@@ -771,22 +1082,6 @@ export function AlgerianDishesView({
                     )}
                   </div>
                   <div className="no-print flex items-center gap-2 shrink-0">
-                    {onReportError && (
-                      <button
-                        type="button"
-                        data-testid="dish-modal-report-error"
-                        onClick={() => {
-                          const key = `dish:${selectedDishModal.id}`;
-                          onOpenDishModal(null);
-                          onReportError(key);
-                        }}
-                        aria-label={tr('Report error or suggest source', 'Signaler une erreur', 'إبلاغ عن خطأ')}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
-                      >
-                        <Flag className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-                        <span className="hidden sm:inline">{tr('Report Error', 'Signaler', 'إبلاغ')}</span>
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => window.print()}

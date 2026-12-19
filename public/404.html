@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MIZANUTRA</title>
+    <script>
+      (function () {
+        var loc = window.location;
+        var path = loc.pathname;
+        var segments = path.split('/').filter(Boolean);
+        var known = [
+          'dishes',
+          'foods',
+          'conditions',
+          'calculators',
+          'recipes',
+          'compare',
+          'diary',
+          'ramadan',
+          'library',
+          'articles',
+          'quality',
+          'about',
+          'privacy',
+          'terms',
+        ];
+        var routeIdx = -1;
+        for (var i = 0; i < segments.length; i++) {
+          if (known.indexOf(segments[i]) !== -1) {
+            routeIdx = i;
+            break;
+          }
+        }
+        var base = routeIdx > 0 ? '/' + segments.slice(0, routeIdx).join('/') + '/' : '/';
+        var route = routeIdx >= 0 ? '/' + segments.slice(routeIdx).join('/') : '/';
+        if (loc.search) {
+          route += loc.search;
+        }
+        loc.replace(loc.origin + base + '#' + route);
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Redirecting to MIZANUTRA…</p>
+  </body>
+</html>

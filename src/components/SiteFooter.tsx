@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookOpen, Calculator, ClipboardCheck, Database, Flag, HeartPulse, Info, Mail, Utensils } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Calculator, ClipboardCheck, Database, HeartPulse, Info, Mail, Utensils } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { ActiveTab, Language } from '../types/nutrition';
 import { ONBOARDING_COPY } from '../utils/onboarding';
@@ -11,10 +11,9 @@ interface SiteFooterProps {
   onNavigate: (
     tab: ActiveTab,
     sub?: {
-      databaseSubMode?: 'table' | 'admin';
+      databaseSubMode?: 'table';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
-      authMode?: 'login' | 'signup';
       legalTab?: 'privacy' | 'terms';
     }
   ) => void;
@@ -60,11 +59,7 @@ export function SiteFooter({
               {t.nonExhaustiveNotice}
             </p>
             <p className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-[11px] font-medium leading-relaxed text-[var(--mz-muted)]">
-              {tr(
-                'Read-only edition: public sign-up is disabled and nothing you enter is saved on the server.',
-                'Édition en lecture seule : l’inscription est désactivée et rien n’est enregistré sur le serveur.',
-                'نسخة للقراءة فقط: التسجيل العام معطّل ولا يتم حفظ أي بيانات تدخلها على الخادم.'
-              )}
+              {t.dataSourceNote}
             </p>
           </div>
 
@@ -189,15 +184,6 @@ export function SiteFooter({
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('admin')}
-                  className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
-                >
-                  <span>{t.openEncyclopediaAdmin}</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
                   onClick={() => onNavigate('quality')}
                   className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
                 >
@@ -244,9 +230,9 @@ export function SiteFooter({
               </h2>
               <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
                 {tr(
-                  'Submit recipe variants, lab composition data, or editorial feedback.',
-                  'Proposer une variante régionale ou une correction scientifique.',
-                  'اقترح تنويعاً جهوياً أو تصحيحاً علمياً موثقاً.'
+                  'Content is updated by the site owner. Share suggestions via the Contact page.',
+                  'Le contenu est mis à jour par le propriétaire du site. Suggestions via la page Contact.',
+                  'يتم تحديث المحتوى من طرف مالك الموقع. يمكنك مشاركة الملاحظات عبر صفحة التواصل.'
                 )}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -263,8 +249,8 @@ export function SiteFooter({
                   onClick={() => onNavigate('quality')}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
                 >
-                  <Flag className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-                  <span>{tr('Report Error', 'Signaler Erreur', 'إبلاغ عن خطأ')}</span>
+                  <ClipboardCheck className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                  <span>{tr('Data Quality', 'Qualité des Données', 'جودة البيانات')}</span>
                 </button>
               </div>
             </div>

@@ -1,97 +1,50 @@
-# MIZANUTRA — Algerian Clinical Nutrition & Food Encyclopedia Platform
+# MIZANUTRA — Algerian Clinical Nutrition & Food Encyclopedia
 
-**MIZANUTRA** (*Where Food Meets Science*) is a trilingual (**English / French / Arabic with full RTL**) Algerian clinical nutrition and culinary composition platform.
+**MIZANUTRA** (*Where Food Meets Science*) is a fully static, frontend-only trilingual (**English / French / Arabic with full RTL**) Algerian clinical nutrition and culinary composition website designed for **GitHub Pages** hosting. There is no backend server, no database, no user account system, and no admin panel.
 
 ---
 
 ## ملخص بالعربية (Arabic Summary)
 
-**ميزانوترا (MIZANUTRA)** منصة علمية جزائرية ثلاثية اللغات (العربية، الفرنسية، الإنجليزية) متخصصة في التغذية السريرية وموسوعة الأطباق والمكونات الغذائية الجزائرية:
-- قيم غذائية لكل 100 غرام ولكل حصة معيارية مع الفصل التام بين الغذاء النيء والمطبوخ.
-- عرض البيانات غير الموثقة أو غير المقاسة كـ **«غير متوفر»** (وليس صفراً أبداً).
-- 12 حاسبة تغذوية سريرية للبالغين (مؤشر كتلة الجسم، معدل الأيض الأساسي، السعرات، البروتين، الفوسفور/الصوديوم/البوتاسيوم، إلخ) مع تنبيهات طبية واضحة.
-- واجهة تحكّم إدارية محمية بخادم Express وقابلية التشغيل بقاعدة SQLite محلياً أو PostgreSQL للإنتاج السحابي.
+**ميزانوترا (MIZANUTRA)** موقع ويب ثابت (Frontend فقط بدون خادم أو لوحة تحكّم أو حسابات) ثلاثي اللغات (العربية مع اتجاه RTL، الفرنسية، الإنجليزية) مخصص للتغذية السريرية وموسوعة الأطباق والمكونات الغذائية الجزائرية:
+- يضم موسوعة الأطباق الجزائرية، جداول التركيب الغذائي لكل 100 غرام، 12 حاسبة سريرية، منشئ الوصفات، أداة المقارنة، المكتبة العلمية والمقالات، دليل رمضان، وأدلة الأمراض (مسودات بانتظار المراجعة السريرية).
+- يتم حفظ مفكرة الوجبات اليومية والإعدادات محلياً في المتصفح (`localStorage`) فقط وعلى هذا الجهاز وحده.
+- البيانات المرجعية يُحدّثها صاحب الموقع مباشرة ضمن الشيفرة المصدرية (`src/data`).
+- جاهز للنشر المباشر على **GitHub Pages** عبر `npm run build` وسير العمل `.github/workflows/ci.yml`.
 
 ---
 
-## Architecture Overview
+## Features Included
 
-- **Frontend (`/src`)**: React 19, Vite 8, Tailwind CSS v4, TypeScript, code-split lazy views, self-hosted `@fontsource/*` fonts (including *IBM Plex Sans Arabic*), responsive multi-width `.avif`/`.webp` assets, and dark/light theme support.
-- **Backend (`/server` & `/server.ts`)**: Express API server with Helmet security headers, `trust proxy`-backed rate limiting, Zod schema validation, async scrypt password hashing, HMAC-SHA256 bearer sessions, `ADMIN_PASSCODE` and named admin login, graceful `SIGTERM`/`SIGINT` shutdown, and dual persistence (**SQLite** via `node:sqlite` by default, or **PostgreSQL** via `pg` when `DATABASE_URL` is configured).
-- **Nutrition & Validation (`/src/data`, `/src/utils`, `/scripts`)**: Verified USDA FDC / CIQUAL datasets, Glycemic Load calculations strictly tied to cited GI measurements, clinical mineral tiers (WHO Sodium limits, K/P thresholds), automated schema + Atwater consistency validator (`npm run validate:data`), and FDC cross-check script (`npm run crosscheck:data`).
+- **Algerian Dishes Encyclopedia** & **Food Composition Tables** (raw and cooked kept separate; missing values shown as *Unavailable*, never `0`).
+- **12 Clinical Nutrition Calculators** for adults (BMI, BMR, TDEE, macros, protein, hydration, mineral tiers, etc.).
+- **Interactive Recipe Builder** & **Side-by-Side Food Comparison**.
+- **Daily Meal Diary** stored locally in your browser via `localStorage` only (no cloud sync; data stays on this device).
+- **Scientific Library**, **Articles & Lessons**, **Ramadan Nutrition Guide**, **Condition Guides** (draft, pending clinical review), **Global Search**, **EN/FR/AR with RTL**, **Dark/Light Mode**, **PWA Support**, and **Medical Disclaimer**.
 
----
+## Data Source Policy
 
-## Nutrition Data Policy
-
-1. **Missing Nutrients = `null` -> "Unavailable"**: Missing or unmeasured nutrients are never replaced with `0`.
-2. **Data Origin Badges**: Every dish and food distinguishes `reference_table`, `laboratory_measured`, `ingredient_calculated`, `estimated`, and `research_needed`.
-3. **Expert Review Verification**: Records without a verified entry in `src/data/reviewers.ts` display a neutral *"Not yet expert-reviewed"* status.
-4. **Clinical Disclaimer**: Educational reference only; not a substitute for individualized medical or dietetic consultation.
+There is no admin dashboard or online database. Content and reference datasets are curated in `src/data/` and updated directly by the site owner. Missing nutrients remain `null` and display as *Unavailable*. Records without a verified entry in `src/data/reviewers.ts` display *"Not yet expert-reviewed"*.
 
 ---
 
-## Setup & Local Development
+## Local Development & Build
 
 ```bash
 npm install
-npm run dev
+npm run dev      # Start local Vite dev server
+npm run lint     # Type-check with TypeScript
+npm run build    # Build static site into ./dist
+npm run preview  # Preview the production ./dist build locally
 ```
 
-Only **`ADMIN_PASSCODE`** and **`SESSION_SECRET`** are needed to start the app (and in development `SESSION_SECRET` falls back automatically). All other variables are optional with safe built-in defaults, and the server listens on **port 3000** (`http://localhost:3000`).
+The app builds with relative paths (`base: './'`) and hash-based routing (`#/...`) plus a `public/404.html` fallback so refreshes and subpaths work cleanly on GitHub Pages (including project pages such as `https://<username>.github.io/<repo>/`).
 
 ---
 
-## Environment Variables
+## Deploying to GitHub Pages
 
-| Variable | Required? | Default / Notes |
-| --- | --- | --- |
-| `ADMIN_PASSCODE` | Yes (for admin passcode login) | Server-side passcode protecting `/admin` and `/api/admin/*` |
-| `SESSION_SECRET` | Yes in production | HMAC-SHA256 signing secret (`>=32` random chars) |
-| `DATABASE_URL` | Optional | PostgreSQL connection string (`postgres://...`); switches storage driver from SQLite to PostgreSQL |
-| `DATABASE_SSL` | Optional | `require`, `true`, `no-verify`, or `false` |
-| `SQLITE_PATH` | Optional | `.data/mizanutra.sqlite` (used when `DATABASE_URL` is unset) |
-| `BACKUP_DIR` | Optional | `.data/backups` |
-| `PORT` | Optional | `3000` |
-| `TRUST_PROXY` | Optional | `1` |
-| `APP_URL`, `CORS_ALLOWED_ORIGINS` | Optional | Same-origin allowed automatically |
-| `SITE_URL` | Required in CI / strict production builds (`CI=true` or `STRICT_SITE_URL=1`) | Base canonical URL for sitemap, robots.txt, and SEO prerendering (warns and defaults to `http://localhost:3000` when unset outside CI) |
-| `LOG_LEVEL` | Optional | `info` (`error` in tests) |
-
----
-
-## Useful Commands
-
-- **Type-check (`tsc --noEmit`)**: `npm run lint`
-- **Validate all nutrition records**: `npm run validate:data`
-- **Cross-check USDA FDC references**: `npm run crosscheck:data`
-- **Run unit, security & storage tests**: `npm test`
-- **Create named administrator**: `npm run create-admin`
-- **Migrate JSON or SQLite to PostgreSQL**:
-  ```bash
-  # From legacy JSON into active store (SQLite or PostgreSQL when DATABASE_URL is set)
-  npm run migrate:db -- --source .data/mizanutra-db.json
-
-  # From SQLite to PostgreSQL
-  DATABASE_URL="postgres://user:pass@host:5432/mizanutra" npm run migrate:db -- --source-sqlite .data/mizanutra.sqlite
-  ```
-- **Generate SEO sitemap (`public/sitemap.xml`)**: `npm run generate:seo`
-- **Build production bundle & PWA service worker**: `NODE_ENV=production SITE_URL=https://mizanutra.dz npm run build`
-- **Run production server**: `NODE_ENV=production npm start`
-
----
-
-## Docker & Cloud Run Deployment
-
-1. **Build and run locally with Docker**:
-   ```bash
-   docker build -t mizanutra .
-   docker run -p 3000:3000 \
-     -e NODE_ENV=production \
-     -e ADMIN_PASSCODE="your-strong-passcode" \
-     -e SESSION_SECRET="$(openssl rand -hex 32)" \
-     -e DATABASE_URL="postgres://..." \
-     mizanutra
-   ```
-2. **Persistence Note for Cloud Run**: Because Cloud Run container disks are ephemeral, use **PostgreSQL (`DATABASE_URL`)** (e.g. Cloud SQL for PostgreSQL, Neon, or Supabase) so admin edits, users, and audit logs survive container restarts and new revisions. If `DATABASE_URL` is omitted, the app falls back to SQLite (`.data/mizanutra.sqlite`).
-3. **Graceful Shutdown**: The server traps `SIGTERM` and `SIGINT`, drains open HTTP connections, and calls `store.close()` before exiting.
+1. Push this repository to GitHub (branch `main` or `master`).
+2. In your GitHub repository, open **Settings → Pages**.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. The workflow in `.github/workflows/ci.yml` automatically runs type-checking, builds `./dist`, and deploys via `actions/deploy-pages`.

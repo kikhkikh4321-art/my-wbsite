@@ -3,6 +3,13 @@ import { BookOpen, Database, FlaskConical, Globe, GraduationCap, Mail, Scale, Se
 import { UI_TEXT } from '../i18n/translations';
 import { DISEASE_GUIDE_IDS } from '../types/diseaseGuides';
 import { ActiveTab, EncyclopediaStats, Language } from '../types/nutrition';
+import {
+  CONTACT_MESSAGE_MAX_LENGTH,
+  ContactTopic,
+  getContactValidationMessage,
+  submitContactToWeb3Forms,
+  validateContactInput,
+} from '../utils/contactForm';
 import { CALCULATOR_COUNT } from './CalculatorsView';
 
 interface AboutViewProps {
@@ -11,7 +18,7 @@ interface AboutViewProps {
   onNavigate: (
     tab: ActiveTab,
     sub?: {
-      databaseSubMode?: 'table' | 'admin';
+      databaseSubMode?: 'table';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
     }
@@ -31,37 +38,74 @@ export function AboutView({
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
   const [senderName, setSenderName] = useState('');
-  const [topic, setTopic] = useState<'recipe_variant' | 'lab_correction' | 'general_feedback'>('recipe_variant');
+  const [topic, setTopic] = useState<ContactTopic>('recipe_variant');
   const [referenceLink, setReferenceLink] = useState('');
   const [message, setMessage] = useState('');
+  const [botcheck, setBotcheck] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmitContact = (e: React.FormEvent) => {
+  const handleSubmitContact = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!senderName.trim() || message.trim().length < 10) {
-      const err = tr(
-        'Please provide your name and a detailed note (at least 10 characters).',
-        'Veuillez saisir votre nom et un message détaillé (au moins 10 caractères).',
-        'يرجى كتابة الاسم وملاحظة مفصلة (10 أحرف على الأقل).'
-      );
+    if (isSubmitting) return;
+
+    const validation = validateContactInput({ name: senderName, message });
+    if (!validation.valid && validation.errorCode) {
+      const err = getContactValidationMessage(validation.errorCode, lang);
+      setSubmitted(false);
       setFormError(err);
       onNotify?.('error', err);
       return;
     }
+
     setFormError(null);
-    setSubmitted(true);
-    onNotify?.(
-      'success',
-      tr(
-        'Note recorded locally for curation review. Thank you for contributing to MIZANUTRA.',
-        'Contribution enregistrée localement pour révision scientifique.',
-        'تم تسجيل ملاحظتك محلياً للمراجعة العلمية. شكراً لمساهمتك.'
-      )
-    );
-    setSenderName('');
-    setReferenceLink('');
-    setMessage('');
+    setSubmitted(false);
+    setIsSubmitting(true);
+
+    try {
+      const result = await submitContactToWeb3Forms({
+        name: senderName,
+        topic,
+        reference: referenceLink,
+        message,
+        botcheck,
+      });
+
+      if (result.success) {
+        setSubmitted(true);
+        onNotify?.(
+          'success',
+          tr(
+            'Your message has been sent to the site owner. Thank you for contributing to MIZANUTRA.',
+            'Votre message a été envoyé au propriétaire du site. Merci pour votre contribution à MIZANUTRA.',
+            'تم إرسال رسالتك إلى مالك الموقع بنجاح. شكراً لمساهمتك في MIZANUTRA.'
+          )
+        );
+        setSenderName('');
+        setReferenceLink('');
+        setMessage('');
+        setBotcheck(false);
+      } else {
+        const err = tr(
+          'Unable to send your message right now. Please try again — your text has been preserved.',
+          'Impossible d’envoyer votre message pour le moment. Veuillez réessayer — votre texte a été conservé.',
+          'تعذر إرسال رسالتك حالياً. يرجى المحاولة مجدداً — تم الاحتفاظ بنصك دون تغيير.'
+        );
+        setFormError(err);
+        onNotify?.('error', err);
+      }
+    } catch {
+      const err = tr(
+        'Unable to send your message right now. Please check your connection and try again — your text has been preserved.',
+        'Impossible d’envoyer votre message pour le moment. Vérifiez votre connexion et réessayez — votre texte a été conservé.',
+        'تعذر إرسال رسالتك حالياً. يرجى التحقق من الاتصال والمحاولة مجدداً — تم الاحتفاظ بنصك دون تغيير.'
+      );
+      setFormError(err);
+      onNotify?.('error', err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -265,12 +309,12 @@ export function AboutView({
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('database', { databaseSubMode: 'admin' })}
+                onClick={() => onNavigate('database', { databaseSubMode: 'table' })}
                 className="inline-flex items-center justify-between rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
               >
                 <span className="inline-flex items-center gap-2">
                   <Database className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-                  {t.openEncyclopediaAdmin}
+                  {t.navDatabase}
                 </span>
               </button>
             </div>
@@ -290,15 +334,26 @@ export function AboutView({
               {tr('Submit Feedback or Regional Data', 'Soumettre une Remarque ou Variante Régionale', 'إرسال ملاحظة أو بيانات موثقة')}
             </h2>
             <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
+              {t.dataSourceNote}{' '}
               {tr(
-                'Share documented regional variations, bibliographic references, or technical feedback. To add foods directly into your local workspace catalog, you can also use Encyclopedia Administration.',
-                'Partagez des variantes régionales documentées, références bibliographiques ou retours techniques.',
-                'شارك تنويعات جهوية موثقة أو مراجع مخبرية أو ملاحظات تقنية لتحسين الموسوعة.'
+                'Messages submitted through this form are sent to the site owner. Share documented regional variations or scientific references.',
+                'Les messages envoyés via ce formulaire sont transmis au propriétaire du site. Partagez vos variantes régionales ou références scientifiques.',
+                'تُرسل الرسائل المقدمة عبر هذا النموذج إلى مالك الموقع. شارك التنويعات الجهوية الموثقة أو المراجع العلمية.'
               )}
             </p>
           </div>
 
           <form onSubmit={handleSubmitContact} className="space-y-4">
+            <input
+              type="checkbox"
+              name="botcheck"
+              checked={botcheck}
+              onChange={(e) => setBotcheck(e.target.checked)}
+              className="hidden"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+            />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="contact-name" className="block text-xs font-semibold text-[var(--mz-muted)]">
@@ -344,12 +399,18 @@ export function AboutView({
             </div>
 
             <div>
-              <label htmlFor="contact-msg" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                {tr('Details*', 'Détails*', 'التفاصيل*')}
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="contact-msg" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Details*', 'Détails*', 'التفاصيل*')}
+                </label>
+                <span className="font-mono text-[11px] tabular-nums text-[var(--mz-subtle)]">
+                  {message.length} / {CONTACT_MESSAGE_MAX_LENGTH}
+                </span>
+              </div>
               <textarea
                 id="contact-msg"
                 rows={4}
+                maxLength={CONTACT_MESSAGE_MAX_LENGTH}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm leading-relaxed text-[var(--mz-ink-strong)]"
@@ -365,19 +426,24 @@ export function AboutView({
             {submitted && (
               <div role="status" className="rounded-md border border-[var(--mz-primary-border)] bg-[var(--mz-surface-subtle)] p-3 text-xs font-medium text-[var(--mz-primary)]">
                 {tr(
-                  'Submission logged locally. Thank you for helping keep MIZANUTRA accurate and culturally grounded.',
-                  'Contribution enregistrée localement. Merci pour votre aide à la précision de MIZANUTRA.',
-                  'تم حفظ رسالتك محلياً بنجاح. شكراً لمساهمتك في دقة منصة MIZANUTRA.'
+                  'Your message has been sent to the site owner. Thank you for helping keep MIZANUTRA accurate and culturally grounded.',
+                  'Votre message a été envoyé au propriétaire du site. Merci pour votre aide à la précision de MIZANUTRA.',
+                  'تم إرسال رسالتك إلى مالك الموقع بنجاح. شكراً لمساهمتك في دقة منصة MIZANUTRA.'
                 )}
               </div>
             )}
 
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-md bg-[var(--mz-btn-primary)] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+              disabled={isSubmitting}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[var(--mz-btn-primary)] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{tr('Send Contribution Note', 'Envoyer la Note', 'إرسال الملاحظة')}</span>
+              <span>
+                {isSubmitting
+                  ? tr('Sending...', 'Envoi en cours...', 'جارٍ الإرسال...')
+                  : tr('Send Contribution Note', 'Envoyer la Note', 'إرسال الملاحظة')}
+              </span>
             </button>
           </form>
         </div>

@@ -401,17 +401,13 @@ test('Scientific library records include valid institutional URLs and real sourc
   }
 });
 
-import { buildPathForRoute, getDocumentTitle, parseRouteFromPathname } from './routing';
+import { buildHashForRoute, buildPathForRoute, getDocumentTitle, parseRouteFromHash, parseRouteFromPathname } from './routing';
 import { calculateMacroEnergyBreakdown } from './nutritionMathVisuals';
 
-test('Routing parser resolves clean paths including separated /admin and /login routes and falls back to not_found', () => {
+test('Routing parser resolves clean static paths and hash routes and falls back to not_found', () => {
   assert.deepEqual(parseRouteFromPathname('/'), { tab: 'dishes' });
   assert.deepEqual(parseRouteFromPathname('/dishes/'), { tab: 'dishes' });
   assert.deepEqual(parseRouteFromPathname('/database'), { tab: 'database', databaseSubMode: 'table' });
-  assert.deepEqual(parseRouteFromPathname('/admin'), { tab: 'admin' });
-  assert.deepEqual(parseRouteFromPathname('/admin/login'), { tab: 'admin' });
-  assert.deepEqual(parseRouteFromPathname('/login'), { tab: 'login', authMode: 'login' });
-  assert.deepEqual(parseRouteFromPathname('/signup'), { tab: 'login', authMode: 'signup' });
   assert.deepEqual(parseRouteFromPathname('/calculators'), { tab: 'calculators' });
   assert.deepEqual(parseRouteFromPathname('/recipes'), { tab: 'builder_compare', builderMode: 'builder' });
   assert.deepEqual(parseRouteFromPathname('/compare'), { tab: 'builder_compare', builderMode: 'compare' });
@@ -433,11 +429,16 @@ test('Routing parser resolves clean paths including separated /admin and /login 
   assert.deepEqual(parseRouteFromPathname('/about'), { tab: 'about' });
   assert.deepEqual(parseRouteFromPathname('/unknown-path-xyz'), { tab: 'not_found' });
 
+  assert.deepEqual(parseRouteFromHash('#/calculators'), { tab: 'calculators' });
+  assert.deepEqual(parseRouteFromHash('#/conditions/ckd-non-dialysis?variant=stages-4-5'), {
+    tab: 'conditions',
+    conditionId: 'ckd-non-dialysis',
+    conditionVariantId: 'stages-4-5',
+  });
   assert.equal(buildPathForRoute({ tab: 'about' }), '/about');
-  assert.equal(buildPathForRoute({ tab: 'admin' }), '/admin');
+  assert.equal(buildHashForRoute({ tab: 'about' }), '#/about');
   assert.equal(buildPathForRoute({ tab: 'dishes', dishId: 'chorba-frik' }), '/dishes/chorba-frik');
   assert.equal(buildPathForRoute({ tab: 'database', foodId: 'dates-deglet-nour' }), '/foods/dates-deglet-nour');
-  assert.equal(buildPathForRoute({ tab: 'login', authMode: 'signup' }), '/signup');
   assert.ok(getDocumentTitle({ tab: 'about' }, 'en').includes('MIZANUTRA'));
 });
 
@@ -523,9 +524,6 @@ test('Onboarding visibility shows only for first-time visitors and respects save
   assert.equal(shouldShowOnboardingOnLoad('professional', '', '/calculators'), false);
   assert.equal(shouldShowOnboardingOnLoad('guest', '', '/'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '?autostart=1', '/'), false);
-  assert.equal(shouldShowOnboardingOnLoad(null, '', '/admin'), false);
-  assert.equal(shouldShowOnboardingOnLoad(null, '', '/login'), false);
-  assert.equal(shouldShowOnboardingOnLoad(null, '', '/signup'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/conditions/hemodialysis'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/does-not-exist'), false);
 });
@@ -661,60 +659,7 @@ test('Data validator rejects fake reviewers, future dates, unmasked research_nee
   const badWeightReport = validateNutritionCatalog([badWeightDish], []);
   assert.ok(badWeightReport.errors.some((e) => e.code === 'RECIPE_WEIGHT_MISMATCH'));
 });
-import {
-  ERROR_MESSAGES,
-  SERVER_ERROR_CODES,
-  formatApiError,
-  localizeErrorCode,
-} from './errorMessages';
 
-test('Every standardized server error code has non-empty EN, FR, and AR translations', () => {
-  for (const code of SERVER_ERROR_CODES) {
-    const entry = ERROR_MESSAGES[code];
-    assert.ok(entry, `Missing ERROR_MESSAGES entry for ${code}`);
-    assert.ok(entry.en.trim().length > 4, `Empty EN translation for ${code}`);
-    assert.ok(entry.fr.trim().length > 4, `Empty FR translation for ${code}`);
-    assert.ok(entry.ar.trim().length > 4, `Empty AR translation for ${code}`);
-  }
-
-  assert.equal(
-    localizeErrorCode('TOTP_REQUIRED', 'fr'),
-    ERROR_MESSAGES.TOTP_REQUIRED.fr
-  );
-  assert.equal(
-    formatApiError({ code: 'DUPLICATE_RECORD', message: 'Duplicate raw' }, 'ar'),
-    ERROR_MESSAGES.DUPLICATE_RECORD.ar
-  );
-  assert.equal(
-    formatApiError({ message: 'Custom fallback' }, 'en'),
-    'Custom fallback'
-  );
-  const customFallback = { en: 'EN fallback', fr: 'FR repli', ar: 'AR بديل' };
-  assert.equal(
-    formatApiError({ message: 'Unable to complete the request.' }, 'fr', customFallback),
-    'FR repli'
-  );
-  assert.equal(
-    formatApiError({ status: 400, message: 'Unable to complete the request.' }, 'fr', customFallback),
-    'FR repli'
-  );
-  assert.equal(
-    formatApiError({ status: 404, message: '' }, 'fr', customFallback),
-    'Le service serveur est indisponible sur ce déploiement.'
-  );
-  assert.equal(
-    formatApiError({ status: 503, message: '<html><body>503</body></html>' }, 'ar', customFallback),
-    'الخادم غير متاح مؤقتاً. يرجى المحاولة مرة أخرى بعد قليل.'
-  );
-  assert.equal(
-    formatApiError({ message: 'Failed to fetch' }, 'fr', customFallback),
-    'Erreur réseau lors de la connexion au serveur. Vérifiez votre connexion et réessayez.'
-  );
-  assert.equal(
-    localizeErrorCode(undefined, 'fr'),
-    'Impossible de finaliser la requête.'
-  );
-});
 
 test('Phase 6: Completeness matrix computes provenance, non-null nutrient coverage, and unconfirmed specs', () => {
   const matrix = computeAllCatalogCompletenessMatrix();
@@ -753,7 +698,6 @@ test('Phase 6: CSV export & import preserves provenance, sodium range, and never
 
 import { DISEASE_GUIDES, isRelaxationLevelMove } from '../data/diseaseGuides';
 import { validateDiseaseGuides } from './dataValidation';
-import { exportDiseaseGuidesToCsv, parseDiseaseGuidesCsv } from './diseaseGuideCsv';
 
 test('Condition Guides catalog includes 15 unreviewed Algerian guides, zero validator errors, and clean routing', () => {
   assert.equal(DISEASE_GUIDES.length, 15);
@@ -788,7 +732,7 @@ test('Condition Guides catalog includes 15 unreviewed Algerian guides, zero vali
   assert.ok(getDocumentTitle({ tab: 'conditions', conditionId: 'hemodialysis' }, 'ar').includes('MIZANUTRA'));
 });
 
-test('Relaxation governance matrix, CSV export/import roundtrip, and Condition Guides validator checks', () => {
+test('Relaxation governance matrix and Condition Guides validator checks', () => {
   // All 9 level transitions
   assert.equal(isRelaxationLevelMove('avoid', 'moderate'), true);
   assert.equal(isRelaxationLevelMove('avoid', 'allowed'), true);
@@ -799,16 +743,6 @@ test('Relaxation governance matrix, CSV export/import roundtrip, and Condition G
   assert.equal(isRelaxationLevelMove('allowed', 'allowed'), false);
   assert.equal(isRelaxationLevelMove('moderate', 'moderate'), false);
   assert.equal(isRelaxationLevelMove('avoid', 'avoid'), false);
-
-  // CSV roundtrip across all 15 guides
-  const csv = exportDiseaseGuidesToCsv(DISEASE_GUIDES);
-  const parsed = parseDiseaseGuidesCsv(csv, DISEASE_GUIDES);
-  assert.equal(parsed.errors.length, 0);
-  assert.ok(parsed.rows.length > 150);
-
-  // Reject missing CSV columns and unknown foodGroup / guideId
-  const badCsv = parseDiseaseGuidesCsv('guide_id,level\ntype-2-diabetes,allowed', DISEASE_GUIDES);
-  assert.ok(badCsv.errors.length > 0);
 
   // Validator rejects fake reviewer, duplicate foodId, broken foodId, and unsafe clinical claims
   const badReviewGuide = structuredClone(DISEASE_GUIDES[0]);
@@ -1047,3 +981,37 @@ test('Phase 2 (Pass 2): getMineralTrust and recipeMath estimatedNutrients classi
     assert.ok(res.estimatedNutrients.includes('potassiumMg'));
   }
 });
+
+
+
+test('Phase 1 (Final Pass): MISSING_PROXY_DISCLOSURE catches unconfirmed foods exposing public numbers without proxyFor', () => {
+  const baseFood = structuredClone(FOOD_COMPOSITION_DB[0]);
+  const badProxyFood: FoodItem = {
+    ...baseFood,
+    id: 'test-unconfirmed-no-proxy',
+    dataOrigin: 'reference_table',
+    specificationConfirmed: false,
+    proxyFor: undefined,
+  };
+  const report = validateNutritionCatalog([], [badProxyFood]);
+  assert.ok(
+    report.errors.some((e) => e.code === 'MISSING_PROXY_DISCLOSURE' && e.recordId === 'test-unconfirmed-no-proxy'),
+    'Unconfirmed food with public nutrient numbers and no proxyFor must emit MISSING_PROXY_DISCLOSURE error'
+  );
+
+  const validProxyFood: FoodItem = {
+    ...badProxyFood,
+    id: 'test-unconfirmed-with-proxy',
+    proxyFor: {
+      en: 'Proxy reference value pending local assay.',
+      fr: 'Valeur proxy en attente d’analyse locale.',
+      ar: 'قيمة تقريبية بانتظار التحليل المحلي.',
+    },
+  };
+  const cleanReport = validateNutritionCatalog([], [validProxyFood]);
+  assert.equal(
+    cleanReport.errors.some((e) => e.code === 'MISSING_PROXY_DISCLOSURE'),
+    false
+  );
+});
+

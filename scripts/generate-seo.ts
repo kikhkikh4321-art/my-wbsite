@@ -1,9 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  resolveBuildSiteUrl,
-  resolveConditionGuidesEnabled,
-} from '../server/releaseConfig.ts';
 import { DISEASE_GUIDES } from '../src/data/diseaseGuides.ts';
 import { buildUnifiedDishes, buildUnifiedFoods } from '../src/utils/encyclopediaEngine.ts';
 
@@ -16,8 +12,10 @@ function xmlEscape(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-const siteUrl = resolveBuildSiteUrl();
-const conditionGuidesEnabled = resolveConditionGuidesEnabled();
+const rawSiteUrl = (process.env.SITE_URL || process.env.VITE_SITE_URL || 'https://mizanutra.cv').trim();
+const siteUrl = rawSiteUrl.replace(/\/+$/, '');
+const rawGuidesFlag = process.env.VITE_ENABLE_CONDITION_GUIDES?.trim().toLowerCase();
+const conditionGuidesEnabled = rawGuidesFlag === 'false' || rawGuidesFlag === '0' ? false : true;
 const today = new Date().toISOString().slice(0, 10);
 
 const staticRoutes = [
@@ -85,8 +83,6 @@ fs.writeFileSync(outPath, xml, 'utf8');
 const robotsTxt = [
   'User-agent: *',
   'Allow: /',
-  'Disallow: /admin',
-  'Disallow: /api/',
   ...(conditionGuidesEnabled ? [] : ['Disallow: /conditions']),
   `Sitemap: ${siteUrl}/sitemap.xml`,
   '',

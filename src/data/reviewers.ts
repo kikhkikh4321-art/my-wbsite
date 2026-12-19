@@ -10,8 +10,8 @@ export interface ExpertReviewer {
  * Verified expert reviewer allow-list.
  *
  * Intentionally ships EMPTY: a human clinical/editorial maintainer must add
- * real credentialed reviewers here (and link their admin account's reviewerId)
- * before any nutrition record can carry an expert review attestation.
+ * real credentialed reviewers here before any nutrition record can carry
+ * an expert review attestation.
  */
 export const EXPERT_REVIEWERS: ExpertReviewer[] = [];
 

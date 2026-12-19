@@ -31,16 +31,8 @@ export default defineConfig({
   webServer: externalBaseUrl
     ? undefined
     : {
-        command:
-          `rm -f .data/e2e-playwright.sqlite* && ` +
-          `PORT=${e2ePort} NODE_ENV=production SQLITE_PATH=.data/e2e-playwright.sqlite ` +
-          `ALLOW_SQLITE_IN_PRODUCTION=true TRUST_PROXY=false ` +
-          `SITE_URL=https://example.org ENABLE_CONDITION_GUIDES=true ` +
-          `ADMIN_PASSCODE=E2EAdminPass#2026 ` +
-          `SESSION_SECRET=e2e-playwright-session-secret-0123456789 ` +
-          `PUBLIC_SIGNUP_ENABLED=false ` +
-          `npx tsx server.ts`,
-        url: `http://127.0.0.1:${e2ePort}/api/health`,
+        command: `npx vite preview --port ${e2ePort} --host 127.0.0.1 --strictPort`,
+        url: `http://127.0.0.1:${e2ePort}/`,
         reuseExistingServer: false,
         timeout: 60_000,
       },

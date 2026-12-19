@@ -6,7 +6,7 @@ This checklist tracks all scientific, clinical, and editorial items that **canno
 
 ## 1. Verified Clinical Reviewer Allow-List (`src/data/reviewers.ts`)
 - `EXPERT_REVIEWERS` ships **empty** (`[]`).
-- Add credentialed reviewers `{ id, name, credentials, licenseOrAffiliation, addedAt }` and link matching admin user accounts (`reviewerId`) before issuing any `review` attestation via the admin API/UI.
+- Add credentialed reviewers `{ id, name, credentials, licenseOrAffiliation, addedAt }` in `src/data/reviewers.ts` before issuing any `review` attestation.
 - Every record currently shows *"Not yet expert-reviewed"* in EN/FR/AR.
 
 ---
@@ -98,7 +98,7 @@ Laboratory assays or validated regional recipes are required to promote these **
 - `ras-el-hanout-spice` (4 g)
 - `gueddid-dried-meat` (35 g)
 
-*(Draft estimates remain stored privately in `provisionalPer100g` for reviewer reference inside the authenticated admin editor.)*
+*(Draft estimates remain stored in `provisionalPer100g` within the source dataset and are never displayed publicly.)*
 
 ---
 
@@ -137,7 +137,7 @@ Public records retain `null` (rendered as `"Unavailable"`, never `0`) whenever p
 
 ## 6. Sodium & Added-Salt Variability (`nutrientRanges` + `saltAssumption`)
 - The 5 `ingredient_calculated` baseline dishes include `saltAssumption` (`1.0–1.5 g` added table salt `#173468`) and `nutrientRanges.sodiumMg`.
-- Add empirical household vs restaurant/street-food `sodiumMg` ranges and `saltAssumption` entries for remaining dishes (especially `tajine-zitoune`, `bourek-annabi`, `karantika`, `loubia-bida`, `mtewem`, and commercial/bakery breads) using the admin panel once field measurements or validated recipes exist.
+- Add empirical household vs restaurant/street-food `sodiumMg` ranges and `saltAssumption` entries for remaining dishes (especially `tajine-zitoune`, `bourek-annabi`, `karantika`, `loubia-bida`, `mtewem`, and commercial/bakery breads) in `src/data/` once field measurements or validated recipes exist.
 
 ---
 

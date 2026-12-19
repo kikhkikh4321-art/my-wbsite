@@ -4,17 +4,12 @@ import path from 'node:path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-import {
-  resolveBuildSiteUrl,
-  resolveConditionGuidesEnabled,
-} from './server/releaseConfig.ts';
+export default defineConfig(() => {
+  const rawFlag = process.env.VITE_ENABLE_CONDITION_GUIDES?.trim().toLowerCase();
+  const conditionGuidesEnabled = rawFlag === 'false' || rawFlag === '0' ? false : true;
 
-export default defineConfig(({ command }) => {
-  if (command === 'build') {
-    resolveBuildSiteUrl();
-  }
-  const conditionGuidesEnabled = resolveConditionGuidesEnabled();
   return {
+    base: './',
     define: {
       'import.meta.env.VITE_ENABLE_CONDITION_GUIDES': JSON.stringify(
         String(conditionGuidesEnabled)
@@ -34,7 +29,7 @@ export default defineConfig(({ command }) => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: './',
           name: 'MIZANUTRA — Algerian Clinical Nutrition',
           short_name: 'MIZANUTRA',
           description:
@@ -42,23 +37,23 @@ export default defineConfig(({ command }) => {
           theme_color: '#0F4C45',
           background_color: '#FAFAF7',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: './',
+          scope: './',
           icons: [
             {
-              src: '/icon-192x192.png',
+              src: './icon-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/icon-512x512.png',
+              src: './icon-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: './pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -67,28 +62,9 @@ export default defineConfig(({ command }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,avif,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/api\//],
-          runtimeCaching: [
-            {
-              urlPattern: /\/api\/encyclopedia\/public$/i,
-              handler: 'NetworkFirst',
-              options: {
-                cacheName: 'mizanutra-public-encyclopedia',
-                networkTimeoutSeconds: 4,
-                expiration: {
-                  maxEntries: 5,
-                  maxAgeSeconds: 60 * 60 * 24,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-          ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
     ],

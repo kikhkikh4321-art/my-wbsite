@@ -482,6 +482,22 @@ export function validateNutritionCatalog(
         code: 'UNCONFIRMED_SPECIFICATION',
         message: f.specification?.en ?? 'Reference source specification does not match Algerian food description.',
       });
+      const hasPublicNutrients =
+        f.dataOrigin !== 'research_needed' &&
+        ALL_NUTRIENT_KEYS.some((k) => f.per100g[k] !== null);
+      const hasCompleteProxyDisclosure = Boolean(
+        f.proxyFor && f.proxyFor.en.trim() && f.proxyFor.fr.trim() && f.proxyFor.ar.trim()
+      );
+      if (hasPublicNutrients && !hasCompleteProxyDisclosure) {
+        issues.push({
+          severity: 'error',
+          recordType: 'food',
+          recordId: f.id,
+          code: 'MISSING_PROXY_DISCLOSURE',
+          message:
+            'Food has specificationConfirmed=false and exposes non-null public nutrients without a complete EN/FR/AR proxyFor explanation. Add proxyFor or mask public values as research_needed.',
+        });
+      }
     }
 
     if (f.dataOrigin === 'research_needed') {

@@ -6,10 +6,9 @@ export interface RouteState {
   foodId?: string;
   conditionId?: string;
   conditionVariantId?: string;
-  databaseSubMode?: 'table' | 'admin';
+  databaseSubMode?: 'table';
   builderMode?: 'builder' | 'compare';
   librarySubMode?: 'library' | 'cms';
-  authMode?: 'login' | 'signup';
   legalTab?: 'privacy' | 'terms';
 }
 
@@ -50,13 +49,6 @@ export function parseRouteFromPathname(pathname: string, search = ''): RouteStat
       return { tab: 'database', databaseSubMode: 'table' };
     case '/conditions':
       return { tab: 'conditions' };
-    case '/admin':
-    case '/admin/login':
-      return { tab: 'admin' };
-    case '/login':
-      return { tab: 'login', authMode: 'login' };
-    case '/signup':
-      return { tab: 'login', authMode: 'signup' };
     case '/calculators':
       return { tab: 'calculators' };
     case '/recipes':
@@ -84,6 +76,17 @@ export function parseRouteFromPathname(pathname: string, search = ''): RouteStat
   }
 }
 
+export function parseRouteFromHash(hash: string): RouteState | null {
+  const trimmed = hash.replace(/^#/, '');
+  if (!trimmed || !trimmed.startsWith('/')) {
+    return null;
+  }
+  const qIndex = trimmed.indexOf('?');
+  const pathname = qIndex >= 0 ? trimmed.slice(0, qIndex) : trimmed;
+  const search = qIndex >= 0 ? trimmed.slice(qIndex) : '';
+  return parseRouteFromPathname(pathname, search);
+}
+
 export function buildPathForRoute(state: RouteState): string {
   if (state.tab === 'dishes') {
     return state.dishId ? `/dishes/${encodeURIComponent(state.dishId)}` : '/';
@@ -98,8 +101,6 @@ export function buildPathForRoute(state: RouteState): string {
       ? `${base}?variant=${encodeURIComponent(state.conditionVariantId)}`
       : base;
   }
-  if (state.tab === 'admin') return '/admin';
-  if (state.tab === 'login') return state.authMode === 'signup' ? '/signup' : '/login';
   if (state.tab === 'calculators') return '/calculators';
   if (state.tab === 'builder_compare') return state.builderMode === 'compare' ? '/compare' : '/recipes';
   if (state.tab === 'library_cms') return state.librarySubMode === 'cms' ? '/articles' : '/library';
@@ -109,6 +110,28 @@ export function buildPathForRoute(state: RouteState): string {
   if (state.tab === 'quality') return '/quality';
   if (state.tab === 'privacy') return state.legalTab === 'terms' ? '/terms' : '/privacy';
   return '/404';
+}
+
+export function buildHashForRoute(state: RouteState): string {
+  return `#${buildPathForRoute(state)}`;
+}
+
+export function readRouteFromWindow(): { route: RouteState; search: string; pathname: string } {
+  const hashRoute = parseRouteFromHash(window.location.hash);
+  if (hashRoute) {
+    const trimmed = window.location.hash.replace(/^#/, '');
+    const qIndex = trimmed.indexOf('?');
+    return {
+      route: hashRoute,
+      pathname: qIndex >= 0 ? trimmed.slice(0, qIndex) : trimmed,
+      search: qIndex >= 0 ? trimmed.slice(qIndex) : window.location.search,
+    };
+  }
+  return {
+    route: parseRouteFromPathname(window.location.pathname, window.location.search),
+    pathname: window.location.pathname,
+    search: window.location.search,
+  };
 }
 
 export function getDocumentTitle(state: RouteState, lang: Language): string {
@@ -127,25 +150,6 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
       en: 'Dietary Guidance by Health Condition | MIZANUTRA',
       fr: 'Guides Alimentaires par Pathologie | MIZANUTRA',
       ar: 'الأدلة الغذائية حسب الحالة الصحية | MIZANUTRA',
-    },
-    admin: {
-      en: 'Encyclopedia Administration | MIZANUTRA',
-      fr: 'Administration Encyclopédie | MIZANUTRA',
-      ar: 'إدارة الموسوعة | MIZANUTRA',
-    },
-    login: {
-      en:
-        state.authMode === 'signup'
-          ? 'Create Account | MIZANUTRA'
-          : 'Member Sign In | MIZANUTRA',
-      fr:
-        state.authMode === 'signup'
-          ? 'Créer un Compte | MIZANUTRA'
-          : 'Connexion Membre | MIZANUTRA',
-      ar:
-        state.authMode === 'signup'
-          ? 'إنشاء حساب | MIZANUTRA'
-          : 'تسجيل الدخول | MIZANUTRA',
     },
     calculators: {
       en: '12 Clinical Nutrition Calculators | MIZANUTRA',

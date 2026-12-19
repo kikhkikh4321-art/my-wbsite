@@ -1,41 +1,34 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   AlertTriangle,
-  CheckCircle2,
   ClipboardCheck,
   Database,
   ExternalLink,
-  Flag,
-  Send,
+  Info,
   ShieldCheck,
   Users,
 } from 'lucide-react';
 import { DISEASE_GUIDES, getAllGuideItems } from '../data/diseaseGuides';
 import { EXPERT_REVIEWERS } from '../data/reviewers';
-import { pickText } from '../i18n/translations';
+import { UI_TEXT } from '../i18n/translations';
 import type {
   ActiveTab,
   AlgerianDish,
-  FeedbackCategory,
   FoodItem,
   Language,
   NutrientKey,
   NutritionDataOrigin,
 } from '../types/nutrition';
-import { submitPublicFeedback } from '../utils/api';
 import { computeCatalogCompletenessMatrix } from '../utils/dataValidation';
-import { formatApiError } from '../utils/errorMessages';
 import { getDataOriginLabel, getDataOriginToneClass } from '../utils/formatters';
 
 interface DataQualityViewProps {
   lang: Language;
   dishes: AlgerianDish[];
   foods: FoodItem[];
-  initialRecordKey?: string | null;
   onInspectDish: (dish: AlgerianDish) => void;
   onInspectFood: (food: FoodItem) => void;
   onNavigate: (tab: ActiveTab) => void;
-  onNotify?: (tone: 'success' | 'error' | 'info', text: string) => void;
 }
 
 const NUTRIENT_LABELS: Record<NutrientKey, { en: string; fr: string; ar: string }> = {
@@ -58,13 +51,12 @@ export function DataQualityView({
   lang,
   dishes,
   foods,
-  initialRecordKey,
   onInspectDish,
   onInspectFood,
   onNavigate,
-  onNotify,
 }: DataQualityViewProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+  const t = UI_TEXT[lang];
 
   const matrix = useMemo(
     () => computeCatalogCompletenessMatrix(dishes, foods),
@@ -105,82 +97,6 @@ export function DataQualityView({
     };
   }, []);
 
-  const recordOptions = useMemo(() => {
-    const items: { key: string; label: string }[] = [];
-    for (const d of dishes) {
-      items.push({ key: `dish:${d.id}`, label: `[Dish] ${pickText(d.name, lang)}` });
-    }
-    for (const f of foods) {
-      items.push({ key: `food:${f.id}`, label: `[Food] ${pickText(f.name, lang)}` });
-    }
-    for (const g of DISEASE_GUIDES) {
-      items.push({ key: `condition:${g.id}`, label: `[Condition] ${pickText(g.name, lang)}` });
-    }
-    return items.sort((a, b) => a.label.localeCompare(b.label));
-  }, [dishes, foods, lang]);
-
-  const [recordKey, setRecordKey] = useState<string>(initialRecordKey ?? '');
-  useEffect(() => {
-    if (initialRecordKey) {
-      setRecordKey(initialRecordKey);
-    }
-  }, [initialRecordKey]);
-  const [category, setCategory] = useState<FeedbackCategory>('nutrient_error');
-  const [message, setMessage] = useState('');
-  const [suggestedSourceUrl, setSuggestedSourceUrl] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<{
-    tone: 'ok' | 'error';
-    text: string;
-  } | null>(null);
-
-  const handleSubmitFeedback = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (message.trim().length < 10) {
-      setSubmitStatus({
-        tone: 'error',
-        text: tr(
-          'Please write at least 10 characters explaining the issue or correction.',
-          'Veuillez saisir au moins 10 caractères pour décrire la correction.',
-          'يرجى كتابة 10 أحرف على الأقل لشرح الملاحظة أو التصحيح.'
-        ),
-      });
-      return;
-    }
-    setSubmitting(true);
-    setSubmitStatus(null);
-    try {
-      const res = await submitPublicFeedback({
-        recordKey: recordKey.trim() || null,
-        category,
-        message: message.trim(),
-        suggestedSourceUrl: suggestedSourceUrl.trim() || null,
-        contactEmail: contactEmail.trim() || null,
-      });
-      const okMsg = tr(
-        `Report submitted (${res.report.id}). Thank you for helping keep MIZANUTRA transparent and accurate.`,
-        `Signalement enregistré (${res.report.id}). Merci de contribuer à la rigueur de MIZANUTRA.`,
-        `تم إرسال البلاغ بنجاح (${res.report.id}). شكراً لمساهمتك في دقة الموسوعة.`
-      );
-      setSubmitStatus({ tone: 'ok', text: okMsg });
-      onNotify?.('success', okMsg);
-      setMessage('');
-      setSuggestedSourceUrl('');
-    } catch (err) {
-      setSubmitStatus({
-        tone: 'error',
-        text: formatApiError(err, lang, {
-          en: 'Unable to submit report right now.',
-          fr: 'Impossible d’envoyer le signalement pour le moment.',
-          ar: 'تعذر إرسال البلاغ حالياً.',
-        }),
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const originsOrder: NutritionDataOrigin[] = [
     'reference_table',
     'ingredient_calculated',
@@ -211,11 +127,11 @@ export function DataQualityView({
             </h1>
           </div>
           <a
-            href="#report-error-section"
+            href="#data-source-section"
             className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--mz-btn-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
           >
-            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{tr('Report Error or Suggest Source', 'Signaler une Erreur', 'إبلاغ عن خطأ أو اقتراح مصدر')}</span>
+            <Info className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{tr('Data Source', 'Source des données', 'مصدر البيانات')}</span>
           </a>
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--mz-muted)]">
@@ -615,155 +531,26 @@ export function DataQualityView({
         </div>
       </section>
 
-      {/* Public Error Reporting & Source Correction Form */}
-      <section id="report-error-section" className="mz-card p-6 space-y-4 border-[var(--mz-primary-border)]">
-        <div>
+      {/* Static Data Source Note */}
+      <section id="data-source-section" className="mz-card p-6 space-y-3 border-[var(--mz-primary-border)]">
+        <div className="flex items-center gap-2 text-[var(--mz-primary)]">
+          <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
           <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
             {tr(
-              'Report a Nutrition Error or Suggest a Primary Source',
-              'Signaler une Erreur ou Proposer une Source Scientifique',
-              'الإبلاغ عن خطأ غذائي أو اقتراح مصدر علمي موثق'
+              'Data Source & Maintenance',
+              'Source des Données & Maintenance',
+              'مصدر البيانات والتحديث'
             )}
           </h2>
-          <p className="mt-1 text-xs text-[var(--mz-muted)]">
-            {tr(
-              'Spotted a mismatched FDC ID, inaccurate household portion, or have a peer-reviewed composition paper? Submit it directly to the MIZANUTRA editorial review queue.',
-              'Vous avez repéré un identifiant FDC inexact ou une référence scientifique pertinente ? Envoyez un signalement à la file éditoriale.',
-              'هل لاحظت معرف مصدر غير مطابق أو وزناً غير دقيق أو لديك دراسة مخبرية موثقة؟ أرسل بلاغك مباشرة لقائمة المراجعة.'
-            )}
-          </p>
         </div>
-
-        <form onSubmit={handleSubmitFeedback} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="fb-record" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                {tr('Related Dish or Food (optional)', 'Plat ou Aliment concerné (optionnel)', 'الطبق أو الغذاء المعني (اختياري)')}
-              </label>
-              <select
-                id="fb-record"
-                value={recordKey}
-                onChange={(e) => setRecordKey(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs text-[var(--mz-ink-strong)]"
-              >
-                <option value="">
-                  {tr('General platform / multiple records', 'Plateforme générale', 'ملاحظة عامة على المنصة')}
-                </option>
-                {recordOptions.map((opt) => (
-                  <option key={opt.key} value={opt.key}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="fb-category" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                {tr('Report Type', 'Catégorie', 'نوع الملاحظة')}
-              </label>
-              <select
-                id="fb-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as FeedbackCategory)}
-                className="mt-1 w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs text-[var(--mz-ink-strong)]"
-              >
-                <option value="nutrient_error">
-                  {tr('Nutrient value or serving size issue', 'Valeur nutritionnelle / portion', 'خطأ في القيم الغذائية أو الحصة')}
-                </option>
-                <option value="source_correction">
-                  {tr('FDC / CIQUAL / paper source correction', 'Correction de source (FDC / CIQUAL)', 'تصحيح مرجع أو رابط علمي')}
-                </option>
-                <option value="missing_item">
-                  {tr('Missing Algerian food or regional recipe', 'Aliment ou recette manquante', 'اقتراح غذاء أو طبق جزائري مفقود')}
-                </option>
-                <option value="translation">
-                  {tr('EN / FR / AR wording or RTL issue', 'Traduction EN / FR / AR', 'تصحيح صياغة أو ترجمة')}
-                </option>
-                <option value="other">{tr('Other editorial note', 'Autre remarque', 'ملاحظة أخرى')}</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="fb-message" className="block text-xs font-semibold text-[var(--mz-muted)]">
-              {tr('Detailed Correction or Evidence Note', 'Description détaillée', 'تفاصيل الملاحظة أو التصحيح')} *
-            </label>
-            <textarea
-              id="fb-message"
-              required
-              rows={4}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder={tr(
-                'Describe the discrepancy, proposed correction, or recipe yield details...',
-                'Décrivez l’écart constaté, la correction proposée ou les poids exacts...',
-                'اشرح الخلل الملاحظ أو التصحيح المقترح مع ذكر الأوزان أو المرجع...'
-              )}
-              className="mt-1 w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="fb-url" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                {tr('Supporting Source URL (optional)', 'Lien vers la source (optionnel)', 'رابط المرجع الداعم (اختياري)')}
-              </label>
-              <input
-                id="fb-url"
-                type="url"
-                value={suggestedSourceUrl}
-                onChange={(e) => setSuggestedSourceUrl(e.target.value)}
-                placeholder="https://fdc.nal.usda.gov/..."
-                className="mt-1 w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs text-[var(--mz-ink-strong)]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="fb-email" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                {tr('Contact Email for Follow-up (optional)', 'E-mail de suivi (optionnel)', 'البريد للتواصل عند الحاجة (اختياري)')}
-              </label>
-              <input
-                id="fb-email"
-                type="email"
-                value={contactEmail}
-                onChange={(e) => setContactEmail(e.target.value)}
-                placeholder="researcher@univ.dz"
-                className="mt-1 w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs text-[var(--mz-ink-strong)]"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="submit"
-              disabled={submitting}
-              data-testid="submit-feedback-button"
-              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:opacity-50"
-            >
-              <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {submitting
-                  ? tr('Submitting...', 'Envoi...', 'جارٍ الإرسال...')
-                  : tr('Submit Editorial Report', 'Envoyer le Signalement', 'إرسال البلاغ')}
-              </span>
-            </button>
-          </div>
-
-          {submitStatus && (
-            <div
-              role="status"
-              data-testid="feedback-submit-status"
-              className={`flex items-start gap-2 rounded-lg border p-3 text-xs font-medium ${
-                submitStatus.tone === 'ok'
-                  ? 'border-[var(--mz-good-border)] bg-[var(--mz-good-bg)] text-[var(--mz-good-text)]'
-                  : 'border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] text-[var(--mz-high-text)]'
-              }`}
-            >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{submitStatus.text}</span>
-            </div>
+        <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
+          {t.dataSourceNote}{' '}
+          {tr(
+            'This edition runs completely in your browser as a static reference website with no backend server, no accounts, and no remote form submissions.',
+            'Cette édition fonctionne entièrement dans votre navigateur en site statique, sans serveur backend, sans comptes et sans envoi de formulaires distants.',
+            'تعمل هذه النسخة بالكامل داخل متصفحك كموقع ثابت بدون خادم خلفي أو حسابات أو إرسال نماذج عن بُعد.'
           )}
-        </form>
+        </p>
       </section>
     </div>
   );

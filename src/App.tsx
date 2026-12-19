@@ -11,57 +11,24 @@ import { SiteFooter } from './components/SiteFooter';
 import { TopBarAndRibbon } from './components/TopBarAndRibbon';
 import { OfflineIndicator } from './components/PWAControls';
 import { pickText, UI_TEXT } from './i18n/translations';
-import {
-  DISEASE_GUIDE_IDS,
-  type DiseaseGuide,
-  type DiseaseGuideApprovalState,
-  type DiseaseGuideOverride,
-} from './types/diseaseGuides';
+import { DISEASE_GUIDES } from './data/diseaseGuides';
+import { DISEASE_GUIDE_IDS } from './types/diseaseGuides';
 import {
   ActiveTab,
-  AdminAuditEntry,
   AlgerianDish,
-  ApprovalStatus,
-  AssumedRecipe,
-  AuthStatusInfo,
-  AuthUser,
   DailyDiaryEntry,
-  EncyclopediaRecordOverride,
   FoodItem,
   Language,
-  LocalizedText,
   MealSlot,
-  NullableNutrientProfile,
-  NutrientRangeMap,
-  NutritionDataOrigin,
-  ReviewRecord,
-  SaltAssumption,
-  SourceMetadata,
   ThemeMode,
   UserExperienceId,
 } from './types/nutrition';
 import {
-  createAdminDish,
-  createAdminFood,
-  deleteAdminCustomRecord,
-  downloadAdminCsvExport,
-  fetchAdminState,
-  fetchAuthStatus,
-  fetchPublicConditions,
-  fetchPublicEncyclopedia,
-  importAdminCsv,
-  logoutSession,
-  triggerServerBackup,
-  updateApprovalStatus,
-  updateRecordNutrition,
-} from './utils/api';
-import { formatApiError } from './utils/errorMessages';
-import {
-  buildUnifiedDishesFromSources,
-  buildUnifiedFoodsFromSources,
+  buildUnifiedDishes,
+  buildUnifiedFoods,
   computeEncyclopediaStats,
   dishToFoodItem,
-} from './utils/encyclopediaCore';
+} from './utils/encyclopediaEngine';
 import {
   getExperienceDestination,
   getExperienceLabel,
@@ -70,8 +37,8 @@ import {
   shouldShowOnboardingOnLoad,
 } from './utils/onboarding';
 import {
-  buildPathForRoute,
-  parseRouteFromPathname,
+  buildHashForRoute,
+  readRouteFromWindow,
   RouteState,
 } from './utils/routing';
 import { syncSeoMetadata } from './utils/seo';
@@ -108,15 +75,6 @@ const LibraryAndCmsView = lazy(() =>
 const AboutView = lazy(() =>
   import('./components/AboutView').then((m) => ({ default: m.AboutView }))
 );
-const EncyclopediaAdminPanel = lazy(() =>
-  import('./components/EncyclopediaAdminPanel').then((m) => ({ default: m.EncyclopediaAdminPanel }))
-);
-const AdminAuthGate = lazy(() =>
-  import('./components/AdminAuthGate').then((m) => ({ default: m.AdminAuthGate }))
-);
-const UserAuthPage = lazy(() =>
-  import('./components/UserAuthPage').then((m) => ({ default: m.UserAuthPage }))
-);
 const NotFoundView = lazy(() =>
   import('./components/NotFoundView').then((m) => ({ default: m.NotFoundView }))
 );
@@ -140,17 +98,23 @@ const DiseaseGuidesView = lazy(() =>
 );
 
 export default function App() {
-  const initialRoute = useMemo(() => {
-    const parsed = parseRouteFromPathname(window.location.pathname, window.location.search);
+  const conditionGuidesEnabled = isConditionGuidesEnabledClient();
+
+  const initialWindow = useMemo(() => {
+    const info = readRouteFromWindow();
+    const parsed = info.route;
     if (
       parsed.tab === 'conditions' &&
-      parsed.conditionId &&
-      !(DISEASE_GUIDE_IDS as readonly string[]).includes(parsed.conditionId)
+      (!conditionGuidesEnabled ||
+        (parsed.conditionId &&
+          !(DISEASE_GUIDE_IDS as readonly string[]).includes(parsed.conditionId)))
     ) {
-      return { tab: 'not_found' as ActiveTab };
+      return { ...info, route: { tab: 'not_found' as ActiveTab } };
     }
-    return parsed;
-  }, []);
+    return info;
+  }, [conditionGuidesEnabled]);
+
+  const initialRoute = initialWindow.route;
 
   const [lang, setLang] = useState<Language>(() => loadLanguage());
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
@@ -160,21 +124,17 @@ export default function App() {
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() =>
     shouldShowOnboardingOnLoad(
       loadUserExperience(),
-      window.location.search,
-      window.location.pathname
+      initialWindow.search,
+      initialWindow.pathname
     )
   );
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialRoute.tab);
-  const [databaseSubMode, setDatabaseSubMode] = useState<'table' | 'admin'>(
-    initialRoute.databaseSubMode ?? 'table'
-  );
   const [builderCompareMode, setBuilderCompareMode] = useState<'builder' | 'compare'>(
     initialRoute.builderMode ?? 'builder'
   );
   const [librarySubMode, setLibrarySubMode] = useState<'library' | 'cms'>(
     initialRoute.librarySubMode ?? 'library'
   );
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>(initialRoute.authMode ?? 'login');
   const [legalTab, setLegalTab] = useState<'privacy' | 'terms'>(initialRoute.legalTab ?? 'privacy');
   const [selectedConditionId, setSelectedConditionId] = useState<string | undefined>(
     initialRoute.conditionId
@@ -198,76 +158,23 @@ export default function App() {
   const [pendingDishId, setPendingDishId] = useState<string | undefined>(initialRoute.dishId);
   const [pendingFoodId, setPendingFoodId] = useState<string | undefined>(initialRoute.foodId);
   const [queuedDiaryEntries, setQueuedDiaryEntries] = useState<Omit<DailyDiaryEntry, 'id'>[]>([]);
-  const [feedbackRecordKey, setFeedbackRecordKey] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-
-  // Server-backed Auth & Encyclopedia Administration State (authToken stays strictly in JS memory)
-  const [authToken, setAuthToken] = useState<string | null>(null);
-  const [authStatus, setAuthStatus] = useState<AuthStatusInfo>({
-    user: null,
-  });
-  const [authLoading, setAuthLoading] = useState<boolean>(true);
-  const [encyclopediaDishes, setEncyclopediaDishes] = useState<AlgerianDish[]>([]);
-  const [encyclopediaFoods, setEncyclopediaFoods] = useState<FoodItem[]>([]);
-  const [baseDiseaseGuides, setBaseDiseaseGuides] = useState<DiseaseGuide[]>([]);
-  const [diseaseGuideOverrides, setDiseaseGuideOverrides] = useState<
-    Record<string, DiseaseGuideOverride>
-  >({});
-  const [diseaseGuideApprovals, setDiseaseGuideApprovals] = useState<
-    Record<string, DiseaseGuideApprovalState>
-  >({});
-  const [adminDishes, setAdminDishes] = useState<AlgerianDish[]>([]);
-  const [adminFoods, setAdminFoods] = useState<FoodItem[]>([]);
-  const [approvalOverrides, setApprovalOverrides] = useState<Record<string, ApprovalStatus>>({});
-  const [recordOverrides, setRecordOverrides] = useState<
-    Record<string, EncyclopediaRecordOverride>
-  >({});
-  const [auditLog, setAuditLog] = useState<AdminAuditEntry[]>([]);
 
   const pushToast = useCallback((tone: 'success' | 'error' | 'info', text: string) => {
     setToast({ id: Date.now(), tone, text });
   }, []);
 
-  const conditionGuidesEnabled = isConditionGuidesEnabledClient(authStatus);
+  // Load static catalog directly from src/data
+  const approvedDishes = useMemo(
+    () => buildUnifiedDishes().filter((d) => (d.approvalStatus ?? 'approved') === 'approved'),
+    []
+  );
+  const approvedFoods = useMemo(
+    () => buildUnifiedFoods().filter((f) => (f.approvalStatus ?? 'approved') === 'approved'),
+    []
+  );
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const [encDishesMod, encFoodsMod, diseaseMod, statusRes, pubRes] = await Promise.all([
-          import('./data/algerianEncyclopediaDishes'),
-          import('./data/algerianEncyclopediaFoods'),
-          import('./data/diseaseGuides'),
-          fetchAuthStatus(null).catch(() => ({ user: null })),
-          fetchPublicEncyclopedia().catch(() => null),
-        ]);
-        if (!active) return;
-        setEncyclopediaDishes(encDishesMod.ALGERIAN_ENCYCLOPEDIA_DISHES);
-        setEncyclopediaFoods(encFoodsMod.ALGERIAN_ENCYCLOPEDIA_FOODS);
-        setBaseDiseaseGuides(diseaseMod.DISEASE_GUIDES);
-        setAuthStatus(statusRes);
-        if (pubRes) {
-          setAdminDishes(pubRes.publishedDishes);
-          setAdminFoods(pubRes.publishedFoods);
-          setApprovalOverrides(pubRes.approvalOverrides);
-          setRecordOverrides(pubRes.recordOverrides);
-        }
-        const guidesActive = isConditionGuidesEnabledClient(statusRes);
-        if (guidesActive) {
-          const condRes = await fetchPublicConditions().catch(() => null);
-          if (active && condRes) {
-            setDiseaseGuideOverrides(condRes.diseaseGuideOverrides);
-            setDiseaseGuideApprovals(condRes.diseaseGuideApprovals);
-          }
-        }
-      } finally {
-        if (active) setAuthLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const resolvedDiseaseGuides = DISEASE_GUIDES;
 
   useEffect(() => {
     if (!toast) return;
@@ -279,10 +186,9 @@ export default function App() {
     (
       tab: ActiveTab,
       sub?: {
-        databaseSubMode?: 'table' | 'admin';
+        databaseSubMode?: 'table';
         builderMode?: 'builder' | 'compare';
         librarySubMode?: 'library' | 'cms';
-        authMode?: 'login' | 'signup';
         legalTab?: 'privacy' | 'terms';
         conditionId?: string;
         conditionVariantId?: string;
@@ -291,30 +197,25 @@ export default function App() {
     ) => {
       const resolvedTab: ActiveTab =
         tab === 'conditions' && !conditionGuidesEnabled ? 'not_found' : tab;
-      const nextDb = sub?.databaseSubMode ?? (resolvedTab === 'database' ? 'table' : databaseSubMode);
       const nextBuilder = sub?.builderMode ?? builderCompareMode;
       const nextLib = sub?.librarySubMode ?? librarySubMode;
-      const nextAuthMode = sub?.authMode ?? authMode;
       const nextLegalTab = sub?.legalTab ?? legalTab;
       const nextConditionId = resolvedTab === 'conditions' ? sub?.conditionId : undefined;
       const nextConditionVariantId =
         resolvedTab === 'conditions' && nextConditionId ? sub?.conditionVariantId : undefined;
 
       setActiveTab(resolvedTab);
-      if (sub?.databaseSubMode !== undefined || tab === 'database') setDatabaseSubMode(nextDb);
       if (sub?.builderMode !== undefined) setBuilderCompareMode(nextBuilder);
       if (sub?.librarySubMode !== undefined) setLibrarySubMode(nextLib);
-      if (sub?.authMode !== undefined) setAuthMode(nextAuthMode);
       if (sub?.legalTab !== undefined) setLegalTab(nextLegalTab);
       setSelectedConditionId(nextConditionId);
       setSelectedConditionVariantId(nextConditionVariantId);
 
       const routeState: RouteState = {
         tab: resolvedTab,
-        databaseSubMode: nextDb,
+        databaseSubMode: resolvedTab === 'database' ? 'table' : undefined,
         builderMode: nextBuilder,
         librarySubMode: nextLib,
-        authMode: nextAuthMode,
         legalTab: nextLegalTab,
         conditionId: nextConditionId,
         conditionVariantId: nextConditionVariantId,
@@ -327,27 +228,27 @@ export default function App() {
         setInitialFoodDetail(null);
         setPendingFoodId(undefined);
       }
-      const targetPath = buildPathForRoute(routeState);
-      const currentFull = `${window.location.pathname}${window.location.search}`;
-      if (currentFull !== targetPath && resolvedTab !== 'not_found') {
+      const targetHash = buildHashForRoute(routeState);
+      if (window.location.hash !== targetHash && resolvedTab !== 'not_found') {
         if (options?.replaceHistory) {
-          window.history.replaceState(routeState, '', targetPath);
+          window.history.replaceState(routeState, '', targetHash);
         } else {
-          window.history.pushState(routeState, '', targetPath);
+          window.history.pushState(routeState, '', targetHash);
         }
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [authMode, builderCompareMode, conditionGuidesEnabled, databaseSubMode, legalTab, librarySubMode]
+    [builderCompareMode, conditionGuidesEnabled, legalTab, librarySubMode]
   );
 
   useEffect(() => {
-    const onPopState = () => {
-      const parsed = parseRouteFromPathname(window.location.pathname, window.location.search);
+    const syncFromLocation = () => {
+      const { route: parsed } = readRouteFromWindow();
       if (
         parsed.tab === 'conditions' &&
-        parsed.conditionId &&
-        !(DISEASE_GUIDE_IDS as readonly string[]).includes(parsed.conditionId)
+        (!conditionGuidesEnabled ||
+          (parsed.conditionId &&
+            !(DISEASE_GUIDE_IDS as readonly string[]).includes(parsed.conditionId)))
       ) {
         setActiveTab('not_found');
         setSelectedConditionId(undefined);
@@ -355,10 +256,8 @@ export default function App() {
         return;
       }
       setActiveTab(parsed.tab);
-      if (parsed.databaseSubMode) setDatabaseSubMode(parsed.databaseSubMode);
       if (parsed.builderMode) setBuilderCompareMode(parsed.builderMode);
       if (parsed.librarySubMode) setLibrarySubMode(parsed.librarySubMode);
-      if (parsed.authMode) setAuthMode(parsed.authMode);
       if (parsed.legalTab) setLegalTab(parsed.legalTab);
       setSelectedConditionId(parsed.conditionId);
       setSelectedConditionVariantId(parsed.conditionVariantId);
@@ -367,9 +266,13 @@ export default function App() {
       if (!parsed.dishId) setSelectedDishModal(null);
       if (!parsed.foodId) setInitialFoodDetail(null);
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
+    };
+  }, [conditionGuidesEnabled]);
 
   useEffect(() => {
     saveLanguage(lang);
@@ -391,89 +294,10 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
-  const resolvedDiseaseGuides = useMemo(() => {
-    return baseDiseaseGuides
-      .map((base) => {
-        const ov = diseaseGuideOverrides[base.id];
-        if (!ov) return base;
-        const mergeList = (
-          items: NonNullable<DiseaseGuide['allowed']>,
-          variantKey: string
-        ) => {
-          const added = ov.addedItems?.[variantKey] ?? [];
-          return [...items, ...added]
-            .map((item) => {
-              const patch = ov.itemOverrides?.[`${variantKey}:${item.id}`];
-              return patch ? { ...item, ...patch, id: item.id } : item;
-            })
-            .filter((i) => !i.archived);
-        };
-        if (base.variants && base.variants.length > 0) {
-          return {
-            ...base,
-            summary: ov.summary ?? base.summary,
-            generalTips: ov.generalTips ?? base.generalTips,
-            ramadanNote: ov.ramadanNote !== undefined ? ov.ramadanNote : base.ramadanNote,
-            whenToSeeADoctor: ov.whenToSeeADoctor ?? base.whenToSeeADoctor,
-            evidenceStatus: ov.evidenceStatus ?? base.evidenceStatus,
-            review: ov.review !== undefined ? ov.review : base.review,
-            archived: ov.archived ?? base.archived,
-            variants: base.variants.map((v) => {
-              const merged = mergeList([...v.allowed, ...v.moderate, ...v.avoid], v.id);
-              return {
-                ...v,
-                allowed: merged.filter((i) => i.level === 'allowed'),
-                moderate: merged.filter((i) => i.level === 'moderate'),
-                avoid: merged.filter((i) => i.level === 'avoid'),
-              };
-            }),
-          };
-        }
-        const merged = mergeList(
-          [...(base.allowed ?? []), ...(base.moderate ?? []), ...(base.avoid ?? [])],
-          'default'
-        );
-        return {
-          ...base,
-          summary: ov.summary ?? base.summary,
-          generalTips: ov.generalTips ?? base.generalTips,
-          ramadanNote: ov.ramadanNote !== undefined ? ov.ramadanNote : base.ramadanNote,
-          whenToSeeADoctor: ov.whenToSeeADoctor ?? base.whenToSeeADoctor,
-          evidenceStatus: ov.evidenceStatus ?? base.evidenceStatus,
-          review: ov.review !== undefined ? ov.review : base.review,
-          archived: ov.archived ?? base.archived,
-          allowed: merged.filter((i) => i.level === 'allowed'),
-          moderate: merged.filter((i) => i.level === 'moderate'),
-          avoid: merged.filter((i) => i.level === 'avoid'),
-        };
-      })
-      .filter((g) => !g.archived && diseaseGuideApprovals[g.id] !== 'rejected');
-  }, [baseDiseaseGuides, diseaseGuideOverrides, diseaseGuideApprovals]);
-
   const activeConditionGuide = useMemo(() => {
     if (activeTab !== 'conditions' || !selectedConditionId) return null;
     return resolvedDiseaseGuides.find((g) => g.id === selectedConditionId) ?? null;
   }, [activeTab, selectedConditionId, resolvedDiseaseGuides]);
-
-  useEffect(() => {
-    if (!authLoading && activeTab === 'conditions' && !conditionGuidesEnabled) {
-      setActiveTab('not_found');
-      setSelectedConditionId(undefined);
-      setSelectedConditionVariantId(undefined);
-    }
-  }, [authLoading, activeTab, conditionGuidesEnabled]);
-
-  useEffect(() => {
-    if (
-      activeTab === 'conditions' &&
-      conditionGuidesEnabled &&
-      selectedConditionId &&
-      baseDiseaseGuides.length > 0 &&
-      !activeConditionGuide
-    ) {
-      setActiveTab('not_found');
-    }
-  }, [activeTab, conditionGuidesEnabled, selectedConditionId, baseDiseaseGuides.length, activeConditionGuide]);
 
   useEffect(() => {
     const currentDish = activeTab === 'dishes' ? selectedDishModal : null;
@@ -491,10 +315,9 @@ export default function App() {
             : undefined,
         conditionVariantId:
           effectiveTab === 'conditions' ? selectedConditionVariantId : undefined,
-        databaseSubMode,
+        databaseSubMode: effectiveTab === 'database' ? 'table' : undefined,
         builderMode: builderCompareMode,
         librarySubMode,
-        authMode,
         legalTab,
       },
       lang,
@@ -507,10 +330,8 @@ export default function App() {
     showOnboarding,
     activeTab,
     conditionGuidesEnabled,
-    databaseSubMode,
     builderCompareMode,
     librarySubMode,
-    authMode,
     legalTab,
     lang,
     selectedDishModal,
@@ -532,40 +353,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showOnboarding]);
 
-  const allDishes = useMemo(
-    () =>
-      buildUnifiedDishesFromSources(
-        encyclopediaDishes,
-        adminDishes,
-        approvalOverrides,
-        recordOverrides
-      ),
-    [encyclopediaDishes, adminDishes, approvalOverrides, recordOverrides]
-  );
-
-  const allFoods = useMemo(
-    () =>
-      buildUnifiedFoodsFromSources(
-        encyclopediaFoods,
-        adminFoods,
-        approvalOverrides,
-        recordOverrides
-      ),
-    [encyclopediaFoods, adminFoods, approvalOverrides, recordOverrides]
-  );
-
-  const approvedDishes = useMemo(
-    () => allDishes.filter((d) => (d.approvalStatus ?? 'approved') === 'approved'),
-    [allDishes]
-  );
-
-  const approvedFoods = useMemo(
-    () => allFoods.filter((f) => (f.approvalStatus ?? 'approved') === 'approved'),
-    [allFoods]
-  );
-
   useEffect(() => {
-    if (!pendingDishId || approvedDishes.length === 0) return;
+    if (!pendingDishId) return;
     const found = approvedDishes.find((d) => d.id === pendingDishId) ?? null;
     if (found) {
       setSelectedDishModal(found);
@@ -574,7 +363,7 @@ export default function App() {
   }, [pendingDishId, approvedDishes]);
 
   useEffect(() => {
-    if (!pendingFoodId || approvedFoods.length === 0) return;
+    if (!pendingFoodId) return;
     const found = approvedFoods.find((f) => f.id === pendingFoodId) ?? null;
     if (found) {
       setInitialFoodDetail(found);
@@ -586,9 +375,9 @@ export default function App() {
     setSelectedDishModal(dish);
     setPendingDishId(undefined);
     const routeState: RouteState = { tab: 'dishes', dishId: dish?.id };
-    const targetPath = buildPathForRoute(routeState);
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState(routeState, '', targetPath);
+    const targetHash = buildHashForRoute(routeState);
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(routeState, '', targetHash);
     }
   }, []);
 
@@ -600,9 +389,9 @@ export default function App() {
       databaseSubMode: 'table',
       foodId: food?.id,
     };
-    const targetPath = buildPathForRoute(routeState);
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState(routeState, '', targetPath);
+    const targetHash = buildHashForRoute(routeState);
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(routeState, '', targetHash);
     }
   }, []);
 
@@ -615,10 +404,9 @@ export default function App() {
         conditionId,
         conditionVariantId: variantId,
       };
-      const targetPath = buildPathForRoute(routeState);
-      const currentFull = `${window.location.pathname}${window.location.search}`;
-      if (currentFull !== targetPath) {
-        window.history.pushState(routeState, '', targetPath);
+      const targetHash = buildHashForRoute(routeState);
+      if (window.location.hash !== targetHash) {
+        window.history.pushState(routeState, '', targetHash);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -629,11 +417,6 @@ export default function App() {
     const dishFoods = approvedDishes.map(dishToFoodItem);
     return [...approvedFoods, ...dishFoods];
   }, [approvedFoods, approvedDishes]);
-
-  const encyclopediaStats = useMemo(
-    () => computeEncyclopediaStats(allDishes, allFoods),
-    [allDishes, allFoods]
-  );
 
   const publicEncyclopediaStats = useMemo(
     () => computeEncyclopediaStats(approvedDishes, approvedFoods),
@@ -652,200 +435,6 @@ export default function App() {
       return next;
     });
   };
-
-  const handleAuthenticated = useCallback(
-    async (token: string, user: AuthUser) => {
-      setAuthToken(token);
-      setAuthLoading(true);
-      try {
-        const status = await fetchAuthStatus(token);
-        setAuthStatus(status);
-        if (user.role === 'admin') {
-          const state = await fetchAdminState(token);
-          setAdminDishes(state.adminDishes);
-          setAdminFoods(state.adminFoods);
-          setApprovalOverrides(state.approvalOverrides);
-          setRecordOverrides(state.recordOverrides);
-          setAuditLog(state.auditLog);
-        }
-        pushToast('success', `${user.displayName} (${user.role})`);
-      } catch (err) {
-        pushToast(
-          'error',
-          formatApiError(err, lang, {
-            en: 'Authentication sync failed.',
-            fr: 'Échec de synchronisation de session.',
-            ar: 'تعذر مزامنة جلسة الدخول.',
-          })
-        );
-      } finally {
-        setAuthLoading(false);
-      }
-    },
-    [lang, pushToast]
-  );
-
-  const handleSignOut = useCallback(async () => {
-    const currentToken = authToken;
-    setAuthToken(null);
-    setAuditLog([]);
-    try {
-      await logoutSession(currentToken);
-    } catch {
-      // ignore network error on logout
-    }
-    try {
-      const [status, pub, cond] = await Promise.all([
-        fetchAuthStatus(null),
-        fetchPublicEncyclopedia(),
-        fetchPublicConditions(),
-      ]);
-      setAuthStatus(status);
-      setAdminDishes(pub.publishedDishes);
-      setAdminFoods(pub.publishedFoods);
-      setApprovalOverrides(pub.approvalOverrides);
-      setRecordOverrides(pub.recordOverrides);
-      setDiseaseGuideOverrides(cond.diseaseGuideOverrides);
-      setDiseaseGuideApprovals(cond.diseaseGuideApprovals);
-    } catch {
-      setAuthStatus((prev) => ({ ...prev, user: null }));
-    }
-    pushToast('info', lang === 'ar' ? 'تم تسجيل الخروج' : lang === 'fr' ? 'Session fermée' : 'Signed out');
-  }, [authToken, lang, pushToast]);
-
-  const requireToken = useCallback((): string => {
-    if (!authToken) {
-      throw new Error('Administrator authentication is required.');
-    }
-    return authToken;
-  }, [authToken]);
-
-  const handleAddCustomDish = useCallback(
-    async (dish: AlgerianDish) => {
-      const token = requireToken();
-      const res = await createAdminDish(token, dish);
-      setAdminDishes(res.adminDishes);
-      setAuditLog(res.auditLog);
-      pushToast('success', pickText(res.dish.name, lang));
-    },
-    [lang, pushToast, requireToken]
-  );
-
-  const handleAddCustomFood = useCallback(
-    async (food: FoodItem) => {
-      const token = requireToken();
-      const res = await createAdminFood(token, food);
-      setAdminFoods(res.adminFoods);
-      setAuditLog(res.auditLog);
-      pushToast('success', pickText(res.food.name, lang));
-    },
-    [lang, pushToast, requireToken]
-  );
-
-  const handleImportCsvText = useCallback(
-    async (csvText: string) => {
-      const token = requireToken();
-      const res = await importAdminCsv(token, csvText);
-      setAdminFoods(res.adminFoods);
-      setAuditLog(res.auditLog);
-      if (res.importedCount > 0) {
-        pushToast('success', `${res.importedCount} CSV`);
-      }
-      return {
-        importedCount: res.importedCount,
-        skippedDuplicates: res.skippedDuplicates,
-        errors: res.errors,
-      };
-    },
-    [pushToast, requireToken]
-  );
-
-  const openFeedbackForRecord = useCallback(
-    (recordKey: string) => {
-      setFeedbackRecordKey(recordKey);
-      navigateTo('quality');
-      setTimeout(() => {
-        document.getElementById('report-error-section')?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
-    },
-    [navigateTo]
-  );
-
-  const handleUpdateRecordNutrition = useCallback(
-    async (
-      kind: 'dish' | 'food',
-      id: string,
-      payload: {
-        per100g?: Partial<NullableNutrientProfile>;
-        provisionalPer100g?: Partial<NullableNutrientProfile>;
-        nutrientRanges?: NutrientRangeMap;
-        servingSizeG?: number;
-        sourceRef?: string;
-        sourceUrl?: string;
-        source?: SourceMetadata;
-        assumedRecipe?: AssumedRecipe;
-        saltAssumption?: SaltAssumption;
-        specification?: LocalizedText;
-        specificationConfirmed?: boolean;
-        dataOrigin?: NutritionDataOrigin;
-        review?: ReviewRecord | null;
-      }
-    ) => {
-      const token = requireToken();
-      const res = await updateRecordNutrition(token, kind, id, payload);
-      setRecordOverrides(res.recordOverrides);
-      setAuditLog(res.auditLog);
-      pushToast('success', `${kind}:${id}`);
-    },
-    [pushToast, requireToken]
-  );
-
-  const handleSetApprovalStatus = useCallback(
-    async (key: string, status: ApprovalStatus) => {
-      const token = requireToken();
-      const res = await updateApprovalStatus(token, key, status);
-      setApprovalOverrides(res.approvalOverrides);
-      setAuditLog(res.auditLog);
-      pushToast('info', `${key} → ${status}`);
-    },
-    [pushToast, requireToken]
-  );
-
-  const handleDeleteCustomRecord = useCallback(
-    async (kind: 'dish' | 'food', id: string) => {
-      const token = requireToken();
-      const state = await deleteAdminCustomRecord(token, kind, id);
-      setAdminDishes(state.adminDishes);
-      setAdminFoods(state.adminFoods);
-      setApprovalOverrides(state.approvalOverrides);
-      setRecordOverrides(state.recordOverrides);
-      setAuditLog(state.auditLog);
-      pushToast('info', id);
-    },
-    [pushToast, requireToken]
-  );
-
-  const handleExportAdminCsv = useCallback(async () => {
-    const token = requireToken();
-    const csv = await downloadAdminCsvExport(token);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'mizanutra-encyclopedia-export.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    pushToast('success', 'CSV');
-  }, [pushToast, requireToken]);
-
-  const handleCreateBackup = useCallback(async () => {
-    const token = requireToken();
-    const res = await triggerServerBackup(token);
-    setAuditLog(res.auditLog);
-    pushToast('success', res.backup.filename);
-  }, [pushToast, requireToken]);
 
   const activeExperienceLabel = getExperienceLabel(userExperience ?? 'guest', lang);
 
@@ -886,14 +475,13 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="flex min-h-screen flex-col bg-[var(--mz-bg)] text-[var(--mz-ink)]">
+    <div id="top" className="flex min-h-screen flex-col bg-[var(--mz-bg)] pb-16 text-[var(--mz-ink)] lg:pb-0">
       <TopBarAndRibbon
         lang={lang}
         onChangeLang={setLang}
         theme={theme}
         onToggleTheme={toggleTheme}
         activeTab={activeTab}
-        databaseSubMode={databaseSubMode}
         builderMode={builderCompareMode}
         librarySubMode={librarySubMode}
         onNavigate={navigateTo}
@@ -902,7 +490,6 @@ export default function App() {
         dishCount={approvedDishes.length}
         experienceLabel={activeExperienceLabel}
         onOpenExperiencePicker={handleOpenExperiencePicker}
-        authUser={authStatus.user}
         conditionGuidesEnabled={conditionGuidesEnabled}
       />
 
@@ -917,14 +504,10 @@ export default function App() {
               <span className="font-semibold text-[var(--mz-ink-strong)]">{activeExperienceLabel}</span>
             </p>
             <span
-              data-testid="readonly-server-notice"
+              data-testid="data-source-notice"
               className="rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--mz-muted)]"
             >
-              {lang === 'ar'
-                ? 'نسخة للقراءة فقط · لا يُحفظ أي شيء على الخادم'
-                : lang === 'fr'
-                ? 'Édition lecture seule · Rien n’est enregistré sur le serveur'
-                : 'Read-only edition · Nothing is saved on the server'}
+              {t.dataSourceNote}
             </span>
           </div>
           <button
@@ -966,9 +549,11 @@ export default function App() {
                 setIncomingRecipeFood(dishToFoodItem(dish));
                 navigateTo('builder_compare', { builderMode: 'builder' });
               }}
-              onOpenAdmin={() => navigateTo('admin')}
               onOpenCompare={() => navigateTo('builder_compare', { builderMode: 'compare' })}
-              onReportError={openFeedbackForRecord}
+              onOpenGlobalSearch={() => setSearchModalOpen(true)}
+              onNavigate={navigateTo}
+              foodCount={approvedFoods.length}
+              conditionGuidesEnabled={conditionGuidesEnabled}
             />
           )}
 
@@ -976,7 +561,7 @@ export default function App() {
             <FoodDatabaseView
               lang={lang}
               foods={approvedFoods}
-              stats={encyclopediaStats}
+              stats={publicEncyclopediaStats}
               initialSelectedFood={initialFoodDetail}
               onSelectFoodDetail={selectFoodAndSyncUrl}
               compareIds={compareIds}
@@ -990,16 +575,11 @@ export default function App() {
                 setInitialCalcId('portion');
                 navigateTo('calculators');
               }}
-              onOpenAdmin={() => navigateTo('admin')}
-              isAdmin={authStatus.user?.role === 'admin'}
-              onReportError={openFeedbackForRecord}
             />
           )}
 
           {activeTab === 'conditions' &&
-            (authLoading && !conditionGuidesEnabled ? (
-              <CatalogSkeleton rows={4} />
-            ) : conditionGuidesEnabled ? (
+            (conditionGuidesEnabled ? (
               <DiseaseGuidesView
                 lang={lang}
                 guides={resolvedDiseaseGuides}
@@ -1017,7 +597,6 @@ export default function App() {
                   openDishAndSyncUrl(dish);
                 }}
                 onNavigate={navigateTo}
-                onReportError={openFeedbackForRecord}
               />
             ) : (
               <NotFoundView
@@ -1026,64 +605,6 @@ export default function App() {
                 onOpenSearch={() => setSearchModalOpen(true)}
               />
             ))}
-
-          {activeTab === 'admin' &&
-            (authStatus.user?.role === 'admin' ? (
-              <EncyclopediaAdminPanel
-                lang={lang}
-                stats={encyclopediaStats}
-                allDishes={allDishes}
-                allFoods={allFoods}
-                adminUser={authStatus.user}
-                auditLog={auditLog}
-                onAddCustomDish={handleAddCustomDish}
-                onAddCustomFood={handleAddCustomFood}
-                onImportCsvText={handleImportCsvText}
-                onUpdateRecordNutrition={handleUpdateRecordNutrition}
-                onSetApprovalStatus={handleSetApprovalStatus}
-                onDeleteCustomRecord={handleDeleteCustomRecord}
-                onExportAdminCsv={handleExportAdminCsv}
-                onCreateBackup={handleCreateBackup}
-                onSignOut={handleSignOut}
-                authToken={authToken}
-                onSyncPublicConditions={(payload) => {
-                  setDiseaseGuideOverrides(payload.diseaseGuideOverrides);
-                  if (payload.diseaseGuideApprovals) {
-                    setDiseaseGuideApprovals(payload.diseaseGuideApprovals);
-                  }
-                  if (payload.auditLog) {
-                    setAuditLog(payload.auditLog);
-                  }
-                }}
-                onRefreshAuth={async () => {
-                  if (!authToken) return;
-                  const status = await fetchAuthStatus(authToken);
-                  setAuthStatus(status);
-                }}
-              />
-            ) : (
-              <AdminAuthGate
-                lang={lang}
-                authStatus={authStatus}
-                authLoading={authLoading}
-                onAuthenticated={handleAuthenticated}
-                onSignOut={handleSignOut}
-                onBackToCatalog={() => navigateTo('dishes')}
-              />
-            ))}
-
-          {activeTab === 'login' && (
-            <UserAuthPage
-              lang={lang}
-              initialMode={authMode}
-              authStatus={authStatus}
-              authLoading={authLoading}
-              onModeChange={(nextMode) => navigateTo('login', { authMode: nextMode })}
-              onAuthenticated={handleAuthenticated}
-              onSignOut={handleSignOut}
-              onContinueExploring={() => navigateTo('dishes')}
-            />
-          )}
 
           {activeTab === 'calculators' && (
             <CalculatorsView
@@ -1146,11 +667,8 @@ export default function App() {
               lang={lang}
               dishes={approvedDishes}
               foods={approvedFoods}
-              authToken={authToken}
-              authUser={authStatus.user}
               queuedEntries={queuedDiaryEntries}
               onClearQueuedEntries={() => setQueuedDiaryEntries([])}
-              onNavigate={navigateTo}
               onNotify={pushToast}
             />
           )}
@@ -1170,7 +688,6 @@ export default function App() {
               lang={lang}
               dishes={approvedDishes}
               foods={approvedFoods}
-              initialRecordKey={feedbackRecordKey}
               onInspectDish={(dish) => {
                 navigateTo('dishes');
                 openDishAndSyncUrl(dish);
@@ -1180,7 +697,6 @@ export default function App() {
                 selectFoodAndSyncUrl(food);
               }}
               onNavigate={navigateTo}
-              onNotify={pushToast}
             />
           )}
 
@@ -1190,14 +706,6 @@ export default function App() {
               initialTab={legalTab}
               onTabChange={(next) => navigateTo('privacy', { legalTab: next })}
               onNavigate={navigateTo}
-              authUser={authStatus.user}
-              authToken={authToken}
-              onAccountDeleted={() => {
-                setAuthToken(null);
-                setAuditLog([]);
-                setAuthStatus((prev) => ({ ...prev, user: null }));
-                navigateTo('dishes');
-              }}
               onNotify={pushToast}
             />
           )}

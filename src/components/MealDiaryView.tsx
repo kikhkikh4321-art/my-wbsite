@@ -2,17 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
-  Cloud,
-  Lock,
+  HardDrive,
   Plus,
   Printer,
   Trash2,
 } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import type {
-  ActiveTab,
   AlgerianDish,
-  AuthUser,
   DailyDiaryEntry,
   DailyDiaryRecord,
   DailyDiaryTargets,
@@ -22,8 +19,6 @@ import type {
   NullableNutrientProfile,
   NutrientKey,
 } from '../types/nutrition';
-import { fetchDailyDiary, saveDailyDiary } from '../utils/api';
-import { formatApiError } from '../utils/errorMessages';
 import {
   formatNutrientValue,
   getMineralTrust,
@@ -39,11 +34,8 @@ interface MealDiaryViewProps {
   lang: Language;
   dishes: AlgerianDish[];
   foods: FoodItem[];
-  authToken: string | null;
-  authUser: AuthUser | null;
   queuedEntries?: Omit<DailyDiaryEntry, 'id'>[];
   onClearQueuedEntries?: () => void;
-  onNavigate: (tab: ActiveTab, sub?: { authMode?: 'login' | 'signup' }) => void;
   onNotify?: (tone: 'success' | 'error' | 'info', text: string) => void;
 }
 
@@ -64,11 +56,14 @@ const MEAL_SLOTS: { id: MealSlot; label: Record<Language, string> }[] = [
   { id: 'suhoor', label: { en: 'Ramadan Suhoor', fr: 'Sahour (Ramadan)', ar: 'سحور رمضان' } },
 ];
 
-const GUEST_STORAGE_PREFIX = 'mizanutra_guest_diary_v1:';
+const LOCAL_STORAGE_PREFIX = 'mizanutra_local_diary_v1:';
+const LEGACY_LOCAL_PREFIX = 'mizanutra_guest_diary_v1:';
 
-function loadGuestDiary(date: string): DailyDiaryRecord | null {
+function loadLocalDiary(date: string): DailyDiaryRecord | null {
   try {
-    const raw = window.localStorage.getItem(`${GUEST_STORAGE_PREFIX}${date}`);
+    const raw =
+      window.localStorage.getItem(`${LOCAL_STORAGE_PREFIX}${date}`) ??
+      window.localStorage.getItem(`${LEGACY_LOCAL_PREFIX}${date}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DailyDiaryRecord;
     return parsed && Array.isArray(parsed.entries) ? parsed : null;
@@ -77,11 +72,12 @@ function loadGuestDiary(date: string): DailyDiaryRecord | null {
   }
 }
 
-function saveGuestDiary(date: string, record: DailyDiaryRecord): void {
+function saveLocalDiary(date: string, record: DailyDiaryRecord): boolean {
   try {
-    window.localStorage.setItem(`${GUEST_STORAGE_PREFIX}${date}`, JSON.stringify(record));
+    window.localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${date}`, JSON.stringify(record));
+    return true;
   } catch {
-    // ignore storage quota errors
+    return false;
   }
 }
 
@@ -101,20 +97,15 @@ export function MealDiaryView({
   lang,
   dishes,
   foods,
-  authToken,
-  authUser,
   queuedEntries,
   onClearQueuedEntries,
-  onNavigate,
   onNotify,
 }: MealDiaryViewProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
   const [date, setDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [entries, setEntries] = useState<DailyDiaryEntry[]>([]);
   const [targets, setTargets] = useState<DailyDiaryTargets>(DEFAULT_TARGETS);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [syncState, setSyncState] = useState<'idle' | 'saved_cloud' | 'saved_local' | 'error'>('idle');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved_local' | 'error'>('idle');
   const [showTargetsEdit, setShowTargetsEdit] = useState(false);
 
   // Add-entry form state
@@ -141,8 +132,6 @@ export function MealDiaryView({
       .map((d) => ({
         ref: `dish:${d.id}`,
         kind: 'dish' as const,
-        dish: d,
-        food: null as FoodItem | null,
         label: pickText(d.name, lang),
         badge:
           d.dataOrigin === 'research_needed'
@@ -162,8 +151,6 @@ export function MealDiaryView({
       .map((f) => ({
         ref: `food:${f.id}`,
         kind: 'food' as const,
-        dish: null as AlgerianDish | null,
-        food: f,
         label: pickText(f.name, lang),
         badge:
           f.dataOrigin === 'research_needed'
@@ -233,108 +220,59 @@ export function MealDiaryView({
   }, [selectedMeasureId, customGramsStr, availableMeasures, multiplierStr]);
 
   const persistDiary = useCallback(
-    async (nextEntries: DailyDiaryEntry[], nextTargets: DailyDiaryTargets) => {
+    (nextEntries: DailyDiaryEntry[], nextTargets: DailyDiaryTargets) => {
       const record: DailyDiaryRecord = {
         date,
         entries: nextEntries,
         targets: nextTargets,
         updatedAt: new Date().toISOString(),
       };
-      if (authToken && authUser) {
-        setSaving(true);
-        try {
-          const saved = await saveDailyDiary(authToken, {
-            date,
-            entries: nextEntries,
-            targets: nextTargets,
-          });
-          setEntries(saved.diary.entries);
-          if (saved.diary.targets) setTargets(saved.diary.targets);
-          setSyncState('saved_cloud');
-        } catch (err) {
-          setSyncState('error');
-          onNotify?.(
-            'error',
-            formatApiError(err, lang, {
-              en: 'Unable to save diary.',
-              fr: 'Impossible d’enregistrer le journal.',
-              ar: 'تعذر حفظ المفكرة الغذائية.',
-            })
-          );
-        } finally {
-          setSaving(false);
-        }
-      } else {
-        saveGuestDiary(date, record);
-        setSyncState('saved_local');
+      const ok = saveLocalDiary(date, record);
+      setSaveStatus(ok ? 'saved_local' : 'error');
+      if (!ok) {
+        onNotify?.(
+          'error',
+          tr(
+            'Unable to save to browser storage (storage may be full or disabled).',
+            'Impossible d’enregistrer dans le stockage local du navigateur.',
+            'تعذر الحفظ في التخزين المحلي للمتصفح (قد يكون ممتلئاً أو معطلاً).'
+          )
+        );
       }
     },
-    [authToken, authUser, date, onNotify]
+    [date, lang, onNotify]
   );
 
-  // Load diary for selected date
+  // Load diary from localStorage for the selected date
   useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      try {
-        let loadedEntries: DailyDiaryEntry[] = [];
-        let loadedTargets: DailyDiaryTargets = DEFAULT_TARGETS;
-        if (authToken && authUser) {
-          const res = await fetchDailyDiary(authToken, date);
-          if (!active) return;
-          if (res.diary) {
-            loadedEntries = res.diary.entries;
-            loadedTargets = res.diary.targets ?? DEFAULT_TARGETS;
-          }
-          setSyncState('saved_cloud');
-        } else {
-          const local = loadGuestDiary(date);
-          if (local) {
-            loadedEntries = local.entries;
-            loadedTargets = local.targets ?? DEFAULT_TARGETS;
-            setSyncState('saved_local');
-          } else {
-            setSyncState('idle');
-          }
-        }
+    let loadedEntries: DailyDiaryEntry[] = [];
+    let loadedTargets: DailyDiaryTargets = DEFAULT_TARGETS;
+    const local = loadLocalDiary(date);
+    if (local) {
+      loadedEntries = local.entries;
+      loadedTargets = local.targets ?? DEFAULT_TARGETS;
+      setSaveStatus('saved_local');
+    } else {
+      setSaveStatus('idle');
+    }
 
-        if (queuedEntries && queuedEntries.length > 0) {
-          const additions: DailyDiaryEntry[] = queuedEntries.map((item, idx) => ({
-            ...item,
-            id: `diary-${Date.now()}-${idx}`,
-          }));
-          loadedEntries = [...loadedEntries, ...additions];
-          onClearQueuedEntries?.();
-          setEntries(loadedEntries);
-          setTargets(loadedTargets);
-          await persistDiary(loadedEntries, loadedTargets);
-        } else {
-          setEntries(loadedEntries);
-          setTargets(loadedTargets);
-        }
-      } catch (err) {
-        if (active) {
-          setSyncState('error');
-          onNotify?.(
-            'error',
-            formatApiError(err, lang, {
-              en: 'Unable to load diary.',
-              fr: 'Impossible de charger le journal.',
-              ar: 'تعذر تحميل المفكرة الغذائية.',
-            })
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [date, authToken, authUser]);
+    if (queuedEntries && queuedEntries.length > 0) {
+      const additions: DailyDiaryEntry[] = queuedEntries.map((item, idx) => ({
+        ...item,
+        id: `diary-${Date.now()}-${idx}`,
+      }));
+      loadedEntries = [...loadedEntries, ...additions];
+      onClearQueuedEntries?.();
+      setEntries(loadedEntries);
+      setTargets(loadedTargets);
+      persistDiary(loadedEntries, loadedTargets);
+    } else {
+      setEntries(loadedEntries);
+      setTargets(loadedTargets);
+    }
+  }, [date]);
 
-  const handleAddEntry = async () => {
+  const handleAddEntry = () => {
     if (!activeCatalogSelection) return;
     const chosenMeasure = availableMeasures.find((m) => m.id === selectedMeasureId);
     const mult = Number(multiplierStr) || 1;
@@ -355,14 +293,14 @@ export function MealDiaryView({
 
     const next = [...entries, entry];
     setEntries(next);
-    await persistDiary(next, targets);
+    persistDiary(next, targets);
     onNotify?.('success', `${pickText(activeCatalogSelection.name, lang)} (${resolvedGrams} g)`);
   };
 
-  const handleRemoveEntry = async (entryId: string) => {
+  const handleRemoveEntry = (entryId: string) => {
     const next = entries.filter((e) => e.id !== entryId);
     setEntries(next);
-    await persistDiary(next, targets);
+    persistDiary(next, targets);
   };
 
   const dailySummary = useMemo(() => {
@@ -522,38 +460,23 @@ export function MealDiaryView({
         </div>
       </div>
 
-      {/* Persistence Banner */}
+      {/* Local-Only Storage Banner */}
       <div className="no-print flex flex-col gap-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
-        {authUser ? (
-          <div className="flex items-center gap-2.5 text-xs text-[var(--mz-good-text)]">
-            <Cloud className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              {saving
-                ? tr('Saving to account...', 'Enregistrement...', 'جاري الحفظ...')
-                : tr(
-                    `Synced to member account (${authUser.displayName}) — persistent across devices.`,
-                    `Synchronisé avec votre compte (${authUser.displayName}).`,
-                    `متزامن مع حسابك (${authUser.displayName}) ومحفوظ على الخادم.`
-                  )}
-            </span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2.5 text-xs text-[var(--mz-muted)]">
-            <Lock className="h-4 w-4 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
-            <span>
-              {tr(
-                'Browser-only storage: nothing you enter here is saved on the server in this read-only edition.',
-                'Stockage local uniquement : rien de ce que vous saisissez n’est enregistré sur le serveur dans cette version en lecture seule.',
-                'حفظ محلي في المتصفح فقط: لا يتم حفظ أي بيانات تدخلها هنا على الخادم في هذه النسخة المخصصة للقراءة فقط.'
-              )}
-            </span>
-          </div>
-        )}
+        <div className="flex items-center gap-2.5 text-xs text-[var(--mz-muted)]">
+          <HardDrive className="h-4 w-4 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
+          <span>
+            {tr(
+              'Stored on this device only: your meal diary entries and targets are saved locally in your browser storage and never leave this device.',
+              'Stocké uniquement sur cet appareil : vos repas et objectifs sont enregistrés localement dans votre navigateur et ne quittent jamais cet appareil.',
+              'يُحفظ على هذا الجهاز فقط: تبقى وجباتك وأهدافك مخزّنة محلياً في متصفحك ولا تُرسل إلى أي مكان.'
+            )}
+          </span>
+        </div>
         <div className="flex items-center gap-2 shrink-0">
-          {syncState === 'saved_cloud' && (
+          {saveStatus === 'saved_local' && (
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--mz-good-text)]">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {tr('Saved', 'Enregistré', 'محفوظ')}
+              {tr('Saved locally', 'Enregistré localement', 'محفوظ محلياً')}
             </span>
           )}
         </div>
@@ -570,7 +493,7 @@ export function MealDiaryView({
               type="button"
               onClick={() => {
                 setTargets(DEFAULT_TARGETS);
-                void persistDiary(entries, DEFAULT_TARGETS);
+                persistDiary(entries, DEFAULT_TARGETS);
               }}
               className="cursor-pointer text-xs font-semibold text-[var(--mz-primary)] hover:underline"
             >
@@ -609,7 +532,7 @@ export function MealDiaryView({
             <button
               type="button"
               onClick={() => {
-                void persistDiary(entries, targets);
+                persistDiary(entries, targets);
                 setShowTargetsEdit(false);
               }}
               className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-4 py-1.5 text-xs font-semibold text-white"
@@ -790,7 +713,7 @@ export function MealDiaryView({
             </span>
             <button
               type="button"
-              onClick={() => void handleAddEntry()}
+              onClick={handleAddEntry}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -820,11 +743,7 @@ export function MealDiaryView({
             </div>
           )}
 
-          {loading ? (
-            <p className="py-6 text-center text-xs text-[var(--mz-muted)]">
-              {tr('Loading diary...', 'Chargement...', 'جاري تحميل المفكرة...')}
-            </p>
-          ) : entries.length === 0 ? (
+          {entries.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[var(--mz-border)] p-8 text-center text-sm text-[var(--mz-muted)]">
               {tr(
                 'No meals logged for this date yet. Add a dish or food on the left, or log a Ramadan Iftar/Suhoor preset.',
@@ -885,7 +804,7 @@ export function MealDiaryView({
                               </div>
                               <button
                                 type="button"
-                                onClick={() => void handleRemoveEntry(entry.id)}
+                                onClick={() => handleRemoveEntry(entry.id)}
                                 aria-label={tr(`Remove ${entry.label.en}`, `Supprimer ${entry.label.fr}`, `حذف ${entry.label.ar}`)}
                                 className="no-print cursor-pointer rounded-lg p-1.5 text-[var(--mz-high-text)] hover:bg-[var(--mz-high-bg)]"
                               >

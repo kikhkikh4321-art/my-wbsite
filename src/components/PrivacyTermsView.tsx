@@ -2,16 +2,13 @@ import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Database,
-  Download,
   FileText,
   Lock,
   Scale,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import type { ActiveTab, AuthUser, Language } from '../types/nutrition';
-import { deleteMyAccount, exportMyAccountData } from '../utils/api';
-import { formatApiError } from '../utils/errorMessages';
+import type { ActiveTab, Language } from '../types/nutrition';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 
 interface PrivacyTermsViewProps {
@@ -19,9 +16,6 @@ interface PrivacyTermsViewProps {
   initialTab?: 'privacy' | 'terms';
   onTabChange?: (next: 'privacy' | 'terms') => void;
   onNavigate: (tab: ActiveTab) => void;
-  authUser: AuthUser | null;
-  authToken?: string | null;
-  onAccountDeleted?: () => void;
   onNotify: (tone: 'success' | 'error' | 'info', text: string) => void;
 }
 
@@ -30,18 +24,11 @@ export function PrivacyTermsView({
   initialTab = 'privacy',
   onTabChange,
   onNavigate,
-  authUser,
-  authToken,
-  onAccountDeleted,
   onNotify,
 }: PrivacyTermsViewProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
   const [activeSubTab, setActiveSubTab] = useState<'privacy' | 'terms'>(initialTab);
   const [clearedLocal, setClearedLocal] = useState(false);
-  const [exportingFormat, setExportingFormat] = useState<'json' | 'csv' | null>(null);
-  const [showDeleteForm, setShowDeleteForm] = useState(false);
-  const [deletePassword, setDeletePassword] = useState('');
-  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     setActiveSubTab(initialTab);
@@ -52,80 +39,17 @@ export function PrivacyTermsView({
     onTabChange?.(next);
   };
 
-  const handleExportPersonalData = async (format: 'json' | 'csv') => {
-    if (!authToken) return;
-    setExportingFormat(format);
-    try {
-      const content = await exportMyAccountData(authToken, format);
-      const mime = format === 'csv' ? 'text/csv;charset=utf-8;' : 'application/json;charset=utf-8;';
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `mizanutra-personal-data.${format}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      onNotify(
-        'success',
-        tr(
-          `Personal data exported (${format.toUpperCase()}).`,
-          `Données personnelles exportées (${format.toUpperCase()}).`,
-          `تم تصدير معطياتك الشخصية (${format.toUpperCase()}).`
-        )
-      );
-    } catch (err) {
-      onNotify(
-        'error',
-        formatApiError(err, lang, {
-          en: 'Export failed.',
-          fr: 'Échec de l’export.',
-          ar: 'تعذر التصدير.',
-        })
-      );
-    } finally {
-      setExportingFormat(null);
-    }
-  };
-
-  const handleDeleteOwnAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!authToken || !deletePassword) return;
-    setDeletingAccount(true);
-    try {
-      await deleteMyAccount(authToken, deletePassword);
-      setDeletePassword('');
-      setShowDeleteForm(false);
-      onNotify(
-        'info',
-        tr(
-          'Your account and server diary records have been permanently deleted.',
-          'Votre compte et votre journal serveur ont été définitivement supprimés.',
-          'تم حذف حسابك وسجلات مفكرتك من الخادم نهائياً.'
-        )
-      );
-      onAccountDeleted?.();
-    } catch (err) {
-      onNotify(
-        'error',
-        formatApiError(err, lang, {
-          en: 'Unable to delete account.',
-          fr: 'Suppression impossible.',
-          ar: 'تعذر حذف الحساب.',
-        })
-      );
-    } finally {
-      setDeletingAccount(false);
-    }
-  };
-
   const handleClearGuestData = () => {
     try {
       const keysToDelete: string[] = [];
       for (let i = 0; i < window.localStorage.length; i++) {
         const k = window.localStorage.key(i);
-        if (k && (k.startsWith('mizanutra_guest_diary_v1:') || k === 'mizan_saved_recipes')) {
+        if (
+          k &&
+          (k.startsWith('mizanutra_local_diary_v1:') ||
+            k.startsWith('mizanutra_guest_diary_v1:') ||
+            k === 'mizan_saved_recipes')
+        ) {
           keysToDelete.push(k);
         }
       }
@@ -269,9 +193,9 @@ export function PrivacyTermsView({
               <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
                 <h3 className="text-sm font-bold text-[var(--mz-ink-strong)]">
                   {tr(
-                    'B. Guest Local Storage vs Signed-In Account Sync',
-                    'B. Stockage Navigateur (Invité) vs Compte Membre Synchronisé',
-                    'ب. التخزين المحلي للزائر مقابل مزامنة حساب العضو'
+                    'B. Browser-Only Local Storage (Zero Backend)',
+                    'B. Stockage Local Navigateur (Sans Serveur)',
+                    'ب. التخزين المحلي داخل المتصفح فقط (بدون خادم)'
                   )}
                 </h3>
                 <ul className="mt-2 space-y-2 text-xs leading-relaxed text-[var(--mz-muted)]">
@@ -279,9 +203,9 @@ export function PrivacyTermsView({
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
                     <span>
                       {tr(
-                        'Without signing in: language, dark/light theme, onboarding profile choice, recipe builder drafts, and guest meal diary previews stay strictly in your browser localStorage.',
-                        'Sans compte : langue, thème, profil d’accueil, recettes sauvegardées et aperçu du journal alimentaire restent exclusivement dans le stockage local de votre navigateur.',
-                        'دون تسجيل الدخول: تبقى تفضيلات اللغة والمظهر وتجربة البداية ومسودات المفكرة في التخزين المحلي لمتصفحك فقط.'
+                        'Language, dark/light theme, onboarding profile choice, recipe builder drafts, and meal diary entries stay strictly in your browser localStorage on this device.',
+                        'La langue, le thème, le profil d’accueil, les recettes sauvegardées et le journal alimentaire restent exclusivement dans le stockage local de votre navigateur.',
+                        'تبقى تفضيلات اللغة والمظهر وتجربة البداية ومسودات الوصفات ومفكرة الوجبات في التخزين المحلي لمتصفحك على هذا الجهاز فقط.'
                       )}
                     </span>
                   </li>
@@ -289,9 +213,9 @@ export function PrivacyTermsView({
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
                     <span>
                       {tr(
-                        'Read-only public release: public sign-up is disabled and nothing you enter or log as a visitor is saved on MIZANUTRA servers. Zero advertising trackers, analytics cookies, or third-party data sales exist.',
-                        'Version publique en lecture seule : l’inscription publique est désactivée et aucune donnée saisie par les visiteurs n’est enregistrée sur les serveurs MIZANUTRA. Aucun traceur publicitaire ni vente de données.',
-                        'نسخة عامة للقراءة فقط: التسجيل العام معطّل ولا يتم حفظ أي بيانات يدخلها الزوار على خوادم ميزانوترا، دون أي تتبع إعلاني أو مشاركة مع أطراف ثالثة.'
+                        'Fully static website: there are no user accounts, no backend database, no advertising trackers, no analytics cookies, and no third-party data sales.',
+                        'Site entièrement statique : aucun compte utilisateur, aucune base de données distante, aucun traceur publicitaire ni revente de données.',
+                        'موقع ثابت بالكامل: لا توجد حسابات مستخدمين أو قاعدة بيانات خلفية أو أدوات تتبع إعلاني أو بيع للبيانات.'
                       )}
                     </span>
                   </li>
@@ -301,16 +225,33 @@ export function PrivacyTermsView({
               <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
                 <h3 className="text-sm font-bold text-[var(--mz-ink-strong)]">
                   {tr(
-                    'C. Rights of Access, Rectification & Erasure',
-                    'C. Droits d’Accès, de Rectification et de Suppression',
-                    'ج. حقوق الاطلاع والتصحيح والمسح'
+                    'C. Contact Form Submissions (Web3Forms)',
+                    'C. Messages du Formulaire de Contact (Web3Forms)',
+                    'ج. رسائل نموذج التواصل (Web3Forms)'
                   )}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--mz-muted)]">
                   {tr(
-                    'You retain complete control to inspect, modify, print, or delete your logged meals at any time, and to clear local browser entries in one click from this page or request full account erasure via the Contact page.',
-                    'Vous disposez à tout moment du droit de consulter, modifier, imprimer ou supprimer vos entrées alimentaires, d’effacer le stockage local ci-contre, ou de demander la suppression complète de votre compte via la page Contact.',
-                    'يمكنك في أي وقت الاطلاع على وجباتك المسجلة أو تعديلها أو طباعتها أو حذفها، ومسح المعطيات المحلية بنقرة واحدة من هذه الصفحة أو طلب حذف الحساب بالكامل عبر صفحة التواصل.'
+                    'Messages voluntarily submitted through the Contact & Scientific Contributions form (name, topic, optional reference, and message details) are processed by a third-party form service (Web3Forms) solely to deliver your message to the site owner.',
+                    'Les messages envoyés volontairement via le formulaire de contact (nom, objet, référence optionnelle et détails) sont traités par un service tiers de formulaire (Web3Forms) uniquement pour être transmis au propriétaire du site.',
+                    'تُعالج الرسائل المقدمة طوعاً عبر نموذج التواصل والمساهمات العلمية (الاسم، الموضوع، المرجع الاختياري، والتفاصيل) بواسطة خدمة نماذج خارجية (Web3Forms) فقط لإيصال رسالتك إلى مالك الموقع.'
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <h3 className="text-sm font-bold text-[var(--mz-ink-strong)]">
+                  {tr(
+                    'D. Rights of Access, Rectification & Erasure',
+                    'D. Droits d’Accès, de Rectification et de Suppression',
+                    'د. حقوق الاطلاع والتصحيح والمسح'
+                  )}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--mz-muted)]">
+                  {tr(
+                    'You retain complete control to inspect, modify, print, or delete your logged meals at any time, and to clear local browser entries in one click from this page or request full erasure of submitted contact notes via the Contact page.',
+                    'Vous disposez à tout moment du droit de consulter, modifier, imprimer ou supprimer vos entrées alimentaires, d’effacer le stockage local ci-contre, ou de demander la suppression des messages envoyés via la page Contact.',
+                    'يمكنك في أي وقت الاطلاع على وجباتك المسجلة أو تعديلها أو طباعتها أو حذفها، ومسح المعطيات المحلية بنقرة واحدة من هذه الصفحة أو طلب حذف الرسائل المرسلة عبر صفحة التواصل.'
                   )}
                 </p>
               </div>
@@ -324,105 +265,12 @@ export function PrivacyTermsView({
                 <span>{tr('Your Active Session Status', 'État Actuel de Vos Données', 'حالة المعطيات الحالية')}</span>
               </div>
               <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
-                {authUser
-                  ? tr(
-                      `Signed in as ${authUser.email} (${authUser.role}). Server diary saves use authenticated Bearer tokens kept strictly in memory.`,
-                      `Connecté en tant que ${authUser.email}. Les jetons de session restent exclusivement en mémoire vive.`,
-                      `تم تسجيل الدخول بـ ${authUser.email}. تبقى رموز الجلسة في الذاكرة المؤقتة فقط.`
-                    )
-                  : tr(
-                      'Browsing as Guest. Meal diary entries and saved recipes are stored only inside this browser until cleared.',
-                      'Navigation en mode Invité. Le journal alimentaire et les recettes restent uniquement dans ce navigateur.',
-                      'التصفح كزائر. تُحفظ مفكرة الوجبات والوصفات محلياً في هذا المتصفح فقط.'
-                    )}
+                {tr(
+                  'Static local-only mode. Meal diary entries, preferences, and saved recipes stay strictly on this device inside browser storage until you clear them.',
+                  'Mode statique local. Le journal alimentaire, les préférences et les recettes restent uniquement sur cet appareil jusqu’à suppression.',
+                  'وضع محلي ثابت. تبقى مفكرة الوجبات والتفضيلات والوصفات على هذا الجهاز فقط داخل المتصفح حتى تقوم بمسحها.'
+                )}
               </p>
-              {authUser && authToken && (
-                <div className="space-y-2.5 border-t border-[var(--mz-border)] pt-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--mz-primary)]">
-                    {tr('Law 18-07 Self-Service Rights', 'Droits Loi 18-07', 'حقوق القانون 18-07')}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={exportingFormat !== null}
-                      onClick={() => void handleExportPersonalData('json')}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] disabled:opacity-50"
-                    >
-                      <Download className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-                      <span>{tr('Export JSON', 'Exporter JSON', 'تصدير JSON')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={exportingFormat !== null}
-                      onClick={() => void handleExportPersonalData('csv')}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] disabled:opacity-50"
-                    >
-                      <Download className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-                      <span>{tr('Export CSV', 'Exporter CSV', 'تصدير CSV')}</span>
-                    </button>
-                  </div>
-
-                  {authUser.id !== 'env-admin' && (
-                    <div className="pt-1">
-                      {!showDeleteForm ? (
-                        <button
-                          type="button"
-                          onClick={() => setShowDeleteForm(true)}
-                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-high-text)] hover:bg-[var(--mz-high-bg)]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{tr('Delete My Account Permanently', 'Supprimer Mon Compte', 'حذف حسابي نهائياً')}</span>
-                        </button>
-                      ) : (
-                        <form
-                          onSubmit={handleDeleteOwnAccount}
-                          className="space-y-2 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3"
-                        >
-                          <label
-                            htmlFor="privacy-delete-pw"
-                            className="block text-[11px] font-semibold text-[var(--mz-high-text)]"
-                          >
-                            {tr(
-                              'Confirm password to permanently delete account & diary:',
-                              'Confirmez votre mot de passe pour supprimer le compte :',
-                              'أدخل كلمة المرور لتأكيد الحذف النهائي للحساب:'
-                            )}
-                          </label>
-                          <input
-                            id="privacy-delete-pw"
-                            type="password"
-                            required
-                            value={deletePassword}
-                            onChange={(e) => setDeletePassword(e.target.value)}
-                            className="w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1.5 text-xs text-[var(--mz-ink-strong)]"
-                          />
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowDeleteForm(false);
-                                setDeletePassword('');
-                              }}
-                              className="cursor-pointer px-2 py-1 text-[11px] font-semibold text-[var(--mz-muted)]"
-                            >
-                              {tr('Cancel', 'Annuler', 'إلغاء')}
-                            </button>
-                            <button
-                              type="submit"
-                              disabled={deletingAccount}
-                              className="cursor-pointer rounded-lg bg-[var(--mz-high-text)] px-3 py-1.5 text-[11px] font-semibold text-white disabled:opacity-50"
-                            >
-                              {deletingAccount
-                                ? tr('Deleting...', 'Suppression...', 'جارٍ الحذف...')
-                                : tr('Confirm Delete', 'Confirmer', 'تأكيد الحذف')}
-                            </button>
-                          </div>
-                        </form>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
 
               <button
                 type="button"
@@ -441,7 +289,7 @@ export function PrivacyTermsView({
                 onClick={() => onNavigate('about')}
                 className="inline-flex w-full cursor-pointer items-center justify-center rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
               >
-                {tr('Contact / Data Deletion Request', 'Contacter / Demander la Suppression', 'التواصل أو طلب حذف الحساب')}
+                {tr('About & Data Source', 'À propos & Sources', 'حول المنصة ومصدر البيانات')}
               </button>
             </div>
           </aside>
@@ -497,13 +345,13 @@ export function PrivacyTermsView({
 
             <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4 space-y-2">
               <h3 className="text-sm font-bold text-[var(--mz-ink-strong)]">
-                {tr('4. Acceptable & Editorial Contributions', '4. Contributions Scientifiques & Éditoriales', '4. المساهمات العلمية والتحكيم')}
+                {tr('4. Data Source & Editorial Updates', '4. Source des Données & Mises à Jour', '4. مصدر البيانات والتحديثات')}
               </h3>
               <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
                 {tr(
-                  'Encyclopedia updates submitted by administrators undergo validation, duplicate detection, Atwater consistency checks, and audit logging before appearing in the approved public catalog.',
-                  'Toute mise à jour administrateur passe par une validation structurelle, une détection des doublons, un contrôle d’Atwater et un journal d’audit avant publication.',
-                  'تخضع كل إضافة أو تعديل في الموسوعة للفحص العلمي التلقائي ومنع التكرار والتحقق من توازن الطاقة وسجل التدقيق قبل النشر العام.'
+                  'Catalog content is maintained and updated directly by the site owner. Updates undergo structural validation, duplicate detection, and Atwater energy checks before publication.',
+                  'Le contenu du catalogue est maintenu et mis à jour directement par le propriétaire du site, après validation structurelle et contrôles de cohérence.',
+                  'تتم صيانة وتحديث محتوى الموسوعة مباشرة من طرف مالك الموقع بعد الفحص البنيوي ومنع التكرار والتحقق من توازن الطاقة.'
                 )}
               </p>
             </div>

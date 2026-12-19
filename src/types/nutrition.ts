@@ -297,8 +297,6 @@ export type ActiveTab =
   | 'about'
   | 'quality'
   | 'privacy'
-  | 'admin'
-  | 'login'
   | 'not_found';
 
 export type EncyclopediaStats = {
@@ -312,29 +310,6 @@ export type EncyclopediaStats = {
   calculatedOrEstimatedCount: number;
   researchNeededCount: number;
   pendingReviewCount: number;
-};
-
-export type AuthRole = 'user' | 'admin';
-
-export type AuthUser = {
-  id: string;
-  email: string;
-  displayName: string;
-  role: AuthRole;
-  reviewerId?: string | null;
-  emailVerified?: boolean;
-  totpEnabled?: boolean;
-};
-
-export type AuthStatusInfo = {
-  user: AuthUser | null;
-  features?: {
-    publicSignupEnabled: boolean;
-    emailFlowsEnabled: boolean;
-    smtpConfigured: boolean;
-    totpSupported: boolean;
-    conditionGuidesEnabled?: boolean;
-  };
 };
 
 export type EncyclopediaRecordOverride = {
@@ -354,14 +329,6 @@ export type EncyclopediaRecordOverride = {
   review?: ReviewRecord | null;
   updatedAt: string;
   updatedBy?: string;
-};
-
-export type AdminAuditEntry = {
-  id: string;
-  at: string;
-  actorEmail: string;
-  action: string;
-  target: string;
 };
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'iftar' | 'suhoor';
@@ -388,27 +355,5 @@ export type DailyDiaryRecord = {
   date: string;
   entries: DailyDiaryEntry[];
   targets?: DailyDiaryTargets;
-  updatedAt: string;
-};
-
-export type FeedbackCategory =
-  | 'nutrient_error'
-  | 'source_correction'
-  | 'missing_item'
-  | 'translation'
-  | 'other';
-
-export type FeedbackStatus = 'open' | 'reviewed' | 'resolved';
-
-export type FeedbackReport = {
-  id: string;
-  recordKey?: string | null;
-  category: FeedbackCategory;
-  message: string;
-  suggestedSourceUrl?: string | null;
-  contactEmail?: string | null;
-  status: FeedbackStatus;
-  adminNotes?: string | null;
-  createdAt: string;
   updatedAt: string;
 };

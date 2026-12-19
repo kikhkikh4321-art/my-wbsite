@@ -1,5 +1,3 @@
-import type { AuthStatusInfo } from '../types/nutrition';
-
 export function getDefaultConditionGuidesEnabled(): boolean {
   const env = (import.meta as unknown as { env?: Record<string, string | boolean | undefined> }).env;
   const raw = env?.VITE_ENABLE_CONDITION_GUIDES;
@@ -8,9 +6,6 @@ export function getDefaultConditionGuidesEnabled(): boolean {
   return true;
 }
 
-export function isConditionGuidesEnabledClient(authStatus?: AuthStatusInfo | null): boolean {
-  if (authStatus?.features?.conditionGuidesEnabled !== undefined) {
-    return authStatus.features.conditionGuidesEnabled;
-  }
+export function isConditionGuidesEnabledClient(): boolean {
   return getDefaultConditionGuidesEnabled();
 }

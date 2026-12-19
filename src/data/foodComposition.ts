@@ -123,6 +123,11 @@ export const FOOD_COMPOSITION_DB: FoodItem[] = [
       fr: 'Blé vert torréfié concassé sec (frik) ; valeurs basées sur des tables génériques USDA/FAO de blé complet en attente d’une fiche cultivar ou analyse algérienne dédiée.',
       ar: 'قمح أخضر محمص ومجروش جاف (فريك)؛ يعتمد على جداول حبوب القمح الكاملة العامة دون معرف FDC منفرد وبانتظار تحليل محلي.',
     },
+    proxyFor: {
+      en: 'Proxy value: composite USDA/FAO dry whole-grain wheat tables stand in for Algerian roasted immature green wheat (frik). Actual roasting moisture and mineral content may differ.',
+      fr: 'Valeur proxy : des tables génériques USDA/FAO de blé complet sec représentent le frik algérien (blé vert torréfié). La teneur réelle en eau et minéraux peut différer.',
+      ar: 'قيمة تقريبية (بديل): جداول القمح الكامل الجاف العامة تمثل الفريك الجزائري المحمص؛ قد تختلف الرطوبة والمعادن الفعلية.',
+    },
     moistureYieldNote: {
       en: 'Dry grain; triples in weight when simmered in soup broth.',
       fr: 'Grain sec ; triple de poids à la cuisson en soupe.',

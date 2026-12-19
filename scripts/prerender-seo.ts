@@ -1,14 +1,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  resolveBuildSiteUrl,
-  resolveConditionGuidesEnabled,
-} from '../server/releaseConfig.ts';
 import { DISEASE_GUIDES } from '../src/data/diseaseGuides.ts';
 import type { DiseaseGuide } from '../src/types/diseaseGuides.ts';
 import { buildUnifiedDishes, buildUnifiedFoods } from '../src/utils/encyclopediaEngine.ts';
 import type { AlgerianDish, FoodItem } from '../src/types/nutrition.ts';
 import { getDocumentTitle, type RouteState } from '../src/utils/routing.ts';
+
+function resolveStaticSiteUrl(override?: string): string {
+  const raw = (override || process.env.SITE_URL || process.env.VITE_SITE_URL || 'https://mizanutra.cv').trim();
+  return raw.replace(/\/+$/, '');
+}
+
+function resolveStaticGuidesEnabled(override?: boolean): boolean {
+  if (typeof override === 'boolean') return override;
+  const raw = process.env.VITE_ENABLE_CONDITION_GUIDES?.trim().toLowerCase();
+  return raw === 'false' || raw === '0' ? false : true;
+}
 
 function escapeHtmlAttr(str: string): string {
   return str
@@ -197,27 +204,6 @@ function buildStaticSpecs(siteUrl: string, conditionGuidesEnabled: boolean): Pag
         'Terms of use and educational clinical nutrition disclaimer for MIZANUTRA.',
     },
     {
-      routePath: '/login',
-      relOutputPath: 'login/index.html',
-      state: { tab: 'login', authMode: 'login' },
-      description: 'Sign in to MIZANUTRA member or curator features.',
-      noindex: true,
-    },
-    {
-      routePath: '/signup',
-      relOutputPath: 'signup/index.html',
-      state: { tab: 'login', authMode: 'signup' },
-      description: 'Member account access status for MIZANUTRA.',
-      noindex: true,
-    },
-    {
-      routePath: '/admin',
-      relOutputPath: 'admin/index.html',
-      state: { tab: 'admin' },
-      description: 'MIZANUTRA protected encyclopedia administration portal.',
-      noindex: true,
-    },
-    {
       routePath: '/404',
       relOutputPath: '404.html',
       state: { tab: 'not_found' },
@@ -388,8 +374,8 @@ export function prerenderDistHtml(
     throw new Error(`Missing built template HTML at ${templatePath}`);
   }
   const templateHtml = fs.readFileSync(templatePath, 'utf8');
-  const siteUrl = resolveBuildSiteUrl(siteUrlRaw);
-  const conditionGuidesEnabled = resolveConditionGuidesEnabled(enableConditionGuides);
+  const siteUrl = resolveStaticSiteUrl(siteUrlRaw);
+  const conditionGuidesEnabled = resolveStaticGuidesEnabled(enableConditionGuides);
 
   const dishes = buildUnifiedDishes().filter(
     (d) => (d.approvalStatus ?? 'approved') === 'approved'

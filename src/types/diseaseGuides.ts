@@ -142,7 +142,7 @@ export interface DiseaseGuideOverride {
   addedItems?: Record<string, DiseaseGuideItem[]>;
   /**
    * Legacy 1->many split or unknown item overrides that could not be auto-applied safely
-   * and are quarantined for human clinical re-review in /admin. Never applied publicly.
+   * and are quarantined for clinical re-review. Never applied publicly.
    */
   legacyNeedsReReview?: QuarantinedLegacyOverride[];
   updatedAt: string;

@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /api/
-Sitemap: https://example.org/sitemap.xml
+
+Sitemap: https://mizanutra.cv/sitemap.xml

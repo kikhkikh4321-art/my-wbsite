@@ -47,4 +47,4 @@ Verification command: `npm run crosscheck:data` (against `docs/crosscheck-refere
 
 - **4 Encyclopedia Dishes**: `zviti-bousaadi`, `aich-el-har-aures`, `taguella-hoggar`, `mardoud-saharien`.
 - **5 Encyclopedia Foods**: `raib-fermented-milk`, `klila-dried-cheese`, `cherbet-lemon-drink`, `ras-el-hanout-spice`, `gueddid-dried-meat`.
-- All 9 records return `null` (`"Unavailable"`) across every nutrient in public UI, totals, search, compare, calculators, JSON-LD, and `/api/encyclopedia/public`. Draft numbers are preserved strictly in admin-only `provisionalPer100g`.
+- All 9 records return `null` (`"Unavailable"`) across every nutrient in public UI, totals, search, compare, calculators, and JSON-LD. Draft numbers are preserved strictly in source `provisionalPer100g` and never displayed publicly.

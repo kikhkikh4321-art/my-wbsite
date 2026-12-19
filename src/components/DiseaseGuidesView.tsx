@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Flag,
   HelpCircle,
   Moon,
   Printer,
@@ -41,7 +40,6 @@ interface DiseaseGuidesViewProps {
   onInspectFood: (food: FoodItem) => void;
   onInspectDish: (dish: AlgerianDish) => void;
   onNavigate: (tab: ActiveTab) => void;
-  onReportError: (recordKey: string) => void;
 }
 
 const CATEGORY_LABELS: Record<DiseaseClinicalCategory | 'all', { en: string; fr: string; ar: string }> = {
@@ -78,7 +76,6 @@ export function DiseaseGuidesView({
   onInspectFood,
   onInspectDish,
   onNavigate,
-  onReportError,
 }: DiseaseGuidesViewProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
@@ -208,13 +205,13 @@ export function DiseaseGuidesView({
         </div>
         <div className="space-y-1">
           <p className="font-semibold text-[var(--mz-ink-strong)]">
-            {tr('3. Three-Level Governance', '3. Gouvernance à Trois Niveaux', '3. حوكمة المستويات الثلاثة')}
+            {tr('3. Three-Level Governance & Data Source', '3. Gouvernance & Source des Données', '3. حوكمة المستويات الثلاثة ومصدر البيانات')}
           </p>
           <p>
             {tr(
-              'Moving a food to a less restrictive list (Avoid → Moderate or Moderate → Allowed) is blocked on the server unless performed by an allow-listed reviewer with a written clinical justification.',
-              'Le passage d’un aliment vers un niveau moins restrictif (À éviter → Modéré → Autorisé) est bloqué sur le serveur sans réviseur agréé et justification écrite.',
-              'يمنع النظام نقل أي غذاء إلى فئة أقل تقييداً (من يُتجنب إلى باعتدال أو مسموح) دون مراجع معتمد وتبرير علمي موثق.'
+              'Content is curated and updated directly by the site owner. Guides remain marked as draft pending clinical review until reviewed against verified primary references.',
+              'Le contenu est mis à jour directement par le propriétaire du site. Les guides restent marqués comme brouillons en attente de révision clinique.',
+              'يُحدَّث المحتوى مباشرة من طرف مالك الموقع، وتبقى الأدلة موسومة كمسودات بانتظار المراجعة السريرية وفق المراجع العلمية الموثقة.'
             )}
           </p>
         </div>
@@ -333,16 +330,6 @@ export function DiseaseGuidesView({
             >
               <HelpCircle className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
               <span>{tr('How these guides are made', 'Méthodologie', 'كيف تُعد هذه الأدلة')}</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="condition-report-error"
-              onClick={() => onReportError(`condition:${selectedGuide.id}`)}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-2 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)] whitespace-nowrap"
-            >
-              <Flag className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-              <span>{tr('Report an error', 'Signaler une erreur', 'إبلاغ عن خطأ')}</span>
             </button>
 
             <button

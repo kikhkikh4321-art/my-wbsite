@@ -189,9 +189,9 @@ export const USER_EXPERIENCES: readonly UserExperienceProfile[] = [
         ar: 'وسم القيم غير المتوفرة بوضوح دون تحويلها إلى صفر',
       },
       {
-        en: 'CSV export and custom record administration workspace',
-        fr: 'Export CSV et espace d’administration de l’encyclopédie',
-        ar: 'تصدير CSV ومساحة لإدارة سجلات الموسوعة',
+        en: 'Recipe CSV/JSON export and printable clinical summary sheets',
+        fr: 'Export CSV/JSON des recettes et fiches cliniques imprimables',
+        ar: 'تصدير CSV/JSON للوصفات وتقارير تغذوية قابلة للطباعة',
       },
     ],
     destinationLabel: {
@@ -320,9 +320,9 @@ export const ONBOARDING_COPY = {
     ar: 'زائر',
   },
   reassuranceNote: {
-    en: 'Read-only edition: nothing you enter is saved on the server (browser-local only on this device) · Educational use only, not medical diagnosis.',
-    fr: 'Édition lecture seule : rien n’est enregistré sur le serveur (mémorisé uniquement dans votre navigateur) · Contenu éducatif uniquement.',
-    ar: 'نسخة للقراءة فقط: لا يُحفظ أي شيء تدخله على الخادم (يُحفظ في متصفحك فقط) · محتوى تعليمي وليس تشخيصاً طبياً.',
+    en: 'Static local-first site: preferences, saved recipes, and meal diaries stay on this device only · Educational use only, not medical diagnosis.',
+    fr: 'Site statique local : préférences, recettes et journal restent uniquement sur cet appareil · Contenu éducatif uniquement.',
+    ar: 'موقع ثابت يعمل محلياً: تبقى تفضيلاتك ووصفاتك ومفكرتك على هذا الجهاز فقط · محتوى تعليمي وليس تشخيصاً طبياً.',
   },
   returnButton: {
     en: 'Back to platform',
@@ -394,8 +394,6 @@ export function shouldShowOnboardingOnLoad(
   const route = parseRouteFromPathname(pathname);
   if (
     route.tab === 'not_found' ||
-    route.tab === 'admin' ||
-    route.tab === 'login' ||
     route.tab === 'privacy' ||
     Boolean(route.dishId) ||
     Boolean(route.foodId) ||

@@ -71,9 +71,9 @@ function buildDescription(
   }
   if (routeState.tab === 'quality') {
     return {
-      en: 'Live MIZANUTRA catalog completeness matrix, provenance audit, expert reviewer roster, and public correction reporting.',
-      fr: 'Matrice de complétude en direct de MIZANUTRA, audit des sources, registre des réviseurs et signalement d’erreurs.',
-      ar: 'مصفوفة اكتمال بيانات ميزانوترا، تدقيق المصادر العلمية، سجل المراجعين الخبراء، ونموذج الإبلاغ عن الأخطاء.',
+      en: 'Live MIZANUTRA catalog completeness matrix, provenance audit, expert reviewer roster, and curated data sources.',
+      fr: 'Matrice de complétude en direct de MIZANUTRA, audit des sources, registre des réviseurs et sources des données.',
+      ar: 'مصفوفة اكتمال بيانات ميزانوترا، تدقيق المصادر العلمية، سجل المراجعين الخبراء، ومصادر البيانات.',
     }[lang];
   }
   if (routeState.tab === 'conditions') {
@@ -102,10 +102,10 @@ export function syncSeoMetadata(params: {
     selectedCondition,
     overrideTitle,
   } = params;
-  const baseOrigin = window.location.origin;
+  const baseHref = window.location.href.split('#')[0];
   const routePath = buildPathForRoute(routeState);
-  const canonicalUrl = `${baseOrigin}${routePath}`;
-  const ogImage = `${baseOrigin}/og-card.jpg`;
+  const canonicalUrl = routePath === '/' ? baseHref : `${baseHref}#${routePath}`;
+  const ogImage = new URL('./og-card.jpg', baseHref).href;
 
   let title = overrideTitle ?? getDocumentTitle(routeState, lang);
   if (selectedCondition) {
