@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
+import { CiqualFoodsSection } from './CiqualFoodsSection';
+import ciqualManifest from '../data/ciqual/manifest.json';
 import type {
   EncyclopediaStats,
   FoodCategory,
@@ -39,6 +41,7 @@ interface FoodDatabaseViewProps {
   onToggleCompareFood: (foodId: string) => void;
   onAddFoodToRecipe: (food: FoodItem) => void;
   onOpenFoodInPortion: (foodId: string) => void;
+  onNavigateToContact?: () => void;
 }
 
 const CATEGORIES: { id: FoodCategory | 'all'; en: string; fr: string; ar: string }[] = [
@@ -84,10 +87,16 @@ export function FoodDatabaseView({
   onToggleCompareFood,
   onAddFoodToRecipe,
   onOpenFoodInPortion,
+  onNavigateToContact,
 }: FoodDatabaseViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
+  const [datasetTab, setDatasetTab] = useState<'plain' | 'extended'>('plain');
+  const [plainSourceFilter, setPlainSourceFilter] = useState<'all' | 'algerian' | 'ciqual'>('all');
+  const [ciqualCoreMatchCount, setCiqualCoreMatchCount] = useState<number>(
+    ciqualManifest.imported_counts.core
+  );
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<FoodCategory | 'all'>('all');
   const [stateFilter, setStateFilter] = useState<FoodState | 'all'>('all');
@@ -285,8 +294,110 @@ export function FoodDatabaseView({
         </div>
       </div>
 
-      {/* Selected Food Moisture, Provenance & Chart Detail Card */}
-      {selectedDetail && (
+      {/* Primary Dataset Tabs: Plain foods (Core) vs Processed & composite foods (Extended) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label={tr('Food dataset sections', 'Sections de la base alimentaire', 'أقسام قاعدة البيانات')}
+          className="inline-flex flex-wrap rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-testid="tab-plain-foods"
+            aria-selected={datasetTab === 'plain'}
+            onClick={() => setDatasetTab('plain')}
+            className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap ${
+              datasetTab === 'plain'
+                ? 'bg-[var(--mz-surface)] text-[var(--mz-primary)] shadow-xs'
+                : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
+            }`}
+          >
+            {tr(
+              `Plain foods (${foods.length + ciqualManifest.imported_counts.core})`,
+              `Aliments simples (${foods.length + ciqualManifest.imported_counts.core})`,
+              `الأطعمة الأساسية (${foods.length + ciqualManifest.imported_counts.core})`
+            )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="tab-extended-foods"
+            aria-selected={datasetTab === 'extended'}
+            onClick={() => setDatasetTab('extended')}
+            className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap ${
+              datasetTab === 'extended'
+                ? 'bg-[var(--mz-surface)] text-[var(--mz-primary)] shadow-xs'
+                : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
+            }`}
+          >
+            {tr(
+              `Processed & composite foods (${ciqualManifest.imported_counts.extended})`,
+              `Aliments transformés et composés (${ciqualManifest.imported_counts.extended})`,
+              `الأطعمة المصنعة والمركبة (${ciqualManifest.imported_counts.extended})`
+            )}
+          </button>
+        </div>
+
+        {datasetTab === 'plain' && (
+          <div
+            role="group"
+            aria-label={tr('Plain food source filter', 'Filtrer par source', 'تصفية حسب المصدر')}
+            className="inline-flex flex-wrap items-center gap-1.5"
+          >
+            {(
+              [
+                ['all', tr('All Plain Foods', 'Tous', 'كل الأساسية')],
+                ['algerian', tr(`Existing Catalog (${foods.length})`, `Catalogue existant (${foods.length})`, `الفهرس الحالي (${foods.length})`)],
+                ['ciqual', tr(`Ciqual 2025 Core (${ciqualManifest.imported_counts.core})`, `Ciqual 2025 (${ciqualManifest.imported_counts.core})`, `Ciqual 2025 (${ciqualManifest.imported_counts.core})`)],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPlainSourceFilter(id)}
+                aria-pressed={plainSourceFilter === id}
+                className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${
+                  plainSourceFilter === id
+                    ? 'border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]'
+                    : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Extended (Processed & Composite Foods) Tab */}
+      {datasetTab === 'extended' && (
+        <div className="space-y-5">
+          <div className="mz-card p-5">
+            <label htmlFor="ciqual-extended-search-input" className="block text-xs font-semibold text-[var(--mz-muted)]">
+              {tr('Search processed & composite foods (EN / FR / AR)', 'Rechercher (EN / FR / AR)', 'البحث في الأطعمة المصنعة والمركبة')}
+            </label>
+            <input
+              id="ciqual-extended-search-input"
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.searchPlaceholder}
+              className="mt-1.5 w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)] placeholder:text-[var(--mz-subtle)] focus:border-[var(--mz-primary)] focus:bg-[var(--mz-surface)] focus:outline-none"
+            />
+          </div>
+          <CiqualFoodsSection
+            lang={lang}
+            tier="extended"
+            query={query}
+            onClearQuery={() => setQuery('')}
+            onNavigateToContact={onNavigateToContact}
+          />
+        </div>
+      )}
+
+      {/* Selected Food Moisture, Provenance & Chart Detail Card (Existing Catalog) */}
+      {datasetTab === 'plain' && selectedDetail && (
         <section className="mz-animate-in mz-card space-y-4 border-[var(--mz-primary-border)] p-6">
           <div className="flex items-start justify-between gap-4 border-b border-[var(--mz-border)] pb-3">
             <div>
@@ -422,6 +533,11 @@ export function FoodDatabaseView({
         </section>
       )}
 
+      {/* Existing Catalog Filters & Table */}
+      {datasetTab === 'plain' && (
+        <>
+          {plainSourceFilter !== 'ciqual' && (
+            <>
       {/* Nutrient Quick Filter Strip */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-[var(--mz-subtle)]">
@@ -450,10 +566,12 @@ export function FoodDatabaseView({
           </button>
         ))}
       </div>
+            </>
+          )}
 
           {/* Multi-Facet Search & Numeric Value Filters */}
           <section className="mz-card grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-6">
-            <div className="lg:col-span-2">
+            <div className={plainSourceFilter === 'ciqual' ? 'sm:col-span-2 lg:col-span-6' : 'lg:col-span-2'}>
               <label htmlFor="food-search-input" className="block text-xs font-semibold text-[var(--mz-muted)]">
                 {tr('Name, Alias, or Brand', 'Nom, Synonyme ou Marque', 'الاسم، الهجاء البديل أو العلامة')}
               </label>
@@ -467,6 +585,8 @@ export function FoodDatabaseView({
               />
             </div>
 
+            {plainSourceFilter !== 'ciqual' && (
+              <>
             <div>
               <label htmlFor="food-category-select" className="block text-xs font-semibold text-[var(--mz-muted)]">
                 {tr('Category', 'Catégorie', 'التصنيف')}
@@ -548,8 +668,12 @@ export function FoodDatabaseView({
                 </button>
               </div>
             </div>
+              </>
+            )}
           </section>
 
+          {plainSourceFilter !== 'ciqual' && (
+            <>
           {/* Clinical Mineral Legend */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -577,19 +701,39 @@ export function FoodDatabaseView({
 
           {/* Sticky-Header Zebra Food Composition Table */}
           {filteredFoods.length === 0 ? (
-            <div className="mz-card p-10 text-center">
-              <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
-                {t.noResultsTitle}
-              </h2>
-              <p className="mt-1 text-sm text-[var(--mz-muted)]">{t.noResultsBody}</p>
-              <button
-                type="button"
-                onClick={resetAll}
-                className="mt-4 cursor-pointer rounded-xl bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
-              >
-                {t.clearFilters}
-              </button>
-            </div>
+            plainSourceFilter === 'algerian' || ciqualCoreMatchCount === 0 ? (
+              <div className="mz-card p-10 text-center space-y-2">
+                <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
+                  {tr('No matching foods', 'Aucun aliment correspondant', 'لا توجد أطعمة مطابقة')}
+                </h2>
+                <p className="text-sm text-[var(--mz-muted)]">{t.noResultsBody}</p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={resetAll}
+                    className="cursor-pointer rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-4 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
+                  >
+                    {t.clearFilters}
+                  </button>
+                  {onNavigateToContact && (
+                    <button
+                      type="button"
+                      onClick={onNavigateToContact}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+                    >
+                      <span>
+                        {tr(
+                          'Food not found? Suggest it',
+                          'Aliment introuvable ? Suggérez-le',
+                          'لم تجد الغذاء؟ اقترح إضافته'
+                        )}
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : null
           ) : (
             <div className="mz-card max-h-[70vh] overflow-auto">
               <table className="mz-table w-full text-left text-sm rtl:text-right">
@@ -767,6 +911,21 @@ export function FoodDatabaseView({
               </table>
             </div>
           )}
+            </>
+          )}
+
+          {plainSourceFilter !== 'algerian' && (
+            <CiqualFoodsSection
+              lang={lang}
+              tier="core"
+              query={query}
+              onClearQuery={resetAll}
+              onNavigateToContact={onNavigateToContact}
+              onMatchCountChange={setCiqualCoreMatchCount}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }

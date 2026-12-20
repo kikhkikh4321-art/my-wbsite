@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, Database, FlaskConical, Globe, GraduationCap, Mail, Scale, Send, ShieldCheck, Users } from 'lucide-react';
 import { UI_TEXT } from '../i18n/translations';
+import { CIQUAL_CREDIT_TEXT, CIQUAL_SOURCE_DOI } from '../types/ciqual';
 import { DISEASE_GUIDE_IDS } from '../types/diseaseGuides';
 import { ActiveTab, EncyclopediaStats, Language } from '../types/nutrition';
 import {
@@ -320,6 +321,36 @@ export function AboutView({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Ciqual 2025 License & Credit */}
+      <section data-testid="about-ciqual-credit" className="mz-card p-6 space-y-2 border-[var(--mz-primary-border)]">
+        <h2 className="font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
+          {tr(
+            'Reference Food Composition Data — Ciqual 2025',
+            'Données de Référence — Ciqual 2025',
+            'البيانات المرجعية لتركيب الأغذية — Ciqual 2025'
+          )}
+        </h2>
+        <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
+          {(() => {
+            const [before, after] = CIQUAL_CREDIT_TEXT[lang].split(CIQUAL_SOURCE_DOI);
+            return (
+              <>
+                {before}
+                <a
+                  href={CIQUAL_SOURCE_DOI}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[var(--mz-primary)] hover:underline"
+                >
+                  {CIQUAL_SOURCE_DOI}
+                </a>
+                {after}
+              </>
+            );
+          })()}
+        </p>
       </section>
 
       {/* Contact & Scientific Correction Form */}

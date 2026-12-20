@@ -395,6 +395,7 @@ export function shouldShowOnboardingOnLoad(
   if (
     route.tab === 'not_found' ||
     route.tab === 'privacy' ||
+    route.tab === 'account' ||
     Boolean(route.dishId) ||
     Boolean(route.foodId) ||
     Boolean(route.conditionId)

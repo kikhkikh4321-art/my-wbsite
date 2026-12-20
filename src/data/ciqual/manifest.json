@@ -1,0 +1,143 @@
+{
+  "source": "Anses. 2025. Ciqual French food composition table",
+  "source_doi": "https://doi.org/10.5281/zenodo.17550133",
+  "source_version_date": "2025-11-03",
+  "total_csv_rows": {
+    "core": 1865,
+    "extended": 948,
+    "total": 2813
+  },
+  "imported_counts": {
+    "core": 1861,
+    "extended": 947,
+    "total": 2808,
+    "by_category": {
+      "core:bread": 75,
+      "core:cereals_grains": 90,
+      "core:dairy": 354,
+      "core:eggs": 24,
+      "core:fats_oils": 72,
+      "core:fish_seafood": 219,
+      "core:fruits": 191,
+      "core:herbs_spices": 55,
+      "core:legumes": 38,
+      "core:meat": 294,
+      "core:nuts_seeds": 53,
+      "core:salt": 6,
+      "core:seaweed": 20,
+      "core:tubers": 57,
+      "core:vegetables": 313,
+      "extended:beverages": 187,
+      "extended:biscuits_pastry": 249,
+      "extended:breakfast_cereals": 53,
+      "extended:condiments_sauces": 135,
+      "extended:processed_fish": 75,
+      "extended:processed_meat": 175,
+      "extended:sugars_sweets": 73
+    }
+  },
+  "skipped_rows": [
+    {
+      "alim_code": "19041",
+      "tier": "core",
+      "app_category": "dairy",
+      "name_en": "Milk, semi-skimmed, UHT",
+      "reason": "already_cited_in_site",
+      "existing_citation": "src/data/foodComposition.ts"
+    },
+    {
+      "alim_code": "19593",
+      "tier": "core",
+      "app_category": "dairy",
+      "name_en": "Yogurt or fermented milk, plain",
+      "reason": "already_cited_in_site",
+      "existing_citation": "src/data/foodComposition.ts"
+    },
+    {
+      "alim_code": "26008",
+      "tier": "core",
+      "app_category": "fish_seafood",
+      "name_en": "Haddock, steamed",
+      "reason": "already_cited_in_site",
+      "existing_citation": "src/data/foodComposition.ts"
+    },
+    {
+      "alim_code": "20172",
+      "tier": "core",
+      "app_category": "vegetables",
+      "name_en": "Tomato, cherry, raw",
+      "reason": "already_cited_in_site",
+      "existing_citation": "src/data/foodComposition.ts"
+    },
+    {
+      "alim_code": "30150",
+      "tier": "extended",
+      "app_category": "processed_meat",
+      "name_en": "Merguez sausage, raw",
+      "reason": "already_cited_in_site",
+      "existing_citation": "src/data/algerianEncyclopediaFoods.ts"
+    }
+  ],
+  "already_cited_cases": [
+    {
+      "alim_code": "19041",
+      "tier": "core",
+      "app_category": "dairy",
+      "name_en": "Milk, semi-skimmed, UHT",
+      "name_fr": "Lait demi-écrémé, UHT",
+      "skipped": true,
+      "existing_files": [
+        "src/data/foodComposition.ts"
+      ],
+      "note": "Skipped to avoid duplicate entry; alim_code #19041 is already cited in src/data/foodComposition.ts. Review whether existing entry matches Ciqual 2025 food name."
+    },
+    {
+      "alim_code": "19593",
+      "tier": "core",
+      "app_category": "dairy",
+      "name_en": "Yogurt or fermented milk, plain",
+      "name_fr": "Yaourt ou lait fermenté, nature",
+      "skipped": true,
+      "existing_files": [
+        "src/data/foodComposition.ts"
+      ],
+      "note": "Skipped to avoid duplicate entry; alim_code #19593 is already cited in src/data/foodComposition.ts. Review whether existing entry matches Ciqual 2025 food name."
+    },
+    {
+      "alim_code": "26008",
+      "tier": "core",
+      "app_category": "fish_seafood",
+      "name_en": "Haddock, steamed",
+      "name_fr": "Églefin, cuit à la vapeur",
+      "skipped": true,
+      "existing_files": [
+        "src/data/foodComposition.ts"
+      ],
+      "note": "Skipped to avoid duplicate entry; alim_code #26008 is already cited in src/data/foodComposition.ts. Review whether existing entry matches Ciqual 2025 food name."
+    },
+    {
+      "alim_code": "20172",
+      "tier": "core",
+      "app_category": "vegetables",
+      "name_en": "Tomato, cherry, raw",
+      "name_fr": "Tomate cerise, crue",
+      "skipped": true,
+      "existing_files": [
+        "src/data/foodComposition.ts"
+      ],
+      "note": "Skipped to avoid duplicate entry; alim_code #20172 is already cited in src/data/foodComposition.ts. Review whether existing entry matches Ciqual 2025 food name."
+    },
+    {
+      "alim_code": "30150",
+      "tier": "extended",
+      "app_category": "processed_meat",
+      "name_en": "Merguez sausage, raw",
+      "name_fr": "Merguez crue",
+      "skipped": true,
+      "existing_files": [
+        "src/data/algerianEncyclopediaFoods.ts"
+      ],
+      "note": "Skipped to avoid duplicate entry; alim_code #30150 is already cited in src/data/algerianEncyclopediaFoods.ts. Review whether existing entry matches Ciqual 2025 food name."
+    }
+  ]
+}

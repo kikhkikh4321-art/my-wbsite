@@ -213,11 +213,63 @@ export function PrivacyTermsView({
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
                     <span>
                       {tr(
-                        'Fully static website: there are no user accounts, no backend database, no advertising trackers, no analytics cookies, and no third-party data sales.',
-                        'Site entièrement statique : aucun compte utilisateur, aucune base de données distante, aucun traceur publicitaire ni revente de données.',
-                        'موقع ثابت بالكامل: لا توجد حسابات مستخدمين أو قاعدة بيانات خلفية أو أدوات تتبع إعلاني أو بيع للبيانات.'
+                        'Without an account, there are no backend writes, no advertising trackers, no analytics cookies, and no third-party data sales.',
+                        'Sans compte, aucune donnée n’est envoyée à un serveur, aucun traceur publicitaire ni cookie d’analyse n’est utilisé, et aucune donnée n’est revendue.',
+                        'دون حساب، لا تُرسل أي بيانات إلى خادم خارجي ولا توجد أدوات تتبع إعلاني أو ملفات تحليل أو بيع للبيانات.'
                       )}
                     </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <h3 className="text-sm font-bold text-[var(--mz-ink-strong)]">
+                  {tr(
+                    'B2. Optional Account & Meal Diary Cloud Sync (Supabase)',
+                    'B2. Compte Optionnel & Synchronisation du Journal (Supabase)',
+                    'ب2. الحساب الاختياري ومزامنة مفكرة الوجبات (Supabase)'
+                  )}
+                </h3>
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[var(--mz-muted)]">
+                  <li>
+                    <strong className="text-[var(--mz-ink-strong)]">
+                      {tr('What is stored: ', 'Données stockées : ', 'ما يُخزَّن: ')}
+                    </strong>
+                    {tr(
+                      'Only your email address and your daily meal diary entries and targets. Nothing else about you is collected or stored.',
+                      'Uniquement votre adresse e-mail ainsi que vos entrées et objectifs de journal alimentaire. Aucune autre donnée personnelle n’est collectée.',
+                      'عنوان بريدك الإلكتروني وسجلات مفكرة الوجبات اليومية وأهدافك فقط. لا يُجمع أو يُخزَّن أي شيء آخر عنك.'
+                    )}
+                  </li>
+                  <li>
+                    <strong className="text-[var(--mz-ink-strong)]">
+                      {tr('Where & why: ', 'Où et pourquoi : ', 'أين ولماذا: ')}
+                    </strong>
+                    {tr(
+                      'Stored on Supabase servers solely to authenticate your optional account and sync your meal diary across your devices. No analytics or advertising trackers are used.',
+                      'Stockées sur les serveurs Supabase uniquement pour authentifier votre compte optionnel et synchroniser votre journal entre vos appareils. Aucun traceur ni outil d’analyse n’est utilisé.',
+                      'تُخزَّن على خوادم Supabase فقط لتأكيد هويتك في حسابك الاختياري ومزامنة مفكرة وجباتك بين أجهزتك، دون أي تحليلات أو أدوات تتبع.'
+                    )}
+                  </li>
+                  <li>
+                    <strong className="text-[var(--mz-ink-strong)]">
+                      {tr('Sensitive health-related data: ', 'Données sensibles de santé : ', 'بيانات صحية حساسة: ')}
+                    </strong>
+                    {tr(
+                      'Meal logs and nutrition targets can reflect personal health habits and should be treated as sensitive data. Cloud sync is optional and requires your explicit consent before creating an account.',
+                      'Vos repas et objectifs nutritionnels peuvent refléter des informations liées à votre santé et sont considérés comme des données sensibles. La synchronisation est optionnelle et nécessite votre consentement explicite lors de l’inscription.',
+                      'قد تعكس سجلات الوجبات والأهداف الغذائية معلومات مرتبطة بصحتك، لذا تُعامل كبيانات حساسة. المزامنة اختيارية وتستلزم موافقتك الصريحة قبل إنشاء الحساب.'
+                    )}
+                  </li>
+                  <li>
+                    <strong className="text-[var(--mz-ink-strong)]">
+                      {tr('How to delete your data: ', 'Comment supprimer vos données : ', 'كيفية حذف بياناتك: ')}
+                    </strong>
+                    {tr(
+                      'Sign in and open the Account page to export your diary as JSON or click "Delete all my diary data" to permanently remove synced rows from Supabase and local copies from this device.',
+                      'Connectez-vous et ouvrez la page Compte pour exporter votre journal en JSON ou cliquer sur « Supprimer toutes mes données de journal » afin d’effacer définitivement les données synchronisées sur Supabase et locales.',
+                      'سجّل الدخول وافتح صفحة الحساب لتصدير مفكرتك بصيغة JSON أو النقر على «حذف جميع بيانات مفكرتي» لمسح السجلات المتزامنة من Supabase والنسخ المحلية نهائياً.'
+                    )}
                   </li>
                 </ul>
               </div>
@@ -266,9 +318,9 @@ export function PrivacyTermsView({
               </div>
               <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
                 {tr(
-                  'Static local-only mode. Meal diary entries, preferences, and saved recipes stay strictly on this device inside browser storage until you clear them.',
-                  'Mode statique local. Le journal alimentaire, les préférences et les recettes restent uniquement sur cet appareil jusqu’à suppression.',
-                  'وضع محلي ثابت. تبقى مفكرة الوجبات والتفضيلات والوصفات على هذا الجهاز فقط داخل المتصفح حتى تقوم بمسحها.'
+                  'By default, MIZANUTRA runs in local-only mode: meal diary entries, preferences, and saved recipes stay strictly on this device until you clear them. Syncing to Supabase is strictly optional.',
+                  'Par défaut, MIZANUTRA fonctionne en mode local : journal alimentaire, préférences et recettes restent sur cet appareil jusqu’à suppression. La synchronisation Supabase est strictement optionnelle.',
+                  'يعمل ميزانوترا افتراضياً بالوضع المحلي: تبقى المفكرة والتفضيلات والوصفات على هذا الجهاز فقط حتى تمسحها. المزامنة عبر Supabase اختيارية تماماً.'
                 )}
               </p>
 

@@ -21,6 +21,8 @@ import type {
 } from '../types/nutrition';
 import { computeCatalogCompletenessMatrix } from '../utils/dataValidation';
 import { getDataOriginLabel, getDataOriginToneClass } from '../utils/formatters';
+import { CIQUAL_CREDIT_TEXT, CIQUAL_SOURCE_DOI } from '../types/ciqual';
+import ciqualManifest from '../data/ciqual/manifest.json';
 
 interface DataQualityViewProps {
   lang: Language;
@@ -550,6 +552,43 @@ export function DataQualityView({
             'Cette édition fonctionne entièrement dans votre navigateur en site statique, sans serveur backend, sans comptes et sans envoi de formulaires distants.',
             'تعمل هذه النسخة بالكامل داخل متصفحك كموقع ثابت بدون خادم خلفي أو حسابات أو إرسال نماذج عن بُعد.'
           )}
+        </p>
+      </section>
+
+      {/* Ciqual 2025 License & Credit */}
+      <section data-testid="quality-ciqual-credit" className="mz-card p-6 space-y-3 border-[var(--mz-primary-border)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
+            {tr(
+              'Anses Ciqual 2025 — Open Licence Credit',
+              'Anses Ciqual 2025 — Mention Licence Ouverte',
+              'Anses Ciqual 2025 — إسناد الرخصة المفتوحة'
+            )}
+          </h2>
+          <span className="font-mono text-xs tabular-nums text-[var(--mz-subtle)]">
+            {ciqualManifest.imported_counts.core} {tr('core', 'simples', 'أساسي')} ·{' '}
+            {ciqualManifest.imported_counts.extended} {tr('extended', 'transformés', 'مصنع')} ·{' '}
+            {ciqualManifest.skipped_rows.length} {tr('skipped (already cited)', 'ignorés (déjà cités)', 'تم تخطيها (مذكورة سابقاً)')}
+          </span>
+        </div>
+        <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
+          {(() => {
+            const [before, after] = CIQUAL_CREDIT_TEXT[lang].split(CIQUAL_SOURCE_DOI);
+            return (
+              <>
+                {before}
+                <a
+                  href={CIQUAL_SOURCE_DOI}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[var(--mz-primary)] hover:underline"
+                >
+                  {CIQUAL_SOURCE_DOI}
+                </a>
+                {after}
+              </>
+            );
+          })()}
         </p>
       </section>
     </div>

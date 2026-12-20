@@ -363,7 +363,7 @@ export function normalizeFoodTerm(input: string): string {
 
 const MULTILINGUAL_SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ['couscous', 'seksou', 'kouskous', 'taam', 'كسكس', 'طعام'],
-  ['chakhchoukha', 'chekhchoukha', 'shakhshukha', 'شخشوخه', 'شخشوخة'],
+  ['chakhchoukha', 'chekhchoukha', 'chakhchoka', 'shakhshukha', 'شخشوخه', 'شخشوخة'],
   ['chorba', 'shorba', 'jarri', 'djari', 'شربة', 'شوربه', 'جاري'],
   ['harira', 'hrira', 'حريرة'],
   ['frik', 'freekeh', 'فريك'],
@@ -433,8 +433,11 @@ export function matchesMultilingualSearch(query: string, fields: (string | undef
   if (!qNorm) return true;
 
   const hayNorm = normalizeFoodTerm(hayRaw);
+  if (hayNorm.includes(qNorm)) return true;
+
+  const hayPadded = ` ${hayNorm} `;
   const variants = expandNormalizedQueryVariants(qNorm);
-  if (variants.some((variant) => hayNorm.includes(variant))) {
+  if (variants.some((variant) => variant !== qNorm && hayPadded.includes(` ${variant} `))) {
     return true;
   }
 
@@ -443,11 +446,17 @@ export function matchesMultilingualSearch(query: string, fields: (string | undef
   if (queryTokens.length === 0) return true;
 
   return queryTokens.every((qt) => {
+    if (hayNorm.includes(qt)) return true;
     const tokenVariants = expandNormalizedQueryVariants(qt);
-    if (tokenVariants.some((tv) => hayNorm.includes(tv))) return true;
-    const maxDist = qt.length >= 6 ? 2 : qt.length >= 4 ? 1 : 0;
+    if (tokenVariants.some((tv) => tv !== qt && hayPadded.includes(` ${tv} `))) return true;
+    const maxDist = qt.length >= 5 ? 1 : 0;
     if (maxDist === 0) return false;
-    return hayTokens.some((ht) => Math.abs(ht.length - qt.length) <= maxDist && levenshteinDistance(qt, ht) <= maxDist);
+    return hayTokens.some(
+      (ht) =>
+        ht[0] === qt[0] &&
+        Math.abs(ht.length - qt.length) <= maxDist &&
+        levenshteinDistance(qt, ht) <= maxDist
+    );
   });
 }
 

@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Calendar,
   CheckCircle2,
+  Cloud,
+  CloudOff,
   HardDrive,
   Plus,
   Printer,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import { pickText, UI_TEXT } from '../i18n/translations';
+import { supabase } from '../lib/supabase';
 import type {
   AlgerianDish,
   DailyDiaryEntry,
@@ -27,6 +33,20 @@ import {
   scaleNullableNutrient,
   WHO_SODIUM_DAILY_LIMIT_MG,
 } from '../utils/formatters';
+import {
+  areDiaryPayloadsEqual,
+  type DiaryConflict,
+  type DiarySyncStatus,
+  fetchAllRemoteDiaryRows,
+  fetchRemoteDiaryRowForDate,
+  hasPromptedDiaryImport,
+  listAllLocalDiaryRecords,
+  loadLocalDiaryRecord,
+  markDiaryImportPrompted,
+  planDiaryImport,
+  saveLocalDiaryRecord,
+  upsertRemoteDiaryRow,
+} from '../utils/diarySync';
 import { getMeasuresForDish, getMeasuresForFood, MeasureOption } from '../utils/householdMeasures';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 
@@ -56,30 +76,7 @@ const MEAL_SLOTS: { id: MealSlot; label: Record<Language, string> }[] = [
   { id: 'suhoor', label: { en: 'Ramadan Suhoor', fr: 'Sahour (Ramadan)', ar: 'سحور رمضان' } },
 ];
 
-const LOCAL_STORAGE_PREFIX = 'mizanutra_local_diary_v1:';
-const LEGACY_LOCAL_PREFIX = 'mizanutra_guest_diary_v1:';
-
-function loadLocalDiary(date: string): DailyDiaryRecord | null {
-  try {
-    const raw =
-      window.localStorage.getItem(`${LOCAL_STORAGE_PREFIX}${date}`) ??
-      window.localStorage.getItem(`${LEGACY_LOCAL_PREFIX}${date}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as DailyDiaryRecord;
-    return parsed && Array.isArray(parsed.entries) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveLocalDiary(date: string, record: DailyDiaryRecord): boolean {
-  try {
-    window.localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${date}`, JSON.stringify(record));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const DEBOUNCE_SYNC_MS = 700;
 
 const TRACKED_KEYS: NutrientKey[] = [
   'energyKcal',
@@ -102,11 +99,26 @@ export function MealDiaryView({
   onNotify,
 }: MealDiaryViewProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+  const { configured: authConfigured, user: authUser } = useAuth();
+  const isCloudActive = Boolean(authConfigured && authUser && supabase);
+
   const [date, setDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [entries, setEntries] = useState<DailyDiaryEntry[]>([]);
   const [targets, setTargets] = useState<DailyDiaryTargets>(DEFAULT_TARGETS);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved_local' | 'error'>('idle');
+  const [syncStatus, setSyncStatus] = useState<DiarySyncStatus>('local');
   const [showTargetsEdit, setShowTargetsEdit] = useState(false);
+
+  // First-login import & conflict resolution state
+  const [importPromptVisible, setImportPromptVisible] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [pendingConflicts, setPendingConflicts] = useState<DiaryConflict[]>([]);
+  const [dateConflict, setDateConflict] = useState<DiaryConflict | null>(null);
+  const [dateReloadTick, setDateReloadTick] = useState(0);
+
+  const debounceTimerRef = useRef<number | null>(null);
+  const pendingUpsertsRef = useRef<Map<string, DailyDiaryRecord>>(new Map());
 
   // Add-entry form state
   const [itemFilter, setItemFilter] = useState('');
@@ -219,6 +231,51 @@ export function MealDiaryView({
     return Math.max(1, Math.round((found?.gramsPerUnit ?? 100) * factor));
   }, [selectedMeasureId, customGramsStr, availableMeasures, multiplierStr]);
 
+  const flushPendingUpserts = useCallback(async () => {
+    if (!supabase || !isCloudActive) return;
+    const entriesToSync = Array.from(pendingUpsertsRef.current.entries());
+    if (entriesToSync.length === 0) return;
+
+    setSyncStatus('saving');
+    let failed = false;
+    for (const [d, rec] of entriesToSync) {
+      try {
+        await upsertRemoteDiaryRow(supabase, d, rec);
+        const current = pendingUpsertsRef.current.get(d);
+        if (current && current.updatedAt === rec.updatedAt) {
+          pendingUpsertsRef.current.delete(d);
+        }
+      } catch {
+        failed = true;
+      }
+    }
+    setSyncStatus(failed ? 'offline' : 'saved');
+  }, [isCloudActive]);
+
+  const scheduleCloudUpsert = useCallback(
+    (targetDate: string, record: DailyDiaryRecord) => {
+      if (!isCloudActive || !supabase) return;
+      pendingUpsertsRef.current.set(targetDate, record);
+      setSyncStatus('saving');
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = window.setTimeout(() => {
+        debounceTimerRef.current = null;
+        void flushPendingUpserts();
+      }, DEBOUNCE_SYNC_MS);
+    },
+    [flushPendingUpserts, isCloudActive]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
   const persistDiary = useCallback(
     (nextEntries: DailyDiaryEntry[], nextTargets: DailyDiaryTargets) => {
       const record: DailyDiaryRecord = {
@@ -227,7 +284,7 @@ export function MealDiaryView({
         targets: nextTargets,
         updatedAt: new Date().toISOString(),
       };
-      const ok = saveLocalDiary(date, record);
+      const ok = saveLocalDiaryRecord(date, record);
       setSaveStatus(ok ? 'saved_local' : 'error');
       if (!ok) {
         onNotify?.(
@@ -239,38 +296,234 @@ export function MealDiaryView({
           )
         );
       }
+      if (isCloudActive) {
+        scheduleCloudUpsert(date, record);
+      }
     },
-    [date, lang, onNotify]
+    [date, isCloudActive, lang, onNotify, scheduleCloudUpsert]
   );
 
-  // Load diary from localStorage for the selected date
+  // Check on first login whether local diary entries exist to offer import
   useEffect(() => {
-    let loadedEntries: DailyDiaryEntry[] = [];
-    let loadedTargets: DailyDiaryTargets = DEFAULT_TARGETS;
-    const local = loadLocalDiary(date);
+    if (!isCloudActive || !authUser) {
+      setImportPromptVisible(false);
+      setPendingConflicts([]);
+      setDateConflict(null);
+      setImportError(null);
+      setSyncStatus('local');
+      return;
+    }
+    if (hasPromptedDiaryImport(authUser.id)) {
+      setImportPromptVisible(false);
+      return;
+    }
+    const localMap = listAllLocalDiaryRecords();
+    const hasLocalEntries = Object.values(localMap).some((r) => r.entries.length > 0);
+    if (hasLocalEntries) {
+      setImportPromptVisible(true);
+    } else {
+      markDiaryImportPrompted(authUser.id);
+      setImportPromptVisible(false);
+    }
+  }, [authUser, isCloudActive]);
+
+  // Load diary for the selected date (local-first; sync with Supabase when logged in)
+  useEffect(() => {
+    let cancelled = false;
+    setDateConflict(null);
+
+    let localEntries: DailyDiaryEntry[] = [];
+    let localTargets: DailyDiaryTargets = DEFAULT_TARGETS;
+    const local = loadLocalDiaryRecord(date);
     if (local) {
-      loadedEntries = local.entries;
-      loadedTargets = local.targets ?? DEFAULT_TARGETS;
+      localEntries = local.entries;
+      localTargets = local.targets ?? DEFAULT_TARGETS;
       setSaveStatus('saved_local');
     } else {
       setSaveStatus('idle');
     }
 
-    if (queuedEntries && queuedEntries.length > 0) {
+    const hasQueued = Boolean(queuedEntries && queuedEntries.length > 0);
+    if (hasQueued && queuedEntries) {
       const additions: DailyDiaryEntry[] = queuedEntries.map((item, idx) => ({
         ...item,
         id: `diary-${Date.now()}-${idx}`,
       }));
-      loadedEntries = [...loadedEntries, ...additions];
+      localEntries = [...localEntries, ...additions];
       onClearQueuedEntries?.();
-      setEntries(loadedEntries);
-      setTargets(loadedTargets);
-      persistDiary(loadedEntries, loadedTargets);
-    } else {
-      setEntries(loadedEntries);
-      setTargets(loadedTargets);
+      setEntries(localEntries);
+      setTargets(localTargets);
+      persistDiary(localEntries, localTargets);
+      return () => {
+        cancelled = true;
+      };
     }
-  }, [date]);
+
+    setEntries(localEntries);
+    setTargets(localTargets);
+
+    if (!isCloudActive || !supabase || importPromptVisible || pendingConflicts.length > 0) {
+      if (!isCloudActive) setSyncStatus('local');
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setSyncStatus('saving');
+    fetchRemoteDiaryRowForDate(supabase, date)
+      .then((remote) => {
+        if (cancelled) return;
+        if (!remote) {
+          setSyncStatus('saved');
+          return;
+        }
+        if (local && local.entries.length > 0 && !areDiaryPayloadsEqual(local, remote)) {
+          setDateConflict({ date, local, remote });
+          setSyncStatus('saved');
+          return;
+        }
+        setEntries(remote.entries);
+        setTargets(remote.targets ?? DEFAULT_TARGETS);
+        saveLocalDiaryRecord(date, remote);
+        setSaveStatus('saved_local');
+        setSyncStatus('saved');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSyncStatus('offline');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [date, dateReloadTick, isCloudActive, importPromptVisible, pendingConflicts.length]);
+
+  const handleImportDecision = async (shouldImport: boolean) => {
+    if (!authUser || !supabase) return;
+    setImportError(null);
+    if (!shouldImport) {
+      markDiaryImportPrompted(authUser.id);
+      setImportPromptVisible(false);
+      setDateReloadTick((n) => n + 1);
+      return;
+    }
+
+    setImportBusy(true);
+    setSyncStatus('saving');
+    try {
+      const localMap = listAllLocalDiaryRecords();
+      const remoteMap = await fetchAllRemoteDiaryRows(supabase);
+      const { toUpload, conflicts } = planDiaryImport(localMap, remoteMap);
+
+      for (const rec of toUpload) {
+        await upsertRemoteDiaryRow(supabase, rec.date, rec);
+      }
+
+      if (conflicts.length > 0) {
+        setImportPromptVisible(false);
+        setPendingConflicts(conflicts);
+        setSyncStatus('saved');
+      } else {
+        markDiaryImportPrompted(authUser.id);
+        setImportPromptVisible(false);
+        setSyncStatus('saved');
+        setDateReloadTick((n) => n + 1);
+        onNotify?.(
+          'success',
+          tr(
+            'Local diary imported to your account.',
+            'Journal local importé dans votre compte.',
+            'تم استيراد المفكرة المحلية إلى حسابك.'
+          )
+        );
+      }
+    } catch {
+      setSyncStatus('offline');
+      setImportError(
+        tr(
+          'Unable to reach Supabase right now. Your local diary is untouched — please try again.',
+          'Impossible de joindre Supabase. Votre journal local est intact — veuillez réessayer.',
+          'تعذر الاتصال بـ Supabase حالياً. مفكرتك المحلية محفوظة بالكامل — يرجى المحاولة مجدداً.'
+        )
+      );
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleResolveImportConflict = async (conflict: DiaryConflict, choice: 'local' | 'server') => {
+    if (!authUser || !supabase) return;
+    setImportBusy(true);
+    setImportError(null);
+    try {
+      if (choice === 'local') {
+        setSyncStatus('saving');
+        await upsertRemoteDiaryRow(supabase, conflict.date, conflict.local);
+        saveLocalDiaryRecord(conflict.date, conflict.local);
+        if (conflict.date === date) {
+          setEntries(conflict.local.entries);
+          setTargets(conflict.local.targets ?? DEFAULT_TARGETS);
+        }
+      } else {
+        saveLocalDiaryRecord(conflict.date, conflict.remote);
+        if (conflict.date === date) {
+          setEntries(conflict.remote.entries);
+          setTargets(conflict.remote.targets ?? DEFAULT_TARGETS);
+        }
+      }
+      const remaining = pendingConflicts.filter((c) => c.date !== conflict.date);
+      setPendingConflicts(remaining);
+      setSyncStatus('saved');
+      if (remaining.length === 0) {
+        markDiaryImportPrompted(authUser.id);
+        setDateReloadTick((n) => n + 1);
+      }
+    } catch {
+      setSyncStatus('offline');
+      setImportError(
+        tr(
+          'Unable to apply this choice right now. Please retry when online.',
+          'Impossible d’appliquer ce choix maintenant. Réessayez une fois connecté.',
+          'تعذر تنفيذ هذا الاختيار حالياً. يرجى المحاولة عند توفر الاتصال.'
+        )
+      );
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleResolveDateConflict = async (choice: 'local' | 'server') => {
+    if (!dateConflict || !supabase) return;
+    setImportBusy(true);
+    try {
+      if (choice === 'local') {
+        setSyncStatus('saving');
+        await upsertRemoteDiaryRow(supabase, dateConflict.date, dateConflict.local);
+        saveLocalDiaryRecord(dateConflict.date, dateConflict.local);
+        setEntries(dateConflict.local.entries);
+        setTargets(dateConflict.local.targets ?? DEFAULT_TARGETS);
+      } else {
+        saveLocalDiaryRecord(dateConflict.date, dateConflict.remote);
+        setEntries(dateConflict.remote.entries);
+        setTargets(dateConflict.remote.targets ?? DEFAULT_TARGETS);
+      }
+      setDateConflict(null);
+      setSyncStatus('saved');
+    } catch {
+      setSyncStatus('offline');
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleRetrySync = () => {
+    if (!isCloudActive) return;
+    if (pendingUpsertsRef.current.size > 0) {
+      void flushPendingUpserts();
+    } else {
+      setDateReloadTick((n) => n + 1);
+    }
+  };
 
   const handleAddEntry = () => {
     if (!activeCatalogSelection) return;
@@ -460,27 +713,211 @@ export function MealDiaryView({
         </div>
       </div>
 
-      {/* Local-Only Storage Banner */}
+      {/* Storage / Sync Status Banner */}
       <div className="no-print flex flex-col gap-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5 text-xs text-[var(--mz-muted)]">
-          <HardDrive className="h-4 w-4 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
+          {isCloudActive ? (
+            <Cloud className="h-4 w-4 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
+          ) : (
+            <HardDrive className="h-4 w-4 shrink-0 text-[var(--mz-primary)]" aria-hidden="true" />
+          )}
           <span>
-            {tr(
-              'Stored on this device only: your meal diary entries and targets are saved locally in your browser storage and never leave this device.',
-              'Stocké uniquement sur cet appareil : vos repas et objectifs sont enregistrés localement dans votre navigateur et ne quittent jamais cet appareil.',
-              'يُحفظ على هذا الجهاز فقط: تبقى وجباتك وأهدافك مخزّنة محلياً في متصفحك ولا تُرسل إلى أي مكان.'
-            )}
+            {isCloudActive
+              ? tr(
+                  'Account sync enabled: entries are backed up locally and synced to your Supabase account.',
+                  'Synchronisation activée : vos entrées sont sauvegardées localement et synchronisées avec votre compte Supabase.',
+                  'المزامنة مفعّلة: تُحفظ وجباتك محلياً وتُزامَن مع حسابك على Supabase.'
+                )
+              : tr(
+                  'Stored on this device only: your meal diary entries and targets are saved locally in your browser storage and never leave this device.',
+                  'Stocké uniquement sur cet appareil : vos repas et objectifs sont enregistrés localement dans votre navigateur et ne quittent jamais cet appareil.',
+                  'يُحفظ على هذا الجهاز فقط: تبقى وجباتك وأهدافك مخزّنة محلياً في متصفحك ولا تُرسل إلى أي مكان.'
+                )}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {saveStatus === 'saved_local' && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--mz-good-text)]">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {tr('Saved locally', 'Enregistré localement', 'محفوظ محلياً')}
-            </span>
+          {isCloudActive ? (
+            syncStatus === 'saving' ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--mz-primary)]">
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                {tr('Saving…', 'Enregistrement…', 'جارٍ الحفظ…')}
+              </span>
+            ) : syncStatus === 'offline' ? (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--mz-high-text)]">
+                  <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  {tr('Offline', 'Hors ligne', 'غير متصل')}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRetrySync}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  {tr('Retry', 'Réessayer', 'إعادة المحاولة')}
+                </button>
+              </div>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--mz-good-text)]">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {tr('Saved', 'Enregistré', 'تم الحفظ')}
+              </span>
+            )
+          ) : (
+            saveStatus === 'saved_local' && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--mz-good-text)]">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {tr('Saved locally', 'Enregistré localement', 'محفوظ محلياً')}
+              </span>
+            )
           )}
         </div>
       </div>
+
+      {/* First-Login Import Prompt */}
+      {isCloudActive && importPromptVisible && (
+        <div
+          role="region"
+          aria-label={tr('Import local diary', 'Importer le journal local', 'استيراد المفكرة المحلية')}
+          className="no-print mz-card space-y-3 border-[var(--mz-primary-border)] bg-[var(--mz-primary-soft)] p-5"
+        >
+          <p className="text-sm font-bold text-[var(--mz-ink-strong)]">
+            {tr(
+              'Import my local diary to my account?',
+              'Importer mon journal local dans mon compte ?',
+              'هل تريد استيراد مفكرتي المحلية إلى حسابي؟'
+            )}
+          </p>
+          <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
+            {tr(
+              'We found meal diary entries stored on this device. Nothing will be overwritten silently — if a date already exists on the server, you will be asked which copy to keep.',
+              'Des entrées existent sur cet appareil. Rien ne sera écrasé silencieusement : en cas de conflit sur une date, vous choisirez la version à conserver.',
+              'عثرنا على سجلات مفكرة مخزنة على هذا الجهاز. لن يُستبدل أي سجل دون علمك — إذا وُجد تاريخ متعارض على الخادم سنطلب منك اختيار النسخة التي تريد الاحتفاظ بها.'
+            )}
+          </p>
+          {importError && (
+            <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--mz-high-text)]">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{importError}</span>
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={importBusy}
+              onClick={() => void handleImportDecision(true)}
+              className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {importBusy
+                ? tr('Checking…', 'Vérification…', 'جارٍ التحقق…')
+                : tr('Yes', 'Oui', 'نعم')}
+            </button>
+            <button
+              type="button"
+              disabled={importBusy}
+              onClick={() => void handleImportDecision(false)}
+              className="cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-4 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {tr('No', 'Non', 'لا')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Import Conflict Resolver */}
+      {isCloudActive && pendingConflicts.length > 0 && (
+        <div
+          role="region"
+          aria-label={tr('Resolve diary conflicts', 'Résoudre les conflits', 'حل تعارضات المفكرة')}
+          className="no-print mz-card space-y-3 border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] p-5"
+        >
+          <p className="text-sm font-bold text-[var(--mz-ink-strong)]">
+            {tr(
+              'Some dates have different entries on this device and on the server. Choose which copy to keep:',
+              'Certaines dates diffèrent entre cet appareil et le serveur. Choisissez la version à conserver :',
+              'بعض التواريخ تحتوي على سجلات مختلفة بين هذا الجهاز والخادم. اختر النسخة التي تريد الاحتفاظ بها:'
+            )}
+          </p>
+          {importError && (
+            <p className="text-xs font-medium text-[var(--mz-high-text)]">{importError}</p>
+          )}
+          <div className="space-y-2.5">
+            {pendingConflicts.map((conflict) => (
+              <div
+                key={conflict.date}
+                className="flex flex-col gap-2 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="text-xs text-[var(--mz-ink-strong)]">
+                  <strong className="font-mono" dir="ltr">
+                    {conflict.date}
+                  </strong>{' '}
+                  <span className="text-[var(--mz-muted)]">
+                    —{' '}
+                    {tr(
+                      `Device: ${conflict.local.entries.length} item(s) · Server: ${conflict.remote.entries.length} item(s)`,
+                      `Appareil : ${conflict.local.entries.length} élément(s) · Serveur : ${conflict.remote.entries.length} élément(s)`,
+                      `الجهاز: ${conflict.local.entries.length} عنصر · الخادم: ${conflict.remote.entries.length} عنصر`
+                    )}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={importBusy}
+                    onClick={() => void handleResolveImportConflict(conflict, 'local')}
+                    className="cursor-pointer rounded-lg border border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-primary)] disabled:opacity-60"
+                  >
+                    {tr('Keep local', 'Garder local', 'الاحتفاظ بالمحلي')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={importBusy}
+                    onClick={() => void handleResolveImportConflict(conflict, 'server')}
+                    className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                  >
+                    {tr('Keep server', 'Garder serveur', 'الاحتفاظ بالخادم')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Single-Date Conflict Prompt */}
+      {isCloudActive && dateConflict && (
+        <div
+          role="region"
+          aria-label={tr('Date conflict', 'Conflit pour cette date', 'تعارض في هذا التاريخ')}
+          className="no-print mz-card space-y-3 border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] p-4"
+        >
+          <p className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+            {tr(
+              `Different diary data exists for ${dateConflict.date} on this device (${dateConflict.local.entries.length} items) and on the server (${dateConflict.remote.entries.length} items). Which copy should be kept?`,
+              `Des données différentes existent pour le ${dateConflict.date} sur cet appareil (${dateConflict.local.entries.length} éléments) et sur le serveur (${dateConflict.remote.entries.length} éléments). Laquelle conserver ?`,
+              `توجد بيانات مختلفة ليوم ${dateConflict.date} على هذا الجهاز (${dateConflict.local.entries.length} عنصر) وعلى الخادم (${dateConflict.remote.entries.length} عنصر). أي نسخة تريد الاحتفاظ بها؟`
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={importBusy}
+              onClick={() => void handleResolveDateConflict('local')}
+              className="cursor-pointer rounded-lg border border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-primary)] disabled:opacity-60"
+            >
+              {tr('Keep local', 'Garder local', 'الاحتفاظ بالمحلي')}
+            </button>
+            <button
+              type="button"
+              disabled={importBusy}
+              onClick={() => void handleResolveDateConflict('server')}
+              className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              {tr('Keep server', 'Garder serveur', 'الاحتفاظ بالخادم')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Editable Daily Targets Panel */}
       {showTargetsEdit && (

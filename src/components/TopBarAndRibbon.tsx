@@ -15,9 +15,11 @@ import {
   Scale,
   Search,
   Sun,
+  User,
   Utensils,
   X,
 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { ActiveTab, Language, ThemeMode } from '../types/nutrition';
 import { ONBOARDING_COPY } from '../utils/onboarding';
@@ -68,6 +70,7 @@ export function TopBarAndRibbon({
 }: TopBarAndRibbonProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+  const { configured: authConfigured, user: authUser } = useAuth();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<DropdownId>(null);
@@ -618,6 +621,27 @@ export function TopBarAndRibbon({
             })}
           </div>
 
+          {authConfigured && (
+            <button
+              type="button"
+              data-testid="header-account-button"
+              onClick={() => handleGo('account')}
+              aria-current={activeTab === 'account' ? 'page' : undefined}
+              className={`hidden h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold whitespace-nowrap sm:inline-flex ${
+                activeTab === 'account'
+                  ? 'border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] text-[var(--mz-primary)]'
+                  : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)] hover:border-[var(--mz-primary)] hover:bg-[var(--mz-surface-subtle)]'
+              }`}
+            >
+              <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {authUser
+                  ? tr('Account', 'Compte', 'الحساب')
+                  : tr('Log in', 'Connexion', 'تسجيل الدخول')}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => handleGo('builder_compare', { builderMode: 'builder' })}
@@ -697,6 +721,17 @@ export function TopBarAndRibbon({
                 fn: () => handleGo('quality'),
               },
               { label: t.navAbout, active: activeTab === 'about', fn: () => handleGo('about') },
+              ...(authConfigured
+                ? [
+                    {
+                      label: authUser
+                        ? tr('Account', 'Compte', 'الحساب')
+                        : tr('Log in', 'Connexion', 'تسجيل الدخول'),
+                      active: activeTab === 'account',
+                      fn: () => handleGo('account'),
+                    },
+                  ]
+                : []),
             ].map((item) => (
               <button
                 key={item.label}

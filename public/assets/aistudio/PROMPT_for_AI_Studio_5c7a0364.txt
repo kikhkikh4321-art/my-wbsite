@@ -1,0 +1,53 @@
+ADD-ONLY TASK. Do not delete, rename or change any existing food, dish, disease guide, article, calculator, translation, route or style. Keep the top navigation bar exactly as it is (semi-transparent). Do not touch the contact form, the CNAME file, the GitHub Pages workflow or the hash routing.
+
+ATTACHED FILES (put them in the project, do not paste their content into code, do not retype any value):
+- ciqual_core_foods.csv (1,865 plain foods)
+- ciqual_extended_foods.csv (948 processed/composite foods)
+- README_ciqual_import.md (read it first and follow it exactly)
+
+1. IMPORT METHOD
+Copy the two CSV files to src/data/ciqual/. Parse them at build time (a small prebuild script or Vite ?raw import) into JSON chunks per app_category. Never hand-write or retype food values. Skip nothing silently.
+
+2. VALUES (exact)
+- Every number is per 100 g edible portion, copied exactly from the CSV. Empty cell = null, shown as "Unavailable", NEVER 0.
+- Show the "qualifiers" column as text ("traces" or "< x") instead of a number.
+- Energy columns are EU 1169/2011 values. protein_g (Jones factor) and protein_crude_g (N x 6.25) are different: never mix them. Fibre is not included in carbs_g.
+- Map to the existing schema: energy, protein, carbs, fibre, Na (sodium_mg), K (potassium_mg), P (phosphorus_mg). Keep the other columns available in the food detail view (fat, sugars, saturated/mono/poly fat, cholesterol, salt, calcium, magnesium, iron, zinc, iodine, selenium, vitamins A, C, D, E, K1, B1, B2, B3, B6, folate, B12).
+
+3. IDENTITY (no confusion)
+- The CSV name_en is the unique name of a row. Never shorten, merge or rename raw/cooked/canned/dried/frozen variants.
+- Use alim_code as id with prefix "ciqual-".
+- Rows with already_cited_in_site = yes: do not create a second entry if an existing entry already uses that Ciqual code; list those cases in your final report for my review.
+- Do not merge or average values across sources. Show the source name on every row so Ciqual rows are never presented as the same source as existing entries.
+
+4. SECTIONS
+- "core" rows go in the main food table. "extended" rows go behind a separate tab/filter called "Processed & composite foods" (translated EN/FR/AR) so they never mix with plain foods.
+- Add category filters from app_category (vegetables, fruits, legumes, nuts_seeds, tubers, cereals_grains, bread, meat, eggs, fish_seafood, dairy, fats_oils, herbs_spices, seaweed, salt; and for extended: beverages, sugars_sweets, breakfast_cereals, condiments_sauces, processed_meat, processed_fish, biscuits_pastry), translated EN/FR/AR.
+- Badges (translated EN/FR/AR): "Average of several products" when is_average_of_products = yes; "Prepacked product" when is_prepacked_product = yes.
+- Status on every imported row: "not yet reviewed by an expert". Origin: use the most accurate existing origin value for Ciqual reference values.
+
+5. NAMES AND LANGUAGES
+- Display name by interface language: EN = name_en, FR = name_fr, AR = name_ar.
+- If the name for the current language is empty, fall back to name_fr, then name_en. Never invent or machine-translate anything yourself.
+- When name_ar_status = "machine_composed_needs_review", show a small badge "Automatic translation" (translated EN/FR/AR) next to the Arabic name.
+- Arabic names must render correctly right-to-left. Keep the English name visible as a secondary line so users can verify the exact food.
+
+6. SEARCH
+- Search must match name_en, name_fr, name_ar and every word in search_terms (pipe-separated), ignoring case and accents. Searching "تمر", "dattes", "chickpea", "pois chiche", "banane" or "تفاح" must find the right foods.
+- Make fuzzy matching strict: edit distance 1 only, only for query tokens of 5+ letters, and the first letter must match. Exact and normalized substring matches stay as they are. "banana" must never return unrelated foods.
+- Empty result state: show "No matching foods" plus a link "Food not found? Suggest it" that opens the existing Contact form.
+
+7. PERFORMANCE
+- Load the new data in separate lazy chunks (per category) so the first page load stays fast. Paginate or virtualize the table (about 50 rows per page or a virtual list).
+
+8. LICENSE AND CREDIT (mandatory)
+- Every imported row stores: source = "Anses. 2025. Ciqual French food composition table", the Ciqual code (alim_code), the URL https://doi.org/10.5281/zenodo.17550133 and version date 2025-11-03.
+- In the About and Quality pages add this credit in EN/FR/AR: "Data: Anses. 2025. Ciqual French food composition table, https://doi.org/10.5281/zenodo.17550133. Open Licence. Values reproduced without alteration; version 2025-11-03. French names: Ciqual 2025."
+- Do not alter any value or its meaning.
+
+9. VALIDATION (required)
+- Add a validation script that checks: every imported value equals its CSV value; no empty value became 0; alim_code values are unique; every row has a source; no two foods show the same displayed name in the same language.
+- Run type-check, the validation script and the production build. Fix all errors.
+
+10. FINAL REPORT
+Give: rows imported per category, rows skipped and why, the already_cited_in_site cases, any issue you could not solve, and the list of changed files.

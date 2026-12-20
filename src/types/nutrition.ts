@@ -297,6 +297,7 @@ export type ActiveTab =
   | 'about'
   | 'quality'
   | 'privacy'
+  | 'account'
   | 'not_found';
 
 export type EncyclopediaStats = {

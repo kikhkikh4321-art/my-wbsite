@@ -71,6 +71,8 @@ export function parseRouteFromPathname(pathname: string, search = ''): RouteStat
       return { tab: 'privacy', legalTab: 'privacy' };
     case '/terms':
       return { tab: 'privacy', legalTab: 'terms' };
+    case '/account':
+      return { tab: 'account' };
     default:
       return { tab: 'not_found' };
   }
@@ -109,6 +111,7 @@ export function buildPathForRoute(state: RouteState): string {
   if (state.tab === 'about') return '/about';
   if (state.tab === 'quality') return '/quality';
   if (state.tab === 'privacy') return state.legalTab === 'terms' ? '/terms' : '/privacy';
+  if (state.tab === 'account') return '/account';
   return '/404';
 }
 
@@ -217,6 +220,11 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
         state.legalTab === 'terms'
           ? 'شروط الاستخدام وإخلاء المسؤولية | MIZANUTRA'
           : 'سياسة الخصوصية وحماية المعطيات | MIZANUTRA',
+    },
+    account: {
+      en: 'Account & Diary Sync | MIZANUTRA',
+      fr: 'Compte & Synchronisation du Journal | MIZANUTRA',
+      ar: 'الحساب ومزامنة المفكرة | MIZANUTRA',
     },
     not_found: {
       en: 'Page Not Found (404) | MIZANUTRA',

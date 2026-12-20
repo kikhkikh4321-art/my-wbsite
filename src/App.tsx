@@ -43,6 +43,8 @@ import {
 } from './utils/routing';
 import { syncSeoMetadata } from './utils/seo';
 import { isConditionGuidesEnabledClient } from './utils/featureFlags';
+import { SUPABASE_CONFIGURED } from './config/supabase';
+import { AuthProvider } from './contexts/AuthContext';
 import {
   loadLanguage,
   loadTheme,
@@ -95,6 +97,9 @@ const DataQualityView = lazy(() =>
 );
 const DiseaseGuidesView = lazy(() =>
   import('./components/DiseaseGuidesView').then((m) => ({ default: m.DiseaseGuidesView }))
+);
+const AccountView = lazy(() =>
+  import('./components/AccountView').then((m) => ({ default: m.AccountView }))
 );
 
 export default function App() {
@@ -458,6 +463,7 @@ export default function App() {
 
   if (showOnboarding) {
     return (
+      <AuthProvider>
       <Suspense fallback={<div className="mx-auto max-w-4xl p-6"><CatalogSkeleton rows={4} /></div>}>
         <OnboardingView
           lang={lang}
@@ -471,10 +477,12 @@ export default function App() {
           onCancelSwitch={userExperience !== null ? () => setShowOnboarding(false) : undefined}
         />
       </Suspense>
+      </AuthProvider>
     );
   }
 
   return (
+    <AuthProvider>
     <div id="top" className="flex min-h-screen flex-col bg-[var(--mz-bg)] pb-16 text-[var(--mz-ink)] lg:pb-0">
       <TopBarAndRibbon
         lang={lang}
@@ -574,6 +582,14 @@ export default function App() {
                 setInitialPortionKey(`food:${foodId}`);
                 setInitialCalcId('portion');
                 navigateTo('calculators');
+              }}
+              onNavigateToContact={() => {
+                navigateTo('about');
+                window.setTimeout(() => {
+                  const el = document.getElementById('contact-name');
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  if (el instanceof HTMLInputElement) el.focus();
+                }, 250);
               }}
             />
           )}
@@ -710,6 +726,17 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'account' &&
+            (SUPABASE_CONFIGURED ? (
+              <AccountView lang={lang} onNavigate={navigateTo} onNotify={pushToast} />
+            ) : (
+              <NotFoundView
+                lang={lang}
+                onNavigate={navigateTo}
+                onOpenSearch={() => setSearchModalOpen(true)}
+              />
+            ))}
+
           {activeTab === 'not_found' && (
             <NotFoundView
               lang={lang}
@@ -762,5 +789,6 @@ export default function App() {
         </Suspense>
       )}
     </div>
+    </AuthProvider>
   );
 }

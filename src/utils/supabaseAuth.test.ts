@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { isSupabaseConfigValid } from '../config/supabase.ts';
+import type { DailyDiaryRecord } from '../types/nutrition.ts';
+import {
+  areDiaryPayloadsEqual,
+  buildDiaryExportJson,
+  isValidIsoDate,
+  planDiaryImport,
+} from './diarySync.ts';
+import {
+  classifyAuthError,
+  getAuthErrorMessage,
+  hasAuthCodeInUrl,
+  isValidEmail,
+  stripAuthCodeFromUrl,
+} from './supabaseAuth.ts';
+import { buildPathForRoute, getDocumentTitle, parseRouteFromPathname } from './routing.ts';
+
+test('isSupabaseConfigValid rejects placeholders and invalid URLs', () => {
+  assert.equal(isSupabaseConfigValid('PASTE_SUPABASE_URL', 'PASTE_SUPABASE_PUBLIC_KEY'), false);
+  assert.equal(isSupabaseConfigValid('https://example.supabase.co', 'PASTE_SUPABASE_PUBLIC_KEY'), false);
+  assert.equal(isSupabaseConfigValid('PASTE_SUPABASE_URL', 'public-key-value'), false);
+  assert.equal(isSupabaseConfigValid('http://example.supabase.co', 'public-key-value'), false);
+  assert.equal(isSupabaseConfigValid('https://proj.supabase.co', 'anon-key-123456'), true);
+});
+
+test('stripAuthCodeFromUrl removes PKCE code/error params while keeping #/route and other query params', () => {
+  assert.equal(
+    stripAuthCodeFromUrl('https://mizanutra.cv/?code=abc-123#/account'),
+    'https://mizanutra.cv/#/account'
+  );
+  assert.equal(
+    stripAuthCodeFromUrl('https://mizanutra.cv/?lang=fr&code=xyz&error=access_denied#/diary'),
+    'https://mizanutra.cv/?lang=fr#/diary'
+  );
+  assert.equal(
+    stripAuthCodeFromUrl('https://mizanutra.cv/#/dishes/couscous-algerois'),
+    'https://mizanutra.cv/#/dishes/couscous-algerois'
+  );
+  assert.equal(hasAuthCodeInUrl('https://mizanutra.cv/?code=abc-123#/account'), true);
+  assert.equal(hasAuthCodeInUrl('https://mizanutra.cv/#/account?code=not-query'), false);
+});
+
+test('isValidEmail validates basic email format', () => {
+  assert.equal(isValidEmail('user@domain.test'), true);
+  assert.equal(isValidEmail('  doctor+dz@clinic.dz  '), true);
+  assert.equal(isValidEmail('not-an-email'), false);
+  assert.equal(isValidEmail('missing@domain'), false);
+  assert.equal(isValidEmail(''), false);
+});
+
+test('classifyAuthError and getAuthErrorMessage return translated non-raw messages', () => {
+  assert.equal(classifyAuthError({ message: 'Invalid login credentials' }), 'invalid_credentials');
+  assert.equal(classifyAuthError({ code: 'email_not_confirmed' }), 'email_not_confirmed');
+  assert.equal(classifyAuthError({ code: 'user_already_exists' }), 'user_already_exists');
+  assert.equal(classifyAuthError({ status: 429 }), 'rate_limited');
+  assert.equal(classifyAuthError({ code: 'weak_password' }), 'weak_password');
+  assert.equal(classifyAuthError({ name: 'TypeError', message: 'Failed to fetch' }), 'network');
+  assert.equal(classifyAuthError({ weird: 'raw object' }), 'unknown');
+
+  const arMsg = getAuthErrorMessage('invalid_credentials', 'ar');
+  const frMsg = getAuthErrorMessage('invalid_credentials', 'fr');
+  const enMsg = getAuthErrorMessage('invalid_credentials', 'en');
+  assert.ok(arMsg.length > 5 && !arMsg.includes('invalid_credentials'));
+  assert.ok(frMsg.length > 5 && !frMsg.includes('invalid_credentials'));
+  assert.ok(enMsg.length > 5 && !enMsg.includes('invalid_credentials'));
+});
+
+test('planDiaryImport separates non-conflicting uploads from differing server rows', () => {
+  const sampleA: DailyDiaryRecord = {
+    date: '2026-12-01',
+    entries: [
+      {
+        id: '1',
+        mealSlot: 'lunch',
+        itemKind: 'dish',
+        itemId: 'couscous-algerois',
+        label: { en: 'Couscous', fr: 'Couscous', ar: 'كسكس' },
+        grams: 350,
+      },
+    ],
+    updatedAt: '2026-12-01T12:00:00.000Z',
+  };
+  const sampleBLocal: DailyDiaryRecord = {
+    date: '2026-12-02',
+    entries: [
+      {
+        id: '2',
+        mealSlot: 'dinner',
+        itemKind: 'dish',
+        itemId: 'chorba-frik',
+        label: { en: 'Chorba Frik', fr: 'Chorba Frik', ar: 'شربة فريك' },
+        grams: 300,
+      },
+    ],
+    updatedAt: '2026-12-02T19:00:00.000Z',
+  };
+  const sampleBRemote: DailyDiaryRecord = {
+    ...sampleBLocal,
+    entries: [{ ...sampleBLocal.entries[0], grams: 450 }],
+  };
+  const sampleCSame: DailyDiaryRecord = {
+    date: '2026-12-03',
+    entries: sampleA.entries,
+    updatedAt: '2026-12-03T10:00:00.000Z',
+  };
+
+  assert.equal(areDiaryPayloadsEqual(sampleBLocal, sampleBRemote), false);
+  assert.equal(areDiaryPayloadsEqual(sampleCSame, { ...sampleCSame, updatedAt: '2026-12-04T00:00:00Z' }), true);
+  assert.equal(isValidIsoDate('2026-12-01'), true);
+  assert.equal(isValidIsoDate('2026/12/01'), false);
+
+  const plan = planDiaryImport(
+    {
+      '2026-12-01': sampleA,
+      '2026-12-02': sampleBLocal,
+      '2026-12-03': sampleCSame,
+      '2026-12-04': { date: '2026-12-04', entries: [], updatedAt: '2026-12-04T00:00:00Z' },
+    },
+    {
+      '2026-12-02': sampleBRemote,
+      '2026-12-03': { ...sampleCSame, updatedAt: '2026-12-03T20:00:00Z' },
+    }
+  );
+
+  assert.deepEqual(plan.toUpload.map((r) => r.date), ['2026-12-01']);
+  assert.deepEqual(plan.conflicts.map((c) => c.date), ['2026-12-02']);
+
+  const exported = JSON.parse(buildDiaryExportJson({ '2026-12-01': sampleA }, '2026-12-20T00:00:00Z'));
+  assert.equal(exported.application, 'MIZANUTRA');
+  assert.equal(exported.dayCount, 1);
+  assert.equal(exported.diaryEntries[0].date, '2026-12-01');
+});
+
+test('routing parses and builds /account route cleanly', () => {
+  assert.deepEqual(parseRouteFromPathname('/account'), { tab: 'account' });
+  assert.equal(buildPathForRoute({ tab: 'account' }), '/account');
+  assert.ok(getDocumentTitle({ tab: 'account' }, 'en').includes('MIZANUTRA'));
+  assert.ok(getDocumentTitle({ tab: 'account' }, 'fr').includes('MIZANUTRA'));
+  assert.ok(getDocumentTitle({ tab: 'account' }, 'ar').includes('MIZANUTRA'));
+});
