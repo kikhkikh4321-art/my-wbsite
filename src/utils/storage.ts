@@ -40,7 +40,7 @@ export function loadTheme(): ThemeMode {
   } catch {
     // ignore
   }
-  return 'light';
+  return 'dark';
 }
 
 export function saveTheme(theme: ThemeMode): void {

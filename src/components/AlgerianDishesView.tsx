@@ -299,37 +299,37 @@ export function AlgerianDishesView({
             {/* Live Computed "At a Glance" Row (zero hardcoded catalog totals) */}
             <dl
               data-testid="hero-stat-cards"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
+              className="grid grid-cols-2 gap-x-5 gap-y-4 border-t border-[var(--border-hairline)] pt-5 sm:grid-cols-4"
             >
-              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-3 py-3">
-                <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--mz-primary)]">
+              <div>
+                <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--accent-primary)]">
                   {dishes.length}
                 </dd>
-                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
+                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--text-muted)] sm:text-xs">
                   {tr('Dishes', 'Plats', 'طبقاً')}
                 </dt>
               </div>
-              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-3 py-3">
-                <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--mz-ink-strong)]">
+              <div>
+                <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--text-primary)]">
                   {displayFoodCount}
                 </dd>
-                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
+                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--text-muted)] sm:text-xs">
                   {tr('Foods', 'Aliments', 'غذاءً')}
                 </dt>
               </div>
-              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-3 py-3">
+              <div>
                 <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--mz-accent-text)]">
                   {CALCULATOR_COUNT}
                 </dd>
-                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
+                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--text-muted)] sm:text-xs">
                   {tr('Calculators', 'Calculateurs', 'حاسبة')}
                 </dt>
               </div>
-              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-bg)] px-3 py-3">
+              <div>
                 <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--mz-terracotta-text)]">
                   3
                 </dd>
-                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--mz-muted)] sm:text-xs">
+                <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--text-muted)] sm:text-xs">
                   {tr('EN · FR · AR', 'EN · FR · AR', 'ع · FR · EN')}
                 </dt>
               </div>

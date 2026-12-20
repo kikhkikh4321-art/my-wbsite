@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   BookmarkPlus,
   BookOpen,
-  Droplets,
   Moon,
   Sparkles,
   Sun,
@@ -27,6 +26,7 @@ import {
 } from '../utils/formatters';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 import { DataQualityBadge } from './ScientificComponents';
+import { HydrationTrackerCard } from './ui/DesignPrimitives';
 
 interface RamadanViewProps {
   lang: Language;
@@ -239,17 +239,17 @@ export function RamadanView({
         <div className="mz-zellige-overlay pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--mz-accent-border)] bg-[var(--mz-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--mz-accent-text)]">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-secondary)]">
               <Moon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 {tr(
-                  'Algerian Ramadan Nutrition Module · Meal Timing & Balance',
-                  'Module Nutrition du Ramadan Algérien · Équilibre & Horaires',
-                  'وحدة التغذية الرمضانية الجزائرية · توقيت الوجبات والتوازن الغذائي'
+                  'Algerian Ramadan Nutrition · Meal Timing & Balance',
+                  'Nutrition du Ramadan Algérien · Équilibre & Horaires',
+                  'التغذية الرمضانية الجزائرية · توقيت الوجبات والتوازن الغذائي'
                 )}
               </span>
-            </span>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--mz-ink-strong)] sm:text-4xl">
+            </p>
+            <h1 className="font-display text-[length:var(--mz-text-h1)] font-bold leading-[1.15] tracking-[-0.02em] text-[var(--text-primary)]">
               {tr(
                 'Ramadan Fasting Guide for Algerian Tables',
                 'Guide Nutritionnel du Ramadan pour la Table Algérienne',
@@ -344,7 +344,7 @@ export function RamadanView({
             )}
           </div>
 
-          <div className="space-y-2.5">
+          <div className="divide-y divide-[var(--border-hairline)]">
             {resolvedRows.map((row) => {
               const kcal = scaleNullableNutrient(row.profile.energyKcal, row.spec.grams, 'perServing', 0);
               const carb = scaleNullableNutrient(row.profile.carbsG, row.spec.grams, 'perServing', 1);
@@ -353,16 +353,16 @@ export function RamadanView({
               return (
                 <div
                   key={row.spec.key}
-                  className="flex flex-col gap-2 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 py-3.5 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[var(--mz-ink-strong)]">
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
                         {row.spec.unitLabel[lang]}
                       </span>
                       <DataQualityBadge origin={row.origin} lang={lang} />
                     </div>
-                    <p className="text-xs text-[var(--mz-muted)]">
+                    <p className="text-xs text-[var(--text-muted)]">
                       {pickText(row.name, lang)}
                       {row.dish && (
                         <>
@@ -370,7 +370,7 @@ export function RamadanView({
                           <button
                             type="button"
                             onClick={() => onInspectDish(row.dish!)}
-                            className="cursor-pointer font-semibold text-[var(--mz-primary)] hover:underline"
+                            className="cursor-pointer font-semibold text-[var(--accent-primary)] hover:underline"
                           >
                             {tr('Inspect dish profile', 'Voir fiche', 'عرض ملف الطبق')}
                           </button>
@@ -378,8 +378,8 @@ export function RamadanView({
                       )}
                     </p>
                   </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-[var(--mz-ink)]">
-                    <span className="font-semibold text-[var(--mz-primary)]">
+                  <div className="flex shrink-0 flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-[var(--text-secondary)]" dir="ltr">
+                    <span className="font-semibold text-[var(--accent-primary)]">
                       {formatNutrientValue(kcal, 0, lang, 'kcal')}
                     </span>
                     <span>P {formatNutrientValue(pro, 1, lang, 'g')}</span>
@@ -394,31 +394,31 @@ export function RamadanView({
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--mz-primary-border)] bg-[var(--mz-primary-soft)] p-4 sm:grid-cols-5">
             <div>
               <span className="block text-[11px] text-[var(--mz-muted)]">{tr('Plate Energy', 'Énergie', 'الطاقة')}</span>
-              <span className="font-mono text-lg font-bold tabular-nums text-[var(--mz-primary)]">
+              <span className="inline-block font-mono text-lg font-bold tabular-nums text-[var(--mz-primary)]" dir="ltr">
                 {formatNutrientValue(plateSummary.totals.energyKcal, 0, lang, 'kcal')}
               </span>
             </div>
             <div>
               <span className="block text-[11px] text-[var(--mz-muted)]">{tr('Protein', 'Protéines', 'البروتين')}</span>
-              <span className="font-mono text-base font-bold tabular-nums">
+              <span className="inline-block font-mono text-base font-bold tabular-nums" dir="ltr">
                 {formatNutrientValue(plateSummary.totals.proteinG, 1, lang, 'g')}
               </span>
             </div>
             <div>
               <span className="block text-[11px] text-[var(--mz-muted)]">{tr('Carbs / Fiber', 'Glucides / Fibres', 'كربوهيدرات / ألياف')}</span>
-              <span className="font-mono text-sm font-bold tabular-nums">
+              <span className="inline-block font-mono text-sm font-bold tabular-nums" dir="ltr">
                 {formatNutrientValue(plateSummary.totals.carbsG, 1, lang, 'g')} / {formatNutrientValue(plateSummary.totals.fiberG, 1, lang, 'g')}
               </span>
             </div>
             <div>
               <span className="block text-[11px] text-[var(--mz-muted)]">{tr('Sodium', 'Sodium', 'الصوديوم')}</span>
-              <span className="font-mono text-base font-bold tabular-nums">
+              <span className="inline-block font-mono text-base font-bold tabular-nums" dir="ltr">
                 {formatNutrientValue(plateSummary.totals.sodiumMg, 0, lang, 'mg')}
               </span>
             </div>
             <div>
               <span className="block text-[11px] text-[var(--mz-muted)]">{tr('Potassium', 'Potassium', 'البوتاسيوم')}</span>
-              <span className="font-mono text-base font-bold tabular-nums">
+              <span className="inline-block font-mono text-base font-bold tabular-nums" dir="ltr">
                 {formatNutrientValue(plateSummary.totals.potassiumMg, 0, lang, 'mg')}
               </span>
               {resolvedRows
@@ -454,19 +454,25 @@ export function RamadanView({
           )}
         </div>
 
-        {/* Right: Sweet & Fried Pitfall Contrast + Hydration Timing */}
+        {/* Right: Unified Smart Iftar Hydration + Evening Pastries */}
         <div className="space-y-6 lg:col-span-5">
-          <div className="mz-card p-6 space-y-4">
+          <HydrationTrackerCard
+            lang={lang}
+            dateKey={new Date().toISOString().slice(0, 10)}
+            ramadanMode
+          />
+
+          <div className="mz-card p-5 sm:p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                   {tr(
                     'Evening Pastries vs Whole Fruit',
                     'Pâtisseries du Soir vs Fruits Entiers',
                     'المعسلات الرمضانية مقارنةً بالفاكهة الكاملة'
                   )}
                 </h2>
-                <p className="mt-1 text-xs text-[var(--mz-muted)]">
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
                   {tr(
                     'Compare traditional Ramadan sweets per standard documented piece/serving.',
                     'Comparez les douceurs traditionnelles par portion documentée.',
@@ -474,14 +480,14 @@ export function RamadanView({
                   )}
                 </p>
               </div>
-              <Sparkles className="h-4 w-4 shrink-0 text-[var(--mz-accent-text)]" aria-hidden="true" />
+              <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
             </div>
 
             <select
               aria-label={tr('Select Ramadan sweet to inspect', 'Choisir une pâtisserie', 'اختر حلوى رمضانية')}
               value={sweetCompareId}
               onChange={(e) => setSweetCompareId(e.target.value as typeof sweetCompareId)}
-              className="w-full rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-semibold"
+              className="h-10 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--text-primary)]"
             >
               <option value="kalb-el-louz">{tr('Kalb El Louz / Chamia (Syrup-soaked semolina)', 'Kalb El Louz', 'قلب اللوز')}</option>
               <option value="zlabia-boufarik">{tr('Zlabia de Boufarik (Fried & honeyed)', 'Zlabia de Boufarik', 'زلابية بوفاريك')}</option>
@@ -489,7 +495,7 @@ export function RamadanView({
             </select>
 
             {sweetDish && (
-              <div className="space-y-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+              <div className="mz-well space-y-3 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-[var(--mz-ink-strong)]">
@@ -531,26 +537,6 @@ export function RamadanView({
                 </button>
               </div>
             )}
-
-            <div className="rounded-xl border border-[var(--mz-good-border)] bg-[var(--mz-good-bg)] p-4 text-xs leading-relaxed text-[var(--mz-good-text)]">
-              <div className="flex items-center gap-1.5 font-semibold">
-                <Droplets className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {tr(
-                    'Evening Hydration Protocol (Iftar → Suhoor)',
-                    'Hydratation Fractionnée (Iftar → Sahour)',
-                    'توزيع السوائل بين الإفطار والسحور'
-                  )}
-                </span>
-              </div>
-              <p className="mt-1">
-                {tr(
-                  'Sip plain water steadily across the evening between Iftar and Suhoor rather than drinking large amounts all at once; pair fluids with water-rich vegetables and mildly seasoned soups. Individual fluid targets vary by health condition.',
-                  'Répartissez l’eau plate progressivement entre l’Iftar et le Sahour plutôt qu’en une seule prise ; privilégiez légumes riches en eau et soupes peu salées. Les besoins hydriques individuels varient selon l’état de santé.',
-                  'وزّع شرب الماء تدريجياً بين الإفطار والسحور بدل شرب كميات كبيرة دفعة واحدة، مع تفضيل الخضر الغنية بالماء والشربات قليلة الملح. تختلف احتياجات السوائل الفردية حسب الحالة الصحية.'
-                )}
-              </p>
-            </div>
           </div>
         </div>
       </section>

@@ -1,5 +1,8 @@
 try {
-  if (localStorage.getItem('mizan_nutrition_theme_v1') === 'dark') {
+  var saved = localStorage.getItem('mizan_nutrition_theme_v1');
+  if (saved !== 'light') {
     document.documentElement.classList.add('dark');
   }
-} catch (e) {}
+} catch (e) {
+  document.documentElement.classList.add('dark');
+}

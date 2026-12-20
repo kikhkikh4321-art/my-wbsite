@@ -82,8 +82,8 @@ export function PrivacyTermsView({
         <div className="mz-zellige-overlay pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--mz-primary-border)] bg-[var(--mz-primary-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--mz-primary)]">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--accent-primary)]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {tr(
                   'Data Governance · Algerian Law No. 18-07 Compliance',
@@ -91,7 +91,7 @@ export function PrivacyTermsView({
                   'حوكمة المعطيات · المطابقة للقانون الجزائري رقم 18-07'
                 )}
               </span>
-            </span>
+            </p>
             <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--mz-ink-strong)] sm:text-4xl">
               {activeSubTab === 'privacy'
                 ? tr(

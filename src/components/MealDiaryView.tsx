@@ -49,6 +49,7 @@ import {
 } from '../utils/diarySync';
 import { getMeasuresForDish, getMeasuresForFood, MeasureOption } from '../utils/householdMeasures';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
+import { EnergyRing, HydrationTrackerCard, MacroProgressBar } from './ui/DesignPrimitives';
 
 interface MealDiaryViewProps {
   lang: Language;
@@ -623,20 +624,14 @@ export function MealDiaryView({
     return { totals, incompleteKeys, estimatedMineralKeys, excludedResearchNames };
   }, [entries, dishMap, foodMap, lang]);
 
-  const progressCards = [
-    {
-      key: 'energyKcal' as NutrientKey,
-      label: tr('Calories', 'Calories', 'السعرات الحرارية'),
-      unit: 'kcal',
-      dec: 0,
-      target: targets.calories,
-    },
+  const macroBars = [
     {
       key: 'proteinG' as NutrientKey,
       label: tr('Protein', 'Protéines', 'البروتين'),
       unit: 'g',
       dec: 1,
       target: targets.proteinG,
+      colorVar: 'var(--macro-protein)',
     },
     {
       key: 'carbsG' as NutrientKey,
@@ -644,6 +639,7 @@ export function MealDiaryView({
       unit: 'g',
       dec: 1,
       target: targets.carbsG,
+      colorVar: 'var(--macro-carbs)',
     },
     {
       key: 'totalFatG' as NutrientKey,
@@ -651,6 +647,7 @@ export function MealDiaryView({
       unit: 'g',
       dec: 1,
       target: targets.fatG,
+      colorVar: 'var(--macro-fat)',
     },
     {
       key: 'sodiumMg' as NutrientKey,
@@ -658,8 +655,14 @@ export function MealDiaryView({
       unit: 'mg',
       dec: 0,
       target: targets.sodiumMg,
+      colorVar: 'var(--status-warning)',
+      warnWhenOver: true,
     },
   ];
+  const consumedCalories = dailySummary.totals.energyKcal;
+  const remainingCalories =
+    consumedCalories === null ? null : Math.round(targets.calories - consumedCalories);
+  const caloriesPartial = dailySummary.incompleteKeys.includes('energyKcal');
 
   return (
     <div className="space-y-8">
@@ -683,21 +686,21 @@ export function MealDiaryView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-2 text-xs font-semibold">
-            <Calendar className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+          <label className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)]">
+            <Calendar className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
             <span className="sr-only">{tr('Diary date', 'Date', 'التاريخ')}</span>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="bg-transparent font-mono text-xs focus:outline-none"
+              className="bg-transparent font-mono text-xs text-[var(--text-primary)] focus:outline-none"
             />
           </label>
 
           <button
             type="button"
             onClick={() => setShowTargetsEdit((v) => !v)}
-            className="cursor-pointer rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
+            className="inline-flex min-h-[40px] cursor-pointer items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary-border)]"
           >
             {tr('Adjust Targets', 'Objectifs', 'ضبط الأهداف')}
           </button>
@@ -705,7 +708,7 @@ export function MealDiaryView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--mz-btn-dark)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--mz-btn-dark)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{tr('Print Day', 'Imprimer', 'طباعة اليوم')}</span>
@@ -980,51 +983,89 @@ export function MealDiaryView({
         </div>
       )}
 
-      {/* Progress Summary Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {progressCards.map((card) => {
-          const val = dailySummary.totals[card.key];
-          const pct = val !== null && card.target > 0 ? Math.min(100, Math.round((val / card.target) * 100)) : 0;
-          const isOver = val !== null && val > card.target;
-          const isPartial = dailySummary.incompleteKeys.includes(card.key);
-          return (
-            <div key={card.key} className="mz-card p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-[var(--mz-muted)]">{card.label}</span>
-                {val !== null && (
-                  <span
-                    className={`font-mono font-bold tabular-nums ${
-                      card.key === 'sodiumMg' && isOver ? 'text-[var(--mz-high-text)]' : 'text-[var(--mz-primary)]'
-                    }`}
-                  >
-                    {pct}%
-                  </span>
-                )}
-              </div>
-              <div className="font-mono text-xl font-bold tabular-nums text-[var(--mz-ink-strong)]">
-                {formatNutrientValue(val, card.dec, lang, card.unit)}{' '}
-                <span className="text-xs font-normal text-[var(--mz-subtle)]">
-                  / {card.target} {card.unit}
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[var(--mz-surface-subtle)]">
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${pct}%`,
-                    backgroundColor:
-                      card.key === 'sodiumMg' && isOver ? 'var(--mz-high-text)' : 'var(--mz-primary)',
-                  }}
-                />
-              </div>
-              {isPartial && entries.length > 0 && (
-                <p className="text-[11px] text-[var(--mz-mod-text)]">
-                  {tr('Partial sum (some items Unavailable)', 'Somme partielle (valeurs manquantes)', 'مجموع جزئي (بعض القيم غير متوفرة)')}
+      {/* Hero Summary Strip: Energy Ring + Macro Bars + Unified Hydration Tracker */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="mz-card flex flex-col gap-6 p-5 sm:flex-row sm:items-center sm:p-6 lg:col-span-7">
+          {/* Energy Ring & Remaining Readout */}
+          <div className="flex shrink-0 flex-col items-center gap-2.5 sm:items-center">
+            <EnergyRing
+              consumed={consumedCalories}
+              target={targets.calories}
+              lang={lang}
+              size={140}
+              strokeWidth={10}
+            />
+            <div className="text-center">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                {remainingCalories === null
+                  ? tr('Energy', 'Énergie', 'السعرات')
+                  : remainingCalories >= 0
+                  ? tr('Remaining', 'Restant', 'المتبقي')
+                  : tr('Over target', 'Au-dessus', 'تجاوز الهدف')}
+              </p>
+              <p
+                className={`font-mono text-sm font-semibold tabular-nums ${
+                  remainingCalories !== null && remainingCalories < 0
+                    ? 'text-[var(--status-danger)]'
+                    : 'text-[var(--text-primary)]'
+                }`}
+                dir="ltr"
+              >
+                {remainingCalories === null
+                  ? '—'
+                  : `${Math.abs(remainingCalories).toLocaleString()} kcal`}
+              </p>
+              {caloriesPartial && entries.length > 0 && (
+                <p className="mt-0.5 text-[11px] text-[var(--status-warning)]">
+                  {tr('Partial sum', 'Somme partielle', 'مجموع جزئي')}
                 </p>
               )}
             </div>
-          );
-        })}
+          </div>
+
+          {/* Macro & Sodium Progress Bars */}
+          <div className="min-w-0 flex-1 space-y-3.5 border-t border-[var(--border-hairline)] pt-5 sm:border-s sm:border-t-0 sm:ps-6 sm:pt-0">
+            {macroBars.map((bar) => {
+              const val = dailySummary.totals[bar.key];
+              const pct =
+                val !== null && bar.target > 0 ? Math.round((val / bar.target) * 100) : null;
+              const isOver = Boolean(bar.warnWhenOver && val !== null && val > bar.target);
+              const isPartial = dailySummary.incompleteKeys.includes(bar.key);
+              const note = isOver
+                ? tr(
+                    'Exceeds daily sodium limit',
+                    'Dépasse la limite journalière',
+                    'يتجاوز الحد اليومي للصوديوم'
+                  )
+                : isPartial && entries.length > 0
+                ? tr(
+                    'Partial sum (some items Unavailable)',
+                    'Somme partielle (valeurs manquantes)',
+                    'مجموع جزئي (بعض القيم غير متوفرة)'
+                  )
+                : undefined;
+
+              return (
+                <MacroProgressBar
+                  key={bar.key}
+                  label={bar.label}
+                  valueText={formatNutrientValue(val, bar.dec, lang)}
+                  target={bar.target}
+                  unit={bar.unit}
+                  pct={pct}
+                  colorVar={bar.colorVar}
+                  isOver={isOver}
+                  note={note}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Unified Hydration Tracker */}
+        <div className="lg:col-span-5">
+          <HydrationTrackerCard lang={lang} dateKey={date} onNotify={onNotify} />
+        </div>
       </section>
 
       {/* Main Split: Add Entry Form + Logged Meals */}
@@ -1198,7 +1239,7 @@ export function MealDiaryView({
                     <h3 className="text-xs font-bold tracking-wide text-[var(--mz-primary)]">
                       {slot.label[lang]}
                     </h3>
-                    <div className="space-y-2">
+                    <div className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
                       {slotEntries.map((entry) => {
                         const rec =
                           entry.itemKind === 'dish' ? dishMap[entry.itemId] : foodMap[entry.itemId];
@@ -1219,20 +1260,25 @@ export function MealDiaryView({
                         return (
                           <div
                             key={entry.id}
-                            className="flex flex-col gap-2 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                            className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
                           >
                             <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">
+                              <p className="text-sm font-medium text-[var(--text-primary)]">
                                 {pickText(entry.label, lang)}
                               </p>
-                              <p className="text-xs text-[var(--mz-muted)]">
+                              <p className="text-xs text-[var(--text-muted)]">
                                 {entry.unitLabel ? `${entry.unitLabel} · ` : ''}
-                                {entry.grams} g
+                                <span className="font-mono tabular-nums" dir="ltr">
+                                  {entry.grams} g
+                                </span>
                               </p>
                             </div>
                             <div className="flex items-center justify-between gap-3 sm:justify-end">
-                              <div className="flex flex-wrap gap-2.5 font-mono text-xs tabular-nums">
-                                <span className="font-bold text-[var(--mz-primary)]">
+                              <div
+                                className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-[var(--text-secondary)]"
+                                dir="ltr"
+                              >
+                                <span className="font-semibold text-[var(--accent-primary)]">
                                   {formatNutrientValue(kcal, 0, lang, 'kcal')}
                                 </span>
                                 <span>P {formatNutrientValue(pro, 1, lang, 'g')}</span>
@@ -1243,7 +1289,7 @@ export function MealDiaryView({
                                 type="button"
                                 onClick={() => handleRemoveEntry(entry.id)}
                                 aria-label={tr(`Remove ${entry.label.en}`, `Supprimer ${entry.label.fr}`, `حذف ${entry.label.ar}`)}
-                                className="no-print cursor-pointer rounded-lg p-1.5 text-[var(--mz-high-text)] hover:bg-[var(--mz-high-bg)]"
+                                className="no-print inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
@@ -1257,7 +1303,7 @@ export function MealDiaryView({
               })}
 
               {/* Extra Mineral Totals */}
-              <div className="space-y-2 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3.5">
+              <div className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
                 <div className="grid grid-cols-3 gap-3 font-mono text-xs tabular-nums">
                   <div>
                     <span className="block font-sans text-[11px] text-[var(--mz-subtle)]">

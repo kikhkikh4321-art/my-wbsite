@@ -353,8 +353,8 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
       <section className="mz-card relative overflow-hidden p-6 sm:p-8">
         <div className="mz-zellige-overlay pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative space-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--mz-primary-border)] bg-[var(--mz-primary-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--mz-primary)]">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--accent-primary)]">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {tr(
                 'Optional Account · Diary Cloud Sync',
@@ -362,7 +362,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
                 'حساب اختياري · مزامنة مفكرة الوجبات'
               )}
             </span>
-          </span>
+          </p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--mz-ink-strong)] sm:text-3xl">
             {isPasswordRecovery
               ? tr('Set a New Password', 'Définir un Nouveau Mot de Passe', 'تعيين كلمة مرور جديدة')

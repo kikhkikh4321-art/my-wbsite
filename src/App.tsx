@@ -123,6 +123,13 @@ export default function App() {
 
   const [lang, setLang] = useState<Language>(() => loadLanguage());
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('mizan_sidebar_collapsed_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [userExperience, setUserExperience] = useState<UserExperienceId | null>(() =>
     loadUserExperience()
   );
@@ -291,12 +298,24 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', isDark ? '#0B1110' : '#0F4C45');
+      metaTheme.setAttribute('content', isDark ? '#0B0F0E' : '#F6F4EF');
     }
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('mizan_sidebar_collapsed_v1', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const activeConditionGuide = useMemo(() => {
@@ -483,7 +502,12 @@ export default function App() {
 
   return (
     <AuthProvider>
-    <div id="top" className="flex min-h-screen flex-col bg-[var(--mz-bg)] pb-16 text-[var(--mz-ink)] lg:pb-0">
+    <div
+      id="top"
+      className={`flex min-h-screen flex-col bg-[var(--bg-canvas)] pb-16 text-[var(--text-secondary)] transition-[padding] duration-200 lg:pb-0 ${
+        sidebarCollapsed ? 'lg:ps-[72px]' : 'lg:ps-[248px]'
+      }`}
+    >
       <TopBarAndRibbon
         lang={lang}
         onChangeLang={setLang}
@@ -499,22 +523,22 @@ export default function App() {
         experienceLabel={activeExperienceLabel}
         onOpenExperiencePicker={handleOpenExperiencePicker}
         conditionGuidesEnabled={conditionGuidesEnabled}
+        sidebarCollapsed={sidebarCollapsed}
+        onToggleSidebar={toggleSidebar}
       />
 
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-6 sm:px-6 lg:py-8">
+      <main className="mx-auto w-full max-w-[1260px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div
           data-testid="experience-context-bar"
-          className="no-print mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-[var(--mz-border)] pb-3 text-xs text-[var(--mz-muted)]"
+          className="no-print mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-[var(--border-hairline)] pb-3 text-xs text-[var(--text-muted)]"
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
             <p className="min-w-0">
               <span>{pickText(ONBOARDING_COPY.switcherPrefix, lang)}:</span>{' '}
-              <span className="font-semibold text-[var(--mz-ink-strong)]">{activeExperienceLabel}</span>
+              <span className="font-semibold text-[var(--text-primary)]">{activeExperienceLabel}</span>
             </p>
-            <span
-              data-testid="data-source-notice"
-              className="rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--mz-muted)]"
-            >
+            <span aria-hidden="true" className="hidden text-[var(--border-strong)] sm:inline">·</span>
+            <span data-testid="data-source-notice" className="text-[11px] text-[var(--text-muted)]">
               {t.dataSourceNote}
             </span>
           </div>
@@ -527,7 +551,7 @@ export default function App() {
               ONBOARDING_COPY.switcherTooltip,
               lang
             )}`}
-            className="inline-flex min-h-[32px] items-center gap-1.5 font-semibold text-[var(--mz-primary)] underline-offset-4 hover:text-[var(--mz-primary-hover)] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[32px] items-center gap-1.5 font-medium text-[var(--accent-primary)] underline-offset-4 hover:text-[var(--accent-primary-hover)] hover:underline cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{pickText(ONBOARDING_COPY.switcherAction, lang)}</span>

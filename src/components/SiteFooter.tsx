@@ -34,31 +34,31 @@ export function SiteFooter({
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
   return (
-    <footer className="no-print border-t border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]">
-      <div className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6">
+    <footer className="no-print border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+      <div className="mx-auto max-w-[1260px] px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand Column */}
           <div className="space-y-4 lg:col-span-4">
             <div className="flex items-center gap-2.5">
               <MizanLogoMark className="h-8 w-8 shrink-0" />
               <div>
-                <p className="font-display text-base font-bold tracking-tight text-[var(--mz-ink-strong)]">
+                <p className="font-display text-base font-bold tracking-tight text-[var(--text-primary)]">
                   {t.brandName}
                 </p>
-                <p className="text-xs font-medium text-[var(--mz-primary)]">{t.brandTagline}</p>
+                <p className="text-xs font-medium text-[var(--accent-primary)]">{t.brandTagline}</p>
               </div>
             </div>
-            <p className="max-w-sm text-xs leading-relaxed text-[var(--mz-muted)]">
+            <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
               {tr(
                 'An educational and clinical nutrition platform combining documented Algerian culinary composition, raw-to-cooked food data, 12 reference equations, and traceable scientific sources.',
                 'Plateforme éducative et clinique dédiée à la composition nutritionnelle des plats algériens, aux tables cru/cuit, à 12 calculateurs et aux sources scientifiques traçables.',
                 'منصة تعليمية وسريرية تجمع بين موسوعة تركيب الأطباق الجزائرية، الفرز العلمي بين النيء والمطبوخ، 12 حاسبة تغذوية، ومراجع علمية موثقة.'
               )}
             </p>
-            <p className="text-[11px] leading-relaxed text-[var(--mz-subtle)]">
+            <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
               {t.nonExhaustiveNotice}
             </p>
-            <p className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-[11px] font-medium leading-relaxed text-[var(--mz-muted)]">
+            <p className="border-t border-[var(--border-hairline)] pt-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
               {t.dataSourceNote}
             </p>
           </div>
@@ -315,10 +315,10 @@ export function SiteFooter({
       </div>
 
       {/* Discreet Institutional Colophon */}
-      <div className="border-t border-[var(--mz-border)] bg-[var(--mz-surface-subtle)]">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-2 px-4 py-3.5 text-xs text-[var(--mz-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="font-medium text-[var(--mz-ink-strong)]">
-            MIZANUTRA · {t.brandTagline} (v1.0.1)
+      <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+        <div className="mx-auto flex max-w-[1260px] flex-col gap-2 px-4 py-3.5 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <p className="font-medium text-[var(--text-primary)]">
+            MIZANUTRA · {t.brandTagline}
           </p>
           <p>
             {lang === 'ar'

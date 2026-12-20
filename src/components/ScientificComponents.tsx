@@ -110,7 +110,7 @@ export function DataQualityBadge({
       : Info;
 
   return (
-    <span className={`inline-flex items-center gap-1 ${tone}`}>
+    <span className={`inline-flex items-center gap-1 text-[11px] font-medium leading-none whitespace-nowrap ${tone}`}>
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -540,7 +540,7 @@ export function ToastNotification({
     <div
       role="status"
       aria-live="polite"
-      className={`no-print mz-animate-in fixed bottom-6 left-1/2 z-50 flex max-w-md -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 text-xs font-medium shadow-xl ${palette}`}
+      className={`no-print mz-animate-in fixed bottom-20 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 text-xs font-medium shadow-xl lg:bottom-6 ${palette}`}
     >
       <Icon
         className={`h-4 w-4 shrink-0 ${
