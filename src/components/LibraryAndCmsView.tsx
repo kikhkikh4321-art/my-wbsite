@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { INITIAL_ARTICLES } from '../data/articlesCms';
 import { SCIENTIFIC_LIBRARY } from '../data/scientificLibrary';
+import { useAuth } from '../contexts/AuthContext';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import {
   DISEASE_GUIDE_IDS,
@@ -26,9 +27,8 @@ interface LibraryAndCmsViewProps {
 export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }: LibraryAndCmsViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
-  // No admin role is configured yet; keep article authoring hidden from everyone.
-  // To enable for an admin account, read `useAuth().user?.app_metadata?.role === 'admin'`.
-  const canManageArticles = false;
+  const { user } = useAuth();
+  const isAdmin = Boolean(user && user.app_metadata?.role === 'admin');
   const [subMode, setSubMode] = useState<'library' | 'cms'>(initialSubMode);
 
   useEffect(() => {
@@ -93,6 +93,12 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   const [formBody, setFormBody] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isAdmin && editorOpen) {
+      setEditorOpen(false);
+    }
+  }, [isAdmin, editorOpen]);
+
   const visibleArticles = useMemo(() => {
     return allArticles.filter((a) => {
       if (categoryFilter !== 'all' && a.category !== categoryFilter) return false;
@@ -121,7 +127,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   };
 
   const openNewEditor = () => {
-    if (!canManageArticles) return;
+    if (!isAdmin) return;
     setEditingId(null);
     setFormTitle('');
     setFormTopic('');
@@ -136,7 +142,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   };
 
   const openEditArticle = (art: EducationalArticle) => {
-    if (!canManageArticles) return;
+    if (!isAdmin) return;
     setEditingId(art.id);
     setFormTitle(pickText(art.title, lang));
     setFormTopic(pickText(art.topic, lang));
@@ -152,7 +158,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
 
   const handleSaveArticle = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canManageArticles) return;
+    if (!isAdmin) return;
     if (!formTitle.trim() || !formSummary.trim() || !formBody.trim()) {
       setFormError(
         lang === 'ar'
@@ -220,7 +226,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   };
 
   const handleDeleteCustomArticle = (id: string) => {
-    if (!canManageArticles) return;
+    if (!isAdmin) return;
     const next = customArticles.filter((a) => a.id !== id);
     setCustomArticles(next);
     saveCustomArticles(next);
@@ -485,7 +491,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
               </select>
             </div>
 
-            {canManageArticles && (
+            {isAdmin && (
               <button
                 type="button"
                 onClick={openNewEditor}
@@ -496,7 +502,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
             )}
           </div>
 
-          {canManageArticles && editorOpen && (
+          {isAdmin && editorOpen && (
             <form
               onSubmit={handleSaveArticle}
               className="rounded-xl border border-[var(--mz-primary-border)] bg-[var(--mz-surface)] p-6 space-y-4"
@@ -693,7 +699,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
                         {activeArticle.publishedDate} · {activeArticle.readTimeMin} {tr('min read', 'min de lecture', 'دقائق للقراءة')}
                       </span>
                       <div className="flex items-center gap-2">
-                        {canManageArticles && activeArticle.isCustom && (
+                        {isAdmin && activeArticle.isCustom && (
                           <>
                             <button
                               type="button"
