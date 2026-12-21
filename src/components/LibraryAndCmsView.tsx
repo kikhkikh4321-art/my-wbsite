@@ -26,6 +26,9 @@ interface LibraryAndCmsViewProps {
 export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }: LibraryAndCmsViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
+  // No admin role is configured yet; keep article authoring hidden from everyone.
+  // To enable for an admin account, read `useAuth().user?.app_metadata?.role === 'admin'`.
+  const canManageArticles = false;
   const [subMode, setSubMode] = useState<'library' | 'cms'>(initialSubMode);
 
   useEffect(() => {
@@ -118,6 +121,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   };
 
   const openNewEditor = () => {
+    if (!canManageArticles) return;
     setEditingId(null);
     setFormTitle('');
     setFormTopic('');
@@ -132,6 +136,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   };
 
   const openEditArticle = (art: EducationalArticle) => {
+    if (!canManageArticles) return;
     setEditingId(art.id);
     setFormTitle(pickText(art.title, lang));
     setFormTopic(pickText(art.topic, lang));
@@ -147,6 +152,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
 
   const handleSaveArticle = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManageArticles) return;
     if (!formTitle.trim() || !formSummary.trim() || !formBody.trim()) {
       setFormError(
         lang === 'ar'
@@ -214,6 +220,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   };
 
   const handleDeleteCustomArticle = (id: string) => {
+    if (!canManageArticles) return;
     const next = customArticles.filter((a) => a.id !== id);
     setCustomArticles(next);
     saveCustomArticles(next);
@@ -478,16 +485,18 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
               </select>
             </div>
 
-            <button
-              type="button"
-              onClick={openNewEditor}
-              className="rounded-md bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
-            >
-              {tr('+ New Article / Lesson', '+ Nouvel article / cours', '+ إنشاء مقال أو درس جديد')}
-            </button>
+            {canManageArticles && (
+              <button
+                type="button"
+                onClick={openNewEditor}
+                className="rounded-md bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+              >
+                {tr('+ New Article / Lesson', '+ Nouvel article / cours', '+ إنشاء مقال أو درس جديد')}
+              </button>
+            )}
           </div>
 
-          {editorOpen && (
+          {canManageArticles && editorOpen && (
             <form
               onSubmit={handleSaveArticle}
               className="rounded-xl border border-[var(--mz-primary-border)] bg-[var(--mz-surface)] p-6 space-y-4"
@@ -684,7 +693,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
                         {activeArticle.publishedDate} · {activeArticle.readTimeMin} {tr('min read', 'min de lecture', 'دقائق للقراءة')}
                       </span>
                       <div className="flex items-center gap-2">
-                        {activeArticle.isCustom && (
+                        {canManageArticles && activeArticle.isCustom && (
                           <>
                             <button
                               type="button"
