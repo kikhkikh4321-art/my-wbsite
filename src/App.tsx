@@ -151,6 +151,9 @@ export default function App() {
   const [librarySubMode, setLibrarySubMode] = useState<'library' | 'cms'>(
     initialRoute.librarySubMode ?? 'library'
   );
+  const [selectedArticleSlug, setSelectedArticleSlug] = useState<string | undefined>(
+    initialRoute.articleSlug
+  );
   const [legalTab, setLegalTab] = useState<'privacy' | 'terms'>(initialRoute.legalTab ?? 'privacy');
   const [selectedConditionId, setSelectedConditionId] = useState<string | undefined>(
     initialRoute.conditionId
@@ -205,6 +208,7 @@ export default function App() {
         databaseSubMode?: 'table';
         builderMode?: 'builder' | 'compare';
         librarySubMode?: 'library' | 'cms';
+        articleSlug?: string;
         legalTab?: 'privacy' | 'terms';
         conditionId?: string;
         conditionVariantId?: string;
@@ -215,6 +219,8 @@ export default function App() {
         tab === 'conditions' && !conditionGuidesEnabled ? 'not_found' : tab;
       const nextBuilder = sub?.builderMode ?? builderCompareMode;
       const nextLib = sub?.librarySubMode ?? librarySubMode;
+      const nextArticleSlug =
+        resolvedTab === 'library_cms' && nextLib === 'cms' ? sub?.articleSlug : undefined;
       const nextLegalTab = sub?.legalTab ?? legalTab;
       const nextConditionId = resolvedTab === 'conditions' ? sub?.conditionId : undefined;
       const nextConditionVariantId =
@@ -223,6 +229,7 @@ export default function App() {
       setActiveTab(resolvedTab);
       if (sub?.builderMode !== undefined) setBuilderCompareMode(nextBuilder);
       if (sub?.librarySubMode !== undefined) setLibrarySubMode(nextLib);
+      setSelectedArticleSlug(nextArticleSlug);
       if (sub?.legalTab !== undefined) setLegalTab(nextLegalTab);
       setSelectedConditionId(nextConditionId);
       setSelectedConditionVariantId(nextConditionVariantId);
@@ -232,6 +239,7 @@ export default function App() {
         databaseSubMode: resolvedTab === 'database' ? 'table' : undefined,
         builderMode: nextBuilder,
         librarySubMode: nextLib,
+        articleSlug: nextArticleSlug,
         legalTab: nextLegalTab,
         conditionId: nextConditionId,
         conditionVariantId: nextConditionVariantId,
@@ -274,6 +282,7 @@ export default function App() {
       setActiveTab(parsed.tab);
       if (parsed.builderMode) setBuilderCompareMode(parsed.builderMode);
       if (parsed.librarySubMode) setLibrarySubMode(parsed.librarySubMode);
+      setSelectedArticleSlug(parsed.articleSlug);
       if (parsed.legalTab) setLegalTab(parsed.legalTab);
       setSelectedConditionId(parsed.conditionId);
       setSelectedConditionVariantId(parsed.conditionVariantId);
@@ -346,6 +355,10 @@ export default function App() {
         databaseSubMode: effectiveTab === 'database' ? 'table' : undefined,
         builderMode: builderCompareMode,
         librarySubMode,
+        articleSlug:
+          effectiveTab === 'library_cms' && librarySubMode === 'cms'
+            ? selectedArticleSlug
+            : undefined,
         legalTab,
       },
       lang,
@@ -360,6 +373,7 @@ export default function App() {
     conditionGuidesEnabled,
     builderCompareMode,
     librarySubMode,
+    selectedArticleSlug,
     legalTab,
     lang,
     selectedDishModal,
@@ -421,6 +435,20 @@ export default function App() {
     if (window.location.hash !== targetHash) {
       window.history.pushState(routeState, '', targetHash);
     }
+  }, []);
+
+  const selectArticleAndSyncUrl = useCallback((slug: string | undefined) => {
+    setSelectedArticleSlug(slug);
+    const routeState: RouteState = {
+      tab: 'library_cms',
+      librarySubMode: 'cms',
+      articleSlug: slug,
+    };
+    const targetHash = buildHashForRoute(routeState);
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(routeState, '', targetHash);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const selectConditionAndSyncUrl = useCallback(
@@ -830,7 +858,16 @@ export default function App() {
           )}
 
           {activeTab === 'library_cms' && (
-            <LibraryAndCmsView lang={lang} initialSubMode={librarySubMode} onNotify={pushToast} />
+            <LibraryAndCmsView
+              lang={lang}
+              initialSubMode={librarySubMode}
+              selectedArticleSlug={selectedArticleSlug}
+              onSelectArticle={selectArticleAndSyncUrl}
+              onChangeSubMode={(mode) =>
+                navigateTo('library_cms', { librarySubMode: mode })
+              }
+              onNotify={pushToast}
+            />
           )}
 
           {activeTab === 'ramadan' && (

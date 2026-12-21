@@ -408,7 +408,8 @@ export function shouldShowOnboardingOnLoad(
     route.tab === 'account' ||
     Boolean(route.dishId) ||
     Boolean(route.foodId) ||
-    Boolean(route.conditionId)
+    Boolean(route.conditionId) ||
+    Boolean(route.articleSlug)
   ) {
     return false;
   }

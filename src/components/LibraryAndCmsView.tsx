@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { INITIAL_ARTICLES } from '../data/articlesCms';
 import { SCIENTIFIC_LIBRARY } from '../data/scientificLibrary';
 import { useAuth } from '../contexts/AuthContext';
@@ -16,15 +16,26 @@ import {
   Language,
   ResearchType,
 } from '../types/nutrition';
+import { buildHashForRoute, getArticleSlug, matchesArticleSlug } from '../utils/routing';
 import { loadCustomArticles, saveCustomArticles } from '../utils/storage';
 
 interface LibraryAndCmsViewProps {
   lang: Language;
   initialSubMode?: 'library' | 'cms';
+  selectedArticleSlug?: string;
+  onSelectArticle?: (slug: string | undefined) => void;
+  onChangeSubMode?: (mode: 'library' | 'cms') => void;
   onNotify?: (tone: 'success' | 'error' | 'info', text: string) => void;
 }
 
-export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }: LibraryAndCmsViewProps) {
+export function LibraryAndCmsView({
+  lang,
+  initialSubMode = 'library',
+  selectedArticleSlug,
+  onSelectArticle,
+  onChangeSubMode,
+  onNotify,
+}: LibraryAndCmsViewProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
   const { user } = useAuth();
@@ -34,6 +45,11 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   useEffect(() => {
     setSubMode(initialSubMode);
   }, [initialSubMode]);
+
+  const switchSubMode = (mode: 'library' | 'cms') => {
+    setSubMode(mode);
+    onChangeSubMode?.(mode);
+  };
 
   // Scientific Library Filters
   const [libQuery, setLibQuery] = useState('');
@@ -78,7 +94,16 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
   const allArticles = useMemo(() => [...customArticles, ...INITIAL_ARTICLES], [customArticles]);
   const [categoryFilter, setCategoryFilter] = useState<ArticleCategory | 'all'>('all');
   const [tierFilter, setTierFilter] = useState<EvidenceTier | 'all'>('all');
-  const [selectedArticleId, setSelectedArticleId] = useState<string>(INITIAL_ARTICLES[0].id);
+  const [localArticleSlug, setLocalArticleSlug] = useState<string | undefined>(selectedArticleSlug);
+  const currentArticleSlug = onSelectArticle ? selectedArticleSlug : localArticleSlug;
+
+  const selectArticleSlug = (slug: string | undefined) => {
+    if (onSelectArticle) {
+      onSelectArticle(slug);
+    } else {
+      setLocalArticleSlug(slug);
+    }
+  };
 
   // CMS Editor Form State
   const [editorOpen, setEditorOpen] = useState(false);
@@ -107,8 +132,10 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
     });
   }, [allArticles, categoryFilter, tierFilter]);
 
-  const activeArticle =
-    allArticles.find((a) => a.id === selectedArticleId) ?? visibleArticles[0] ?? null;
+  const activeArticle = useMemo(() => {
+    if (!currentArticleSlug) return null;
+    return allArticles.find((a) => matchesArticleSlug(a.id, currentArticleSlug)) ?? null;
+  }, [allArticles, currentArticleSlug]);
 
   const tierLabel = (tier: EvidenceTier) => {
     if (tier === 'scientific_evidence') return t.scientificEvidenceLabel;
@@ -198,7 +225,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
       );
       setCustomArticles(next);
       saveCustomArticles(next);
-      setSelectedArticleId(editingId);
+      selectArticleSlug(getArticleSlug(editingId));
       onNotify?.('success', formTitle.trim());
     } else {
       const newId = `custom-${Date.now()}`;
@@ -219,7 +246,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
       const next = [created, ...customArticles];
       setCustomArticles(next);
       saveCustomArticles(next);
-      setSelectedArticleId(newId);
+      selectArticleSlug(getArticleSlug(newId));
       onNotify?.('success', formTitle.trim());
     }
     setEditorOpen(false);
@@ -230,8 +257,8 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
     const next = customArticles.filter((a) => a.id !== id);
     setCustomArticles(next);
     saveCustomArticles(next);
-    if (selectedArticleId === id) {
-      setSelectedArticleId(INITIAL_ARTICLES[0].id);
+    if (currentArticleSlug && matchesArticleSlug(id, currentArticleSlug)) {
+      selectArticleSlug(undefined);
     }
     onNotify?.('info', tr('Custom article deleted.', 'Article supprimé.', 'تم حذف المقال.'));
   };
@@ -270,7 +297,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
             type="button"
             role="tab"
             aria-selected={subMode === 'library'}
-            onClick={() => setSubMode('library')}
+            onClick={() => switchSubMode('library')}
             className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
               subMode === 'library' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
             }`}
@@ -281,7 +308,7 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
             type="button"
             role="tab"
             aria-selected={subMode === 'cms'}
-            onClick={() => setSubMode('cms')}
+            onClick={() => switchSubMode('cms')}
             className={`rounded px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
               subMode === 'cms' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
             }`}
@@ -651,26 +678,96 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
             </form>
           )}
 
-          {/* Split Master-Detail Editorial CMS Layout */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="space-y-3 lg:col-span-5">
+          {/* Article Detail View (#/articles/<slug>) or Article List (#/articles) */}
+          {currentArticleSlug ? (
+            <div className="space-y-4">
+              <button
+                type="button"
+                data-testid="article-back-button"
+                onClick={() => selectArticleSlug(undefined)}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] hover:text-[var(--mz-primary)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 rtl:scale-x-[-1]" aria-hidden="true" />
+                <span>{tr('Back to articles', 'Retour aux articles', 'العودة إلى المقالات')}</span>
+              </button>
+
+              <article className="mz-card p-6 lg:p-8">
+                {activeArticle ? (
+                  <div className="mx-auto max-w-[68ch] space-y-5">
+                    <div className="border-b border-[var(--mz-border)] pb-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
+                        <span>
+                          {categoryLabel(activeArticle.category)} · {tierLabel(activeArticle.evidenceTier)} ·{' '}
+                          {activeArticle.publishedDate} · {activeArticle.readTimeMin} {tr('min read', 'min de lecture', 'دقائق للقراءة')}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {isAdmin && activeArticle.isCustom && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEditArticle(activeArticle)}
+                                className="font-semibold text-[var(--mz-info-text)] hover:underline"
+                              >
+                                {tr('Edit', 'Modifier', 'تعديل')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCustomArticle(activeArticle.id)}
+                                className="font-semibold text-[var(--mz-high-text)] hover:underline"
+                              >
+                                {tr('Delete', 'Supprimer', 'حذف')}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <h2 className="mt-2 font-display text-2xl font-semibold leading-snug text-[var(--mz-ink-strong)] sm:text-3xl">
+                        {pickText(activeArticle.title, lang)}
+                      </h2>
+                      <p className="mt-1.5 text-xs text-[var(--mz-muted)]">
+                        {activeArticle.author} · {pickText(activeArticle.topic, lang)}
+                      </p>
+                    </div>
+
+                    <p className="text-base font-medium leading-relaxed text-[var(--mz-muted)]">
+                      {pickText(activeArticle.summary, lang)}
+                    </p>
+                    <div className="whitespace-pre-line text-[15px] leading-[1.8] text-[var(--mz-ink-strong)]">
+                      {pickText(activeArticle.body, lang)}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--mz-muted)]">
+                    {tr('Article not found.', 'Article introuvable.', 'المقال غير موجود.')}
+                  </p>
+                )}
+              </article>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {visibleArticles.map((art) => {
-                const active = activeArticle?.id === art.id;
+                const slug = getArticleSlug(art.id);
+                const href = buildHashForRoute({
+                  tab: 'library_cms',
+                  librarySubMode: 'cms',
+                  articleSlug: slug,
+                });
                 return (
-                  <button
+                  <a
                     key={art.id}
-                    type="button"
-                    onClick={() => setSelectedArticleId(art.id)}
-                    className={`w-full rounded-xl border p-4 text-left transition-colors ${
-                      active
-                        ? 'border-[var(--mz-primary)] bg-[var(--mz-surface-subtle)]/70'
-                        : 'border-[var(--mz-border)] bg-[var(--mz-surface)] hover:border-[var(--mz-primary-border)]'
-                    }`}
+                    href={href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      selectArticleSlug(slug);
+                    }}
+                    className="block w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] p-5 text-start transition-colors hover:border-[var(--mz-primary)] hover:bg-[var(--mz-surface-subtle)]/70"
                   >
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--mz-subtle)]">
                       <span className="font-semibold text-[var(--mz-primary)]">{categoryLabel(art.category)}</span>
                       <span aria-hidden="true">·</span>
                       <span>{tierLabel(art.evidenceTier)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{art.readTimeMin} {tr('min read', 'min', 'دقائق')}</span>
                       {art.status === 'draft' && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -678,69 +775,17 @@ export function LibraryAndCmsView({ lang, initialSubMode = 'library', onNotify }
                         </>
                       )}
                     </div>
-                    <h3 className="mt-1.5 font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
+                    <h3 className="mt-2 font-display text-lg font-semibold leading-snug text-[var(--mz-ink-strong)]">
                       {pickText(art.title, lang)}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--mz-muted)]">
+                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[var(--mz-muted)]">
                       {pickText(art.summary, lang)}
                     </p>
-                  </button>
+                  </a>
                 );
               })}
             </div>
-
-            <article className="mz-card p-6 lg:col-span-7 lg:p-8">
-              {activeArticle ? (
-                <div className="mx-auto max-w-[68ch] space-y-5">
-                  <div className="border-b border-[var(--mz-border)] pb-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
-                      <span>
-                        {categoryLabel(activeArticle.category)} · {tierLabel(activeArticle.evidenceTier)} ·{' '}
-                        {activeArticle.publishedDate} · {activeArticle.readTimeMin} {tr('min read', 'min de lecture', 'دقائق للقراءة')}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {isAdmin && activeArticle.isCustom && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => openEditArticle(activeArticle)}
-                              className="font-semibold text-[var(--mz-info-text)] hover:underline"
-                            >
-                              {tr('Edit', 'Modifier', 'تعديل')}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCustomArticle(activeArticle.id)}
-                              className="font-semibold text-[var(--mz-high-text)] hover:underline"
-                            >
-                              {tr('Delete', 'Supprimer', 'حذف')}
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <h2 className="mt-2 font-display text-2xl font-semibold leading-snug text-[var(--mz-ink-strong)] sm:text-3xl">
-                      {pickText(activeArticle.title, lang)}
-                    </h2>
-                    <p className="mt-1.5 text-xs text-[var(--mz-muted)]">
-                      {activeArticle.author} · {pickText(activeArticle.topic, lang)}
-                    </p>
-                  </div>
-
-                  <p className="text-base font-medium leading-relaxed text-[var(--mz-muted)]">
-                    {pickText(activeArticle.summary, lang)}
-                  </p>
-                  <div className="whitespace-pre-line text-[15px] leading-[1.8] text-[var(--mz-ink-strong)]">
-                    {pickText(activeArticle.body, lang)}
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-[var(--mz-muted)]">
-                  {tr('Select an article to read.', 'Sélectionnez un article à lire.', 'اختر مقالاً لقراءته.')}
-                </p>
-              )}
-            </article>
-          </div>
+          )}
         </div>
       )}
     </div>

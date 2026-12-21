@@ -413,6 +413,16 @@ test('Routing parser resolves clean static paths and hash routes and falls back 
   assert.deepEqual(parseRouteFromPathname('/compare'), { tab: 'builder_compare', builderMode: 'compare' });
   assert.deepEqual(parseRouteFromPathname('/library'), { tab: 'library_cms', librarySubMode: 'library' });
   assert.deepEqual(parseRouteFromPathname('/articles'), { tab: 'library_cms', librarySubMode: 'cms' });
+  assert.deepEqual(parseRouteFromPathname('/articles/raw-vs-cooked'), {
+    tab: 'library_cms',
+    librarySubMode: 'cms',
+    articleSlug: 'raw-vs-cooked',
+  });
+  assert.deepEqual(parseRouteFromHash('#/articles/algerian-broth-sodium'), {
+    tab: 'library_cms',
+    librarySubMode: 'cms',
+    articleSlug: 'algerian-broth-sodium',
+  });
   assert.deepEqual(parseRouteFromPathname('/dishes/couscous-algerois'), {
     tab: 'dishes',
     dishId: 'couscous-algerois',
@@ -439,6 +449,14 @@ test('Routing parser resolves clean static paths and hash routes and falls back 
   assert.equal(buildHashForRoute({ tab: 'about' }), '#/about');
   assert.equal(buildPathForRoute({ tab: 'dishes', dishId: 'chorba-frik' }), '/dishes/chorba-frik');
   assert.equal(buildPathForRoute({ tab: 'database', foodId: 'dates-deglet-nour' }), '/foods/dates-deglet-nour');
+  assert.equal(
+    buildPathForRoute({ tab: 'library_cms', librarySubMode: 'cms', articleSlug: 'raw-vs-cooked' }),
+    '/articles/raw-vs-cooked'
+  );
+  assert.equal(
+    buildHashForRoute({ tab: 'library_cms', librarySubMode: 'cms', articleSlug: 'raw-vs-cooked' }),
+    '#/articles/raw-vs-cooked'
+  );
   assert.ok(getDocumentTitle({ tab: 'about' }, 'en').includes('MIZANUTRA'));
 });
 
@@ -525,6 +543,7 @@ test('Onboarding visibility shows only for first-time visitors and respects save
   assert.equal(shouldShowOnboardingOnLoad('guest', '', '/'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '?autostart=1', '/'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/conditions/hemodialysis'), false);
+  assert.equal(shouldShowOnboardingOnLoad(null, '', '/articles/raw-vs-cooked'), false);
   assert.equal(shouldShowOnboardingOnLoad(null, '', '/does-not-exist'), false);
 });
 

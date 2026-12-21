@@ -9,7 +9,21 @@ export interface RouteState {
   databaseSubMode?: 'table';
   builderMode?: 'builder' | 'compare';
   librarySubMode?: 'library' | 'cms';
+  articleSlug?: string;
   legalTab?: 'privacy' | 'terms';
+}
+
+export function getArticleSlug(articleId: string): string {
+  return articleId.replace(/^art-/, '');
+}
+
+export function matchesArticleSlug(articleId: string, slug: string): boolean {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) return false;
+  return (
+    articleId.toLowerCase() === normalized ||
+    getArticleSlug(articleId).toLowerCase() === normalized
+  );
 }
 
 export function parseRouteFromPathname(pathname: string, search = ''): RouteState {
@@ -38,6 +52,13 @@ export function parseRouteFromPathname(pathname: string, search = ''): RouteStat
         conditionId: id,
         ...(variantParam ? { conditionVariantId: variantParam } : {}),
       };
+    }
+  }
+
+  if (clean.startsWith('/articles/')) {
+    const slug = decodeURIComponent(clean.slice('/articles/'.length)).trim();
+    if (slug) {
+      return { tab: 'library_cms', librarySubMode: 'cms', articleSlug: slug };
     }
   }
 
@@ -105,7 +126,14 @@ export function buildPathForRoute(state: RouteState): string {
   }
   if (state.tab === 'calculators') return '/calculators';
   if (state.tab === 'builder_compare') return state.builderMode === 'compare' ? '/compare' : '/recipes';
-  if (state.tab === 'library_cms') return state.librarySubMode === 'cms' ? '/articles' : '/library';
+  if (state.tab === 'library_cms') {
+    if (state.librarySubMode === 'cms') {
+      return state.articleSlug
+        ? `/articles/${encodeURIComponent(state.articleSlug)}`
+        : '/articles';
+    }
+    return '/library';
+  }
   if (state.tab === 'ramadan') return '/ramadan';
   if (state.tab === 'diary') return '/diary';
   if (state.tab === 'about') return '/about';
