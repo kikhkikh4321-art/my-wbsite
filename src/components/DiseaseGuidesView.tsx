@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Ban,
+  BookmarkPlus,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -39,6 +40,8 @@ interface DiseaseGuidesViewProps {
   onSelectGuide: (guideId: string | undefined, variantId?: string) => void;
   onInspectFood: (food: FoodItem) => void;
   onInspectDish: (dish: AlgerianDish) => void;
+  onAddFoodToDiary?: (food: FoodItem) => void;
+  onAddDishToDiary?: (dish: AlgerianDish) => void;
   onNavigate: (tab: ActiveTab) => void;
 }
 
@@ -75,6 +78,8 @@ export function DiseaseGuidesView({
   onSelectGuide,
   onInspectFood,
   onInspectDish,
+  onAddFoodToDiary,
+  onAddDishToDiary,
   onNavigate,
 }: DiseaseGuidesViewProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -646,20 +651,42 @@ export function DiseaseGuidesView({
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            data-testid={`why-toggle-${item.id}`}
-                            aria-expanded={isOpen}
-                            onClick={() => toggleWhy(item.id)}
-                            className="no-print inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] whitespace-nowrap"
-                          >
-                            <span>{tr('Why?', 'Pourquoi ?', 'لماذا؟')}</span>
-                            {isOpen ? (
-                              <ChevronUp className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-                            ) : (
-                              <ChevronDown className="h-3.5 w-3.5 text-[var(--mz-muted)]" aria-hidden="true" />
-                            )}
-                          </button>
+                          <div className="no-print flex shrink-0 flex-wrap items-center gap-2 self-start">
+                            {(level === 'allowed' || level === 'moderate') &&
+                              ((linkedFood && onAddFoodToDiary) || (linkedDish && onAddDishToDiary)) && (
+                                <button
+                                  type="button"
+                                  data-testid={`condition-add-diary-${item.id}`}
+                                  aria-label={`${tr('Add to diary', 'Ajouter au journal', 'إضافة للمفكرة')}: ${pickText(item.label, lang)}`}
+                                  onClick={() => {
+                                    if (linkedFood && onAddFoodToDiary) {
+                                      onAddFoodToDiary(linkedFood);
+                                    } else if (linkedDish && onAddDishToDiary) {
+                                      onAddDishToDiary(linkedDish);
+                                    }
+                                  }}
+                                  className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-primary)]/40 bg-[var(--mz-primary-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--mz-primary)] transition-colors hover:border-[var(--mz-primary)] whitespace-nowrap"
+                                >
+                                  <BookmarkPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                  <span>{tr('Add to diary', 'Ajouter au journal', 'إضافة للمفكرة')}</span>
+                                </button>
+                              )}
+
+                            <button
+                              type="button"
+                              data-testid={`why-toggle-${item.id}`}
+                              aria-expanded={isOpen}
+                              onClick={() => toggleWhy(item.id)}
+                              className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] whitespace-nowrap"
+                            >
+                              <span>{tr('Why?', 'Pourquoi ?', 'لماذا؟')}</span>
+                              {isOpen ? (
+                                <ChevronUp className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
+                              ) : (
+                                <ChevronDown className="h-3.5 w-3.5 text-[var(--mz-muted)]" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
                         </div>
 
                         <div

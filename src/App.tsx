@@ -702,6 +702,60 @@ export default function App() {
                   navigateTo('dishes');
                   openDishAndSyncUrl(dish);
                 }}
+                onAddFoodToDiary={(food) => {
+                  const defaultMeasure = getMeasuresForFood(food)[0];
+                  const grams = defaultMeasure?.gramsPerUnit ?? food.defaultServingG;
+                  const unitLabel = defaultMeasure
+                    ? `1 × ${defaultMeasure.label[lang]}`
+                    : `${grams} g`;
+                  setQueuedDiaryEntries((prev) => [
+                    ...prev,
+                    {
+                      mealSlot: 'lunch',
+                      itemKind: 'food',
+                      itemId: food.id,
+                      label: food.name,
+                      grams,
+                      unitLabel,
+                    },
+                  ]);
+                  navigateTo('diary');
+                  pushToast(
+                    'success',
+                    lang === 'ar'
+                      ? `تمت إضافة ${pickText(food.name, lang)} (${grams} غ) إلى مفكرة اليوم`
+                      : lang === 'fr'
+                      ? `${pickText(food.name, lang)} (${grams} g) ajouté au journal du jour`
+                      : `Added ${pickText(food.name, lang)} (${grams} g) to today's diary`
+                  );
+                }}
+                onAddDishToDiary={(dish) => {
+                  const defaultMeasure = getMeasuresForDish(dish)[0];
+                  const grams = defaultMeasure?.gramsPerUnit ?? dish.servingSizeG;
+                  const unitLabel = defaultMeasure
+                    ? `1 × ${defaultMeasure.label[lang]}`
+                    : `${grams} g`;
+                  setQueuedDiaryEntries((prev) => [
+                    ...prev,
+                    {
+                      mealSlot: 'lunch',
+                      itemKind: 'dish',
+                      itemId: dish.id,
+                      label: dish.name,
+                      grams,
+                      unitLabel,
+                    },
+                  ]);
+                  navigateTo('diary');
+                  pushToast(
+                    'success',
+                    lang === 'ar'
+                      ? `تمت إضافة ${pickText(dish.name, lang)} (${grams} غ) إلى مفكرة اليوم`
+                      : lang === 'fr'
+                      ? `${pickText(dish.name, lang)} (${grams} g) ajouté au journal du jour`
+                      : `Added ${pickText(dish.name, lang)} (${grams} g) to today's diary`
+                  );
+                }}
                 onNavigate={navigateTo}
               />
             ) : (
