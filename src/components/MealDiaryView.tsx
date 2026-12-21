@@ -52,7 +52,15 @@ import {
   loadCiqualCategoryChunk,
   loadCiqualSearchIndex,
 } from '../utils/ciqualHelpers';
-import { getMeasuresForDish, getMeasuresForFood, MeasureOption } from '../utils/householdMeasures';
+import {
+  getCustomGramsErrorMessage,
+  getDefaultCustomGrams,
+  getMeasuresForDish,
+  getMeasuresForFood,
+  MAX_CUSTOM_GRAMS,
+  MeasureOption,
+  validateCustomGramsInput,
+} from '../utils/householdMeasures';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 import { EnergyRing, HydrationTrackerCard, MacroProgressBar } from './ui/DesignPrimitives';
 
@@ -132,7 +140,7 @@ export function MealDiaryView({
   const [selectedRef, setSelectedRef] = useState<string>('dish:couscous-algerois');
   const [selectedMeasureId, setSelectedMeasureId] = useState<string>('standard_serving');
   const [multiplierStr, setMultiplierStr] = useState<string>('1');
-  const [customGramsStr, setCustomGramsStr] = useState<string>('350');
+  const [customGramsStr, setCustomGramsStr] = useState<string>('100');
 
   const [ciqualFoodMap, setCiqualFoodMap] = useState<Record<string, FoodItem>>({});
 
@@ -247,10 +255,21 @@ export function MealDiaryView({
   useEffect(() => {
     if (effectiveSelectedRef !== selectedRef) {
       setSelectedRef(effectiveSelectedRef);
-      setSelectedMeasureId('standard_serving');
+      setSelectedMeasureId(
+        effectiveSelectedRef.startsWith('food:') ? 'default_serving' : 'standard_serving'
+      );
       setMultiplierStr('1');
+      if (effectiveSelectedRef.startsWith('dish:')) {
+        const d = dishMap[effectiveSelectedRef.slice(5)];
+        setCustomGramsStr(String(d ? getDefaultCustomGrams(getMeasuresForDish(d)) : 100));
+      } else if (effectiveSelectedRef.startsWith('food:')) {
+        const f = foodMap[effectiveSelectedRef.slice(5)];
+        setCustomGramsStr(String(f ? getDefaultCustomGrams(getMeasuresForFood(f)) : 100));
+      } else {
+        setCustomGramsStr('100');
+      }
     }
-  }, [effectiveSelectedRef, selectedRef]);
+  }, [effectiveSelectedRef, selectedRef, dishMap, foodMap]);
 
   const activeCatalogSelection = useMemo(() => {
     if (!effectiveSelectedRef) return null;
@@ -290,16 +309,25 @@ export function MealDiaryView({
     ];
   }, [activeCatalogSelection]);
 
-  const resolvedGrams = useMemo(() => {
+  const customGramsValidation = useMemo(
+    () => (selectedMeasureId === 'custom_grams' ? validateCustomGramsInput(customGramsStr) : null),
+    [selectedMeasureId, customGramsStr]
+  );
+
+  const customGramsError =
+    customGramsValidation && !customGramsValidation.valid
+      ? getCustomGramsErrorMessage(customGramsValidation.error, lang)
+      : null;
+
+  const resolvedGrams: number | null = useMemo(() => {
     if (selectedMeasureId === 'custom_grams') {
-      const g = Number(customGramsStr);
-      return Number.isFinite(g) && g >= 1 ? Math.round(g) : 100;
+      return customGramsValidation?.valid ? customGramsValidation.grams : null;
     }
     const found = availableMeasures.find((m) => m.id === selectedMeasureId) ?? availableMeasures[0];
     const mult = Number(multiplierStr);
     const factor = Number.isFinite(mult) && mult > 0 ? mult : 1;
     return Math.max(1, Math.round((found?.gramsPerUnit ?? 100) * factor));
-  }, [selectedMeasureId, customGramsStr, availableMeasures, multiplierStr]);
+  }, [selectedMeasureId, customGramsValidation, availableMeasures, multiplierStr]);
 
   const flushPendingUpserts = useCallback(async () => {
     if (!supabase || !isCloudActive) return;
@@ -597,6 +625,12 @@ export function MealDiaryView({
 
   const handleAddEntry = () => {
     if (!activeCatalogSelection) return;
+    if (resolvedGrams === null) {
+      if (customGramsError) {
+        onNotify?.('error', customGramsError);
+      }
+      return;
+    }
     const chosenMeasure = availableMeasures.find((m) => m.id === selectedMeasureId);
     const mult = Number(multiplierStr) || 1;
     const unitDesc =
@@ -1186,9 +1220,21 @@ export function MealDiaryView({
                 id="diary-item"
                 value={effectiveSelectedRef}
                 onChange={(e) => {
-                  setSelectedRef(e.target.value);
-                  setSelectedMeasureId('standard_serving');
+                  const nextRef = e.target.value;
+                  setSelectedRef(nextRef);
+                  setSelectedMeasureId(
+                    nextRef.startsWith('food:') ? 'default_serving' : 'standard_serving'
+                  );
                   setMultiplierStr('1');
+                  if (nextRef.startsWith('dish:')) {
+                    const d = dishMap[nextRef.slice(5)];
+                    setCustomGramsStr(String(d ? getDefaultCustomGrams(getMeasuresForDish(d)) : 100));
+                  } else if (nextRef.startsWith('food:')) {
+                    const f = foodMap[nextRef.slice(5)];
+                    setCustomGramsStr(String(f ? getDefaultCustomGrams(getMeasuresForFood(f)) : 100));
+                  } else {
+                    setCustomGramsStr('100');
+                  }
                 }}
                 className="mt-1 w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-medium"
               >
@@ -1209,7 +1255,15 @@ export function MealDiaryView({
               <select
                 id="diary-measure"
                 value={selectedMeasureId}
-                onChange={(e) => setSelectedMeasureId(e.target.value)}
+                onChange={(e) => {
+                  const nextMeasure = e.target.value;
+                  setSelectedMeasureId(nextMeasure);
+                  if (nextMeasure === 'custom_grams') {
+                    setCustomGramsStr(
+                      String(getDefaultCustomGrams(activeCatalogSelection?.measures ?? []))
+                    );
+                  }
+                }}
                 className="mt-1 w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs font-medium"
               >
                 {availableMeasures.map((m) => (
@@ -1229,10 +1283,16 @@ export function MealDiaryView({
                   id="diary-grams"
                   type="number"
                   min={1}
-                  max={3000}
+                  max={MAX_CUSTOM_GRAMS}
+                  aria-invalid={Boolean(customGramsError)}
+                  aria-describedby={customGramsError ? 'diary-grams-error' : undefined}
                   value={customGramsStr}
                   onChange={(e) => setCustomGramsStr(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-xs tabular-nums"
+                  className={`mt-1 w-full rounded-xl border bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-xs tabular-nums ${
+                    customGramsError
+                      ? 'border-[var(--mz-high-border)] focus:border-[var(--mz-high-text)]'
+                      : 'border-[var(--mz-border)]'
+                  }`}
                 />
               </div>
             ) : (
@@ -1254,14 +1314,26 @@ export function MealDiaryView({
             )}
           </div>
 
+          {customGramsError && (
+            <div
+              id="diary-grams-error"
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]"
+            >
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{customGramsError}</span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-3 pt-1">
             <span className="font-mono text-xs text-[var(--mz-muted)]">
-              {tr('Calculated weight:', 'Poids calculé :', 'الوزن المحسوب:')} <strong>{resolvedGrams} g</strong>
+              {tr('Calculated weight:', 'Poids calculé :', 'الوزن المحسوب:')}{' '}
+              <strong>{resolvedGrams === null ? '—' : `${resolvedGrams} g`}</strong>
             </span>
             <button
               type="button"
               onClick={handleAddEntry}
-              disabled={!activeCatalogSelection}
+              disabled={!activeCatalogSelection || resolvedGrams === null}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />

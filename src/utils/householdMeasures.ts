@@ -175,3 +175,67 @@ export function getMeasuresForFood(food: Pick<FoodItem, 'defaultServingG' | 'cat
   }
   return options;
 }
+
+export const MAX_CUSTOM_GRAMS = 3000;
+
+export type CustomGramsValidationError = 'empty' | 'not_positive' | 'too_large' | 'invalid';
+
+export function getDefaultCustomGrams(measures: MeasureOption[]): number {
+  const first = measures[0]?.gramsPerUnit;
+  return typeof first === 'number' && Number.isFinite(first) && first > 0
+    ? Math.round(first)
+    : 100;
+}
+
+export function validateCustomGramsInput(
+  raw: string
+): { valid: true; grams: number } | { valid: false; error: CustomGramsValidationError } {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { valid: false, error: 'empty' };
+  }
+  const num = Number(trimmed);
+  if (!Number.isFinite(num)) {
+    return { valid: false, error: 'invalid' };
+  }
+  if (num <= 0) {
+    return { valid: false, error: 'not_positive' };
+  }
+  if (num > MAX_CUSTOM_GRAMS) {
+    return { valid: false, error: 'too_large' };
+  }
+  const rounded = Math.round(num);
+  if (rounded < 1) {
+    return { valid: false, error: 'not_positive' };
+  }
+  return { valid: true, grams: rounded };
+}
+
+export function getCustomGramsErrorMessage(
+  error: CustomGramsValidationError,
+  lang: Language
+): string {
+  const messages: Record<CustomGramsValidationError, Record<Language, string>> = {
+    empty: {
+      en: 'Enter a weight in grams greater than 0.',
+      fr: 'Saisissez un poids en grammes supérieur à 0.',
+      ar: 'أدخل وزناً بالغرام أكبر من 0.',
+    },
+    not_positive: {
+      en: 'Weight must be greater than 0 g (negative or zero values are not allowed).',
+      fr: 'Le poids doit être supérieur à 0 g (les valeurs négatives ou nulles sont refusées).',
+      ar: 'يجب أن يكون الوزن أكبر من 0 غ (لا يُسمح بالقيم السالبة أو الصفر).',
+    },
+    too_large: {
+      en: `Weight must be ${MAX_CUSTOM_GRAMS} g or less.`,
+      fr: `Le poids doit être inférieur ou égal à ${MAX_CUSTOM_GRAMS} g.`,
+      ar: `يجب ألا يتجاوز الوزن ${MAX_CUSTOM_GRAMS} غ.`,
+    },
+    invalid: {
+      en: 'Enter a valid number of grams.',
+      fr: 'Saisissez un nombre de grammes valide.',
+      ar: 'أدخل رقماً صالحاً بالغرام.',
+    },
+  };
+  return messages[error][lang];
+}

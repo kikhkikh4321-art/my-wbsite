@@ -614,7 +614,33 @@ test('Full nutrition dataset passes validation with zero errors and propagates r
 });
 
 import { getClinicalMineralTierForServing as _unusedTierCheck, matchesMultilingualSearch } from './formatters';
-import { getMeasuresForDish, getMeasuresForFood } from './householdMeasures';
+import {
+  getCustomGramsErrorMessage,
+  getDefaultCustomGrams,
+  getMeasuresForDish,
+  getMeasuresForFood,
+  validateCustomGramsInput,
+} from './householdMeasures';
+
+test('Diary custom grams reject negative/zero/invalid values and default to item serving or 100 g', () => {
+  assert.deepEqual(validateCustomGramsInput('-10'), { valid: false, error: 'not_positive' });
+  assert.deepEqual(validateCustomGramsInput('0'), { valid: false, error: 'not_positive' });
+  assert.deepEqual(validateCustomGramsInput('0.2'), { valid: false, error: 'not_positive' });
+  assert.deepEqual(validateCustomGramsInput(''), { valid: false, error: 'empty' });
+  assert.deepEqual(validateCustomGramsInput('   '), { valid: false, error: 'empty' });
+  assert.deepEqual(validateCustomGramsInput('abc'), { valid: false, error: 'invalid' });
+  assert.deepEqual(validateCustomGramsInput('3001'), { valid: false, error: 'too_large' });
+  assert.deepEqual(validateCustomGramsInput('14'), { valid: true, grams: 14 });
+  assert.deepEqual(validateCustomGramsInput('25.6'), { valid: true, grams: 26 });
+
+  assert.ok(getCustomGramsErrorMessage('not_positive', 'en').includes('greater than 0'));
+  assert.ok(getCustomGramsErrorMessage('not_positive', 'fr').includes('supérieur à 0'));
+  assert.ok(getCustomGramsErrorMessage('not_positive', 'ar').includes('أكبر من 0'));
+
+  const oliveMeasures = getMeasuresForFood({ defaultServingG: 14, category: 'oils' });
+  assert.equal(getDefaultCustomGrams(oliveMeasures), 14);
+  assert.equal(getDefaultCustomGrams([]), 100);
+});
 
 test('Multilingual search handles Arabic normalization, Darija aliases, and typo tolerance', () => {
   const fields = ['Chakhchoukha Biskria', 'شخشوخة بسكرية', 'semolina flatbread'];
