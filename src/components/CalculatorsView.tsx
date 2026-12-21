@@ -269,24 +269,24 @@ export function CalculatorsView({
     if (initialCalculator) setActiveId(initialCalculator);
   }, [initialCalculator]);
 
-  // Shared numeric states (controlled strings so empty/invalid inputs validate explicitly!)
-  const [weightStr, setWeightStr] = useState('72');
-  const [heightStr, setHeightStr] = useState('174');
-  const [ageStr, setAgeStr] = useState('32');
+  // Shared numeric states (start empty so no result is shown until the user enters their own values)
+  const [weightStr, setWeightStr] = useState('');
+  const [heightStr, setHeightStr] = useState('');
+  const [ageStr, setAgeStr] = useState('');
   const [sex, setSex] = useState<SexOption>('male');
   const [activity, setActivity] = useState<ActivityLevel>('moderate');
   const [goal, setGoal] = useState<CalorieGoal>('maintain');
-  const [tdeeOverrideStr, setTdeeOverrideStr] = useState('2500');
-  const [proteinFactorStr, setProteinFactorStr] = useState('1.1');
-  const [targetKcalStr, setTargetKcalStr] = useState('2100');
-  const [carbPctStr, setCarbPctStr] = useState('50');
-  const [fatPctStr, setFatPctStr] = useState('30');
-  const [macroProtPctStr, setMacroProtPctStr] = useState('20');
-  const [macroCarbPctStr, setMacroCarbPctStr] = useState('50');
-  const [macroFatPctStr, setMacroFatPctStr] = useState('30');
-  const [exerciseMinStr, setExerciseMinStr] = useState('30');
-  const [initWeightStr, setInitWeightStr] = useState('88');
-  const [currWeightStr, setCurrWeightStr] = useState('82');
+  const [tdeeOverrideStr, setTdeeOverrideStr] = useState('');
+  const [proteinFactorStr, setProteinFactorStr] = useState('');
+  const [targetKcalStr, setTargetKcalStr] = useState('');
+  const [carbPctStr, setCarbPctStr] = useState('');
+  const [fatPctStr, setFatPctStr] = useState('');
+  const [macroProtPctStr, setMacroProtPctStr] = useState('');
+  const [macroCarbPctStr, setMacroCarbPctStr] = useState('');
+  const [macroFatPctStr, setMacroFatPctStr] = useState('');
+  const [exerciseMinStr, setExerciseMinStr] = useState('');
+  const [initWeightStr, setInitWeightStr] = useState('');
+  const [currWeightStr, setCurrWeightStr] = useState('');
 
   // Optional clinical safety flags (pregnancy/lactation, CKD, diabetes)
   const [flagPregnantOrLactating, setFlagPregnantOrLactating] = useState(false);
@@ -319,7 +319,7 @@ export function CalculatorsView({
   const [selectedPortionKey, setSelectedPortionKey] = useState(
     initialPortionTargetId ?? 'dish:couscous-algerois'
   );
-  const [portionGramsStr, setPortionGramsStr] = useState('250');
+  const [portionGramsStr, setPortionGramsStr] = useState('');
 
   useEffect(() => {
     if (initialPortionTargetId) {
@@ -338,7 +338,12 @@ export function CalculatorsView({
   const bmiRes = calculateBMI(parseInput(weightStr), parseInput(heightStr), ageNum);
   const bmrRes = calculateBMR(parseInput(weightStr), parseInput(heightStr), ageNum, sex);
   const tdeeRes = calculateTDEE(parseInput(weightStr), parseInput(heightStr), ageNum, sex, activity);
-  const calRes = calculateCalorieTarget(parseInput(tdeeOverrideStr), goal, sex, ageNum);
+  const calRes = calculateCalorieTarget(
+    parseInput(tdeeOverrideStr),
+    goal,
+    sex,
+    ageStr.trim() === '' ? undefined : ageNum
+  );
   const protRes = calculateProteinRequirement(parseInput(weightStr), parseInput(proteinFactorStr), {
     hasCkd: flagCkd,
   });
@@ -354,6 +359,14 @@ export function CalculatorsView({
   const wlRes = calculateWeightLossPercentage(parseInput(initWeightStr), parseInput(currWeightStr));
   const activePortionItem = portionItems.find((p) => p.key === selectedPortionKey) ?? portionItems[0];
   const portionRes = calculateFoodPortion(activePortionItem.per100g, parseInput(portionGramsStr));
+
+  const isBlank = (...vals: string[]) => vals.some((v) => v.trim() === '');
+
+  const renderHint = (msg: string) => (
+    <div className="rounded-lg border border-dashed border-[var(--mz-border-strong)] bg-[var(--mz-surface-subtle)] p-4 text-sm text-[var(--mz-muted)]">
+      {msg}
+    </div>
+  );
 
   const renderError = (err: LocalizedText) => (
     <div
@@ -571,7 +584,15 @@ export function CalculatorsView({
                       />
                     </div>
                   </div>
-                  {!bmiRes.ok ? (
+                  {isBlank(weightStr, heightStr, ageStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your weight, height, and age to calculate your BMI.',
+                        'Entrez votre poids, votre taille et votre âge pour calculer votre IMC.',
+                        'أدخل وزنك وطولك وعمرك لحساب مؤشر كتلة الجسم.'
+                      )
+                    )
+                  ) : !bmiRes.ok ? (
                     renderError(bmiRes.error)
                   ) : (
                     <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
@@ -644,7 +665,15 @@ export function CalculatorsView({
                       </select>
                     </div>
                   </div>
-                  {!bmrRes.ok ? (
+                  {isBlank(weightStr, heightStr, ageStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your weight, height, and age to calculate your BMR.',
+                        'Entrez votre poids, votre taille et votre âge pour calculer votre métabolisme de base.',
+                        'أدخل وزنك وطولك وعمرك لحساب معدل الأيض الأساسي.'
+                      )
+                    )
+                  ) : !bmrRes.ok ? (
                     renderError(bmrRes.error)
                   ) : (
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -699,7 +728,15 @@ export function CalculatorsView({
                       </select>
                     </div>
                   </div>
-                  {!tdeeRes.ok ? (
+                  {isBlank(weightStr, heightStr, ageStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your weight, height, and age to calculate your daily energy expenditure.',
+                        'Entrez votre poids, votre taille et votre âge pour calculer votre dépense énergétique.',
+                        'أدخل وزنك وطولك وعمرك لحساب إجمالي الطاقة اليومية.'
+                      )
+                    )
+                  ) : !tdeeRes.ok ? (
                     renderError(tdeeRes.error)
                   ) : (
                     <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
@@ -761,7 +798,15 @@ export function CalculatorsView({
                       </select>
                     </div>
                   </div>
-                  {!calRes.ok ? (
+                  {isBlank(tdeeOverrideStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your estimated TDEE (kcal/day) to see your calorie target.',
+                        'Entrez votre dépense énergétique (TDEE) pour voir votre objectif calorique.',
+                        'أدخل إجمالي الطاقة اليومية (TDEE) لعرض هدف السعرات.'
+                      )
+                    )
+                  ) : !calRes.ok ? (
                     renderError(calRes.error)
                   ) : (
                     <div className="space-y-3">
@@ -798,7 +843,15 @@ export function CalculatorsView({
                       <input id="prot-factor" type="number" step="0.1" value={proteinFactorStr} onChange={(e) => setProteinFactorStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
-                  {!protRes.ok ? (
+                  {isBlank(weightStr, proteinFactorStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your weight and target factor (g/kg) to calculate your protein needs.',
+                        'Entrez votre poids et votre facteur cible (g/kg) pour calculer vos besoins en protéines.',
+                        'أدخل وزنك ومعامل البروتين (غ/كغ) لحساب احتياجك اليومي من البروتين.'
+                      )
+                    )
+                  ) : !protRes.ok ? (
                     renderError(protRes.error)
                   ) : (
                     <div className="space-y-3">
@@ -835,7 +888,15 @@ export function CalculatorsView({
                       <input id="carb-pct" type="number" step="1" value={carbPctStr} onChange={(e) => setCarbPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
-                  {!carbRes.ok ? (
+                  {isBlank(targetKcalStr, carbPctStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your daily calorie target and carbohydrate share (%) to see the result.',
+                        'Entrez votre objectif calorique et la part des glucides (%) pour voir le résultat.',
+                        'أدخل هدف السعرات اليومي ونسبة الكربوهيدرات (%) لعرض النتيجة.'
+                      )
+                    )
+                  ) : !carbRes.ok ? (
                     renderError(carbRes.error)
                   ) : (
                     <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
@@ -860,7 +921,15 @@ export function CalculatorsView({
                       <input id="fat-pct" type="number" step="1" value={fatPctStr} onChange={(e) => setFatPctStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
-                  {!fatRes.ok ? (
+                  {isBlank(targetKcalStr, fatPctStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your daily calorie target and fat share (%) to see the result.',
+                        'Entrez votre objectif calorique et la part des lipides (%) pour voir le résultat.',
+                        'أدخل هدف السعرات اليومي ونسبة الدهون (%) لعرض النتيجة.'
+                      )
+                    )
+                  ) : !fatRes.ok ? (
                     renderError(fatRes.error)
                   ) : (
                     <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
@@ -920,7 +989,15 @@ export function CalculatorsView({
                       {tr('Mediterranean-Olive (25 / 40 / 35)', 'Méditerranéen-Olive (25 / 40 / 35)', 'متوسطي بزيت الزيتون (25 / 40 / 35)')}
                     </button>
                   </div>
-                  {!macroRes.ok ? (
+                  {isBlank(targetKcalStr, macroProtPctStr, macroCarbPctStr, macroFatPctStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your calorie target and all three percentages (protein, carbs, fat) to see the breakdown.',
+                        'Entrez votre objectif calorique et les trois pourcentages (protéines, glucides, lipides) pour voir la répartition.',
+                        'أدخل هدف السعرات والنسب الثلاث (البروتين، الكربوهيدرات، الدهون) لعرض التوزيع.'
+                      )
+                    )
+                  ) : !macroRes.ok ? (
                     renderError(macroRes.error)
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -957,7 +1034,15 @@ export function CalculatorsView({
                       <input id="water-ex" type="number" step="5" value={exerciseMinStr} onChange={(e) => setExerciseMinStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
-                  {!waterRes.ok ? (
+                  {isBlank(weightStr, exerciseMinStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your weight and daily exercise minutes to estimate your water needs.',
+                        'Entrez votre poids et vos minutes d’exercice pour estimer vos besoins en eau.',
+                        'أدخل وزنك ودقائق النشاط اليومي لتقدير احتياجك للماء.'
+                      )
+                    )
+                  ) : !waterRes.ok ? (
                     renderError(waterRes.error)
                   ) : (
                     <div className="space-y-3">
@@ -988,7 +1073,15 @@ export function CalculatorsView({
                       <input id="wl-curr" type="number" step="0.1" value={currWeightStr} onChange={(e) => setCurrWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
                   </div>
-                  {!wlRes.ok ? (
+                  {isBlank(initWeightStr, currWeightStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter your initial and current weight to calculate the percentage change.',
+                        'Entrez votre poids initial et votre poids actuel pour calculer le pourcentage de variation.',
+                        'أدخل وزنك الأولي والحالي لحساب نسبة التغيير.'
+                      )
+                    )
+                  ) : !wlRes.ok ? (
                     renderError(wlRes.error)
                   ) : (
                     <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
@@ -1083,7 +1176,15 @@ export function CalculatorsView({
                       {UI_TEXT[lang].researchInProgress} — {UI_TEXT[lang].researchExcludedWarning}
                     </div>
                   )}
-                  {!portionRes.ok ? (
+                  {isBlank(portionGramsStr) ? (
+                    renderHint(
+                      tr(
+                        'Enter a portion weight (g) or pick a household measure above to see nutrients.',
+                        'Entrez un poids de portion (g) ou choisissez une mesure locale ci-dessus pour voir les valeurs.',
+                        'أدخل وزن الحصة (غ) أو اختر مقياساً منزلياً أعلاه لعرض العناصر الغذائية.'
+                      )
+                    )
+                  ) : !portionRes.ok ? (
                     renderError(portionRes.error)
                   ) : (
                     <div className="grid grid-cols-2 gap-3 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4 font-mono tabular-nums sm:grid-cols-4">
