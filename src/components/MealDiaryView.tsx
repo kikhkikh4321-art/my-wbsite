@@ -175,9 +175,25 @@ export function MealDiaryView({
     return [...dOpts, ...fOpts].slice(0, 80);
   }, [dishes, foods, itemFilter, lang]);
 
+  const effectiveSelectedRef = useMemo(() => {
+    if (catalogOptions.length === 0) return '';
+    return catalogOptions.some((opt) => opt.ref === selectedRef)
+      ? selectedRef
+      : catalogOptions[0].ref;
+  }, [catalogOptions, selectedRef]);
+
+  useEffect(() => {
+    if (effectiveSelectedRef !== selectedRef) {
+      setSelectedRef(effectiveSelectedRef);
+      setSelectedMeasureId('standard_serving');
+      setMultiplierStr('1');
+    }
+  }, [effectiveSelectedRef, selectedRef]);
+
   const activeCatalogSelection = useMemo(() => {
-    if (selectedRef.startsWith('dish:')) {
-      const d = dishMap[selectedRef.slice(5)];
+    if (!effectiveSelectedRef) return null;
+    if (effectiveSelectedRef.startsWith('dish:')) {
+      const d = dishMap[effectiveSelectedRef.slice(5)];
       if (d) {
         return {
           kind: 'dish' as const,
@@ -186,8 +202,8 @@ export function MealDiaryView({
           measures: getMeasuresForDish(d),
         };
       }
-    } else if (selectedRef.startsWith('food:')) {
-      const f = foodMap[selectedRef.slice(5)];
+    } else if (effectiveSelectedRef.startsWith('food:')) {
+      const f = foodMap[effectiveSelectedRef.slice(5)];
       if (f) {
         return {
           kind: 'food' as const,
@@ -197,17 +213,8 @@ export function MealDiaryView({
         };
       }
     }
-    const fallbackDish = dishes[0];
-    if (fallbackDish) {
-      return {
-        kind: 'dish' as const,
-        id: fallbackDish.id,
-        name: fallbackDish.name,
-        measures: getMeasuresForDish(fallbackDish),
-      };
-    }
     return null;
-  }, [selectedRef, dishMap, foodMap, dishes]);
+  }, [effectiveSelectedRef, dishMap, foodMap]);
 
   const availableMeasures: MeasureOption[] = useMemo(() => {
     if (!activeCatalogSelection) return [];
@@ -1115,7 +1122,7 @@ export function MealDiaryView({
               </label>
               <select
                 id="diary-item"
-                value={selectedRef}
+                value={effectiveSelectedRef}
                 onChange={(e) => {
                   setSelectedRef(e.target.value);
                   setSelectedMeasureId('standard_serving');
@@ -1192,7 +1199,8 @@ export function MealDiaryView({
             <button
               type="button"
               onClick={handleAddEntry}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+              disabled={!activeCatalogSelection}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--mz-btn-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{tr('Add to Diary', 'Ajouter', 'إضافة للمفكرة')}</span>
