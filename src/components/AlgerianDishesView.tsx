@@ -78,6 +78,7 @@ interface AlgerianDishesViewProps {
     }
   ) => void;
   foodCount?: number;
+  curatedFoodCount?: number;
   conditionGuidesEnabled?: boolean;
 }
 
@@ -126,6 +127,7 @@ export function AlgerianDishesView({
   onOpenGlobalSearch,
   onNavigate,
   foodCount,
+  curatedFoodCount,
   conditionGuidesEnabled = false,
 }: AlgerianDishesViewProps) {
   const t = UI_TEXT[lang];
@@ -314,10 +316,19 @@ export function AlgerianDishesView({
               </div>
               <div>
                 <dd className="font-display text-2xl font-bold leading-none tabular-nums text-[var(--text-primary)]">
-                  {displayFoodCount}
+                  {displayFoodCount.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
                 </dd>
                 <dt className="mt-1.5 text-[11px] leading-tight font-medium text-[var(--text-muted)] sm:text-xs">
                   {tr('Foods', 'Aliments', 'غذاءً')}
+                  {typeof curatedFoodCount === 'number' && displayFoodCount > curatedFoodCount && (
+                    <span className="mt-0.5 block text-[10px] font-normal text-[var(--mz-subtle)]">
+                      {tr(
+                        `${curatedFoodCount} curated + Ciqual`,
+                        `${curatedFoodCount} sélectionnés + Ciqual`,
+                        `${curatedFoodCount} منتقاة + Ciqual`
+                      )}
+                    </span>
+                  )}
                 </dt>
               </div>
               <div>

@@ -13,6 +13,7 @@ import { OfflineIndicator } from './components/PWAControls';
 import { pickText, UI_TEXT } from './i18n/translations';
 import { DISEASE_GUIDES } from './data/diseaseGuides';
 import { DISEASE_GUIDE_IDS } from './types/diseaseGuides';
+import ciqualManifest from './data/ciqual/manifest.json';
 import {
   ActiveTab,
   AlgerianDish,
@@ -450,6 +451,9 @@ export default function App() {
     [approvedDishes, approvedFoods]
   );
 
+  const ciqualFoodCount = ciqualManifest.imported_counts.total;
+  const totalFoodCount = approvedFoods.length + ciqualFoodCount;
+
   const t = UI_TEXT[lang];
 
   const toggleCompareKey = (key: string) => {
@@ -493,6 +497,9 @@ export default function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
           totalCatalogCount={publicEncyclopediaStats.totalCatalogCount}
+          dishCount={approvedDishes.length}
+          curatedFoodCount={approvedFoods.length}
+          ciqualFoodCount={ciqualFoodCount}
           currentExperience={userExperience}
           isSwitching={userExperience !== null}
           onSelectExperience={handleSelectExperience}
@@ -615,7 +622,8 @@ export default function App() {
               onOpenCompare={() => navigateTo('builder_compare', { builderMode: 'compare' })}
               onOpenGlobalSearch={() => setSearchModalOpen(true)}
               onNavigate={navigateTo}
-              foodCount={approvedFoods.length}
+              foodCount={totalFoodCount}
+              curatedFoodCount={approvedFoods.length}
               conditionGuidesEnabled={conditionGuidesEnabled}
             />
           )}

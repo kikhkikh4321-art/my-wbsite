@@ -25,6 +25,9 @@ interface OnboardingViewProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   totalCatalogCount: number;
+  dishCount?: number;
+  curatedFoodCount?: number;
+  ciqualFoodCount?: number;
   currentExperience: UserExperienceId | null;
   isSwitching: boolean;
   onSelectExperience: (id: UserExperienceId) => void;
@@ -45,6 +48,9 @@ export function OnboardingView({
   theme,
   onToggleTheme,
   totalCatalogCount,
+  dishCount,
+  curatedFoodCount,
+  ciqualFoodCount,
   currentExperience,
   isSwitching,
   onSelectExperience,
@@ -198,7 +204,21 @@ export function OnboardingView({
               {subtitle}
             </p>
             <p className="pt-0.5 text-xs font-medium text-[var(--mz-subtle)] tabular-nums">
-              {totalCatalogCount} {pickText(ONBOARDING_COPY.statsEntries, lang)}
+              {typeof dishCount === 'number' &&
+              typeof curatedFoodCount === 'number' &&
+              typeof ciqualFoodCount === 'number' ? (
+                <>
+                  {tr(
+                    `${dishCount} dishes · ${(curatedFoodCount + ciqualFoodCount).toLocaleString('en-US')} foods (${curatedFoodCount} curated + Ciqual imports)`,
+                    `${dishCount} plats · ${(curatedFoodCount + ciqualFoodCount).toLocaleString('fr-FR')} aliments (${curatedFoodCount} sélectionnés + imports Ciqual)`,
+                    `${dishCount} طبقاً · ${(curatedFoodCount + ciqualFoodCount).toLocaleString('en-US')} غذاءً (${curatedFoodCount} منتقاة + بيانات Ciqual المستوردة)`
+                  )}
+                </>
+              ) : (
+                <>
+                  {totalCatalogCount} {pickText(ONBOARDING_COPY.statsEntries, lang)}
+                </>
+              )}
               <span aria-hidden="true" className="mx-2 text-[var(--mz-accent)]">
                 ·
               </span>
