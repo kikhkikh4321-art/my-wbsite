@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Target } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { AlgerianDish, FoodItem, Language, LocalizedText } from '../types/nutrition';
 import { formatNutrientValue, getMineralTrust, getMineralTrustTag } from '../utils/formatters';
@@ -44,6 +45,7 @@ interface CalculatorsViewProps {
   initialCalculator?: CalculatorId;
   initialPortionTargetId?: string;
   onOpenFullRecipeBuilder: () => void;
+  onUseTdeeAsDiaryTarget?: (calories: number) => void;
 }
 
 type CalcMeta = {
@@ -259,6 +261,7 @@ export function CalculatorsView({
   initialCalculator,
   initialPortionTargetId,
   onOpenFullRecipeBuilder,
+  onUseTdeeAsDiaryTarget,
 }: CalculatorsViewProps) {
   const [activeId, setActiveId] = useState<CalculatorId>(initialCalculator ?? 'bmi');
 
@@ -706,6 +709,22 @@ export function CalculatorsView({
                       <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
                         {tdeeRes.data.tdeeKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
                       </p>
+                      {onUseTdeeAsDiaryTarget && (
+                        <button
+                          type="button"
+                          onClick={() => onUseTdeeAsDiaryTarget(Math.round(tdeeRes.data.tdeeKcal))}
+                          className="no-print mt-4 inline-flex cursor-pointer items-center gap-2 rounded-md bg-[var(--mz-btn-primary)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--mz-btn-primary-hover)]"
+                        >
+                          <Target className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            {tr(
+                              'Use as my diary target',
+                              'Utiliser comme objectif du journal',
+                              'استخدام كهدف في مفكرة الوجبات'
+                            )}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </>

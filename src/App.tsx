@@ -44,6 +44,8 @@ import {
 import { syncSeoMetadata } from './utils/seo';
 import { isConditionGuidesEnabledClient } from './utils/featureFlags';
 import { getMeasuresForDish, getMeasuresForFood } from './utils/householdMeasures';
+import { loadLocalDiaryRecord, saveLocalDiaryRecord } from './utils/diarySync';
+import { WHO_SODIUM_DAILY_LIMIT_MG } from './utils/formatters';
 import { SUPABASE_CONFIGURED } from './config/supabase';
 import { AuthProvider } from './contexts/AuthContext';
 import {
@@ -710,6 +712,43 @@ export default function App() {
               initialCalculator={initialCalcId}
               initialPortionTargetId={initialPortionKey}
               onOpenFullRecipeBuilder={() => navigateTo('builder_compare', { builderMode: 'builder' })}
+              onUseTdeeAsDiaryTarget={(calories) => {
+                const kcal = Math.round(calories);
+                const today = new Date().toISOString().slice(0, 10);
+                const existing = loadLocalDiaryRecord(today);
+                const baseTargets = existing?.targets ?? {
+                  calories: 2000,
+                  proteinG: 75,
+                  carbsG: 240,
+                  fatG: 65,
+                  sodiumMg: WHO_SODIUM_DAILY_LIMIT_MG,
+                };
+                const saved = saveLocalDiaryRecord(today, {
+                  date: today,
+                  entries: existing?.entries ?? [],
+                  targets: { ...baseTargets, calories: kcal },
+                  updatedAt: new Date().toISOString(),
+                });
+                if (!saved) {
+                  pushToast(
+                    'error',
+                    lang === 'ar'
+                      ? 'تعذر حفظ الهدف اليومي في تخزين المتصفح.'
+                      : lang === 'fr'
+                      ? 'Impossible d’enregistrer l’objectif dans le navigateur.'
+                      : 'Unable to save diary target to browser storage.'
+                  );
+                  return;
+                }
+                pushToast(
+                  'success',
+                  lang === 'ar'
+                    ? `تم تعيين هدف السعرات اليومي في المفكرة إلى ${kcal} سعرة`
+                    : lang === 'fr'
+                    ? `Objectif calorique du journal défini à ${kcal} kcal`
+                    : `Daily diary calorie target set to ${kcal} kcal`
+                );
+              }}
             />
           )}
 
