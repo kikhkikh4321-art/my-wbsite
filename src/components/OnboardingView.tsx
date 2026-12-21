@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Check,
+  Compass,
   GraduationCap,
+  HeartPulse,
   Info,
   Moon,
-  ShieldCheck,
   Sun,
-  Users,
   X,
 } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
@@ -31,10 +31,10 @@ interface OnboardingViewProps {
   onCancelSwitch?: () => void;
 }
 
-const CARD_ICONS: Record<SelectableExperienceId, typeof Users> = {
-  public: Users,
+const CARD_ICONS: Record<SelectableExperienceId, typeof Compass> = {
+  public: Compass,
   student: GraduationCap,
-  professional: ShieldCheck,
+  professional: HeartPulse,
 };
 
 const CARD_DELAY_CLASSES = ['mz-delay-1', 'mz-delay-2', 'mz-delay-3'] as const;
@@ -208,12 +208,46 @@ export function OnboardingView({
               </span>
               {pickText(ONBOARDING_COPY.statsContexts, lang)}
             </p>
+            <div className="flex flex-col items-start gap-3 pt-2.5 sm:flex-row sm:items-center sm:gap-4">
+              <button
+                type="button"
+                data-testid="continue-as-guest"
+                onClick={() => onSelectExperience('guest')}
+                title={pickText(ONBOARDING_COPY.guestTooltip, lang)}
+                aria-label={`${pickText(ONBOARDING_COPY.guestButton, lang)} — ${pickText(
+                  ONBOARDING_COPY.guestTooltip,
+                  lang
+                )}`}
+                className="group/guest inline-flex min-h-[54px] w-full shrink-0 cursor-pointer items-center justify-center gap-3 rounded-xl bg-[var(--mz-btn-primary)] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[var(--mz-btn-primary-hover)] active:translate-y-[0.5px] sm:w-auto whitespace-nowrap"
+              >
+                <span>
+                  {isSwitching && currentExperience === 'guest'
+                    ? pickText(ONBOARDING_COPY.guestCurrent, lang)
+                    : pickText(ONBOARDING_COPY.guestButton, lang)}
+                </span>
+                <ArrowRight
+                  className="h-5 w-5 shrink-0 transition-transform duration-150 group-hover/guest:translate-x-0.5 rtl:rotate-180 rtl:group-hover/guest:-translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+              <p className="text-xs leading-relaxed text-[var(--mz-muted)] sm:text-[13px]">
+                {pickText(ONBOARDING_COPY.guestHint, lang)}
+              </p>
+            </div>
           </div>
 
-          {/* Three Balanced Identity Cards */}
+          {/* Three Balanced Plain-Language Profile Cards */}
+          <div className="mt-7 flex items-center gap-3">
+            <span className="h-px flex-1 bg-[var(--mz-border)]" aria-hidden="true" />
+            <p className="text-xs font-medium text-[var(--mz-subtle)]">
+              {pickText(ONBOARDING_COPY.cardsDividerLabel, lang)}
+            </p>
+            <span className="h-px flex-1 bg-[var(--mz-border)]" aria-hidden="true" />
+          </div>
+
           <section
             aria-label={pickText(ONBOARDING_COPY.cardsGroupAria, lang)}
-            className="mt-6 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3"
+            className="mt-4 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3"
           >
             {USER_EXPERIENCES.map((profile, idx) => {
               const Icon = CARD_ICONS[profile.id];
@@ -334,7 +368,7 @@ export function OnboardingView({
                       data-testid={`select-experience-${profile.id}`}
                       aria-label={pickText(profile.cardAriaLabel, lang)}
                       onClick={() => onSelectExperience(profile.id)}
-                      className="group/btn inline-flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl bg-[var(--mz-btn-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] active:translate-y-[0.5px]"
+                      className="group/btn inline-flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--mz-border-strong)] bg-[var(--mz-surface)] px-4 py-2 text-sm font-semibold text-[var(--mz-ink-strong)] transition-colors hover:border-[var(--mz-primary)] hover:text-[var(--mz-primary)] active:translate-y-[0.5px]"
                     >
                       <span>{pickText(profile.ctaLabel, lang)}</span>
                       <ArrowRight
@@ -348,32 +382,14 @@ export function OnboardingView({
             })}
           </section>
 
-          {/* Secondary Guest Access & Persistence Note */}
+          {/* Plain-Language Privacy & Educational Note */}
           <div
             key={`guest-${lang}`}
-            className="mz-onboard-enter mz-delay-4 mt-6 flex flex-col gap-3 border-t border-[var(--mz-border)] pt-4 sm:flex-row sm:items-center sm:justify-between"
+            className="mz-onboard-enter mz-delay-4 mt-6 border-t border-[var(--mz-border)] pt-4"
           >
-            <p className="max-w-2xl text-xs leading-relaxed text-[var(--mz-subtle)]">
+            <p className="max-w-3xl text-xs leading-relaxed text-[var(--mz-subtle)]">
               {pickText(ONBOARDING_COPY.reassuranceNote, lang)}
             </p>
-
-            <button
-              type="button"
-              data-testid="continue-as-guest"
-              onClick={() => onSelectExperience('guest')}
-              title={pickText(ONBOARDING_COPY.guestTooltip, lang)}
-              aria-label={`${pickText(ONBOARDING_COPY.guestButton, lang)} — ${pickText(
-                ONBOARDING_COPY.guestTooltip,
-                lang
-              )}`}
-              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--mz-border-strong)] bg-[var(--mz-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)] hover:text-[var(--mz-primary)] whitespace-nowrap"
-            >
-              <span>
-                {isSwitching && currentExperience === 'guest'
-                  ? pickText(ONBOARDING_COPY.guestCurrent, lang)
-                  : pickText(ONBOARDING_COPY.guestButton, lang)}
-              </span>
-            </button>
           </div>
         </main>
       </div>
