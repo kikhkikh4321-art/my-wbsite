@@ -707,21 +707,47 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
                 />
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3 text-xs leading-relaxed text-[var(--mz-ink)]">
+              <div className="flex items-start gap-2.5 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-3 text-xs leading-relaxed text-[var(--mz-ink)]">
                 <input
+                  id="auth-signup-consent"
                   type="checkbox"
                   checked={consentChecked}
                   onChange={(e) => setConsentChecked(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--mz-border)] accent-[var(--mz-primary)]"
+                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-[var(--mz-border)] accent-[var(--mz-primary)]"
                 />
-                <span>
-                  {tr(
-                    'I agree that my diary data is stored on Supabase servers to sync my devices',
-                    'J’accepte que les données de mon journal soient stockées sur les serveurs Supabase pour synchroniser mes appareils',
-                    'أوافق على تخزين بيانات مفكرتي على خوادم Supabase لمزامنة أجهزتي'
-                  )}
-                </span>
-              </label>
+                <div className="min-w-0">
+                  <label htmlFor="auth-signup-consent" className="cursor-pointer">
+                    {tr(
+                      'I agree that my diary data is stored on Supabase servers to sync my devices.',
+                      'J’accepte que les données de mon journal soient stockées sur les serveurs Supabase pour synchroniser mes appareils.',
+                      'أوافق على تخزين بيانات مفكرتي على خوادم Supabase لمزامنة أجهزتي.'
+                    )}
+                  </label>{' '}
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5 whitespace-nowrap">
+                    <a
+                      href="#/privacy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('privacy', { legalTab: 'privacy' });
+                      }}
+                      className="font-semibold text-[var(--mz-primary)] underline underline-offset-2 hover:opacity-80"
+                    >
+                      {tr('Privacy Policy', 'Politique de confidentialité', 'سياسة الخصوصية')}
+                    </a>
+                    <span className="text-[var(--mz-muted)]" aria-hidden="true">·</span>
+                    <a
+                      href="#/terms"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('privacy', { legalTab: 'terms' });
+                      }}
+                      className="font-semibold text-[var(--mz-primary)] underline underline-offset-2 hover:opacity-80"
+                    >
+                      {tr('Terms', 'Conditions d’utilisation', 'الشروط والأحكام')}
+                    </a>
+                  </span>
+                </div>
+              </div>
 
               <button
                 type="submit"

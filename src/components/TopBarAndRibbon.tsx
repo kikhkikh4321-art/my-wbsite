@@ -375,7 +375,7 @@ export function TopBarAndRibbon({
 
         {/* Bottom Utility Area in Sidebar */}
         <div className="shrink-0 space-y-2 border-t border-[var(--border-hairline)] p-3">
-          {authConfigured && (
+          {authConfigured && !(activeTab === 'account' && !authUser) && (
             <button
               type="button"
               onClick={() => handleGo('account')}
@@ -509,7 +509,7 @@ export function TopBarAndRibbon({
               })}
             </div>
 
-            {authConfigured && (
+            {authConfigured && !(activeTab === 'account' && !authUser) && (
               <button
                 type="button"
                 data-testid="header-account-button"
@@ -615,7 +615,7 @@ export function TopBarAndRibbon({
                 </div>
               ))}
 
-              {authConfigured && (
+              {authConfigured && !(activeTab === 'account' && !authUser) && (
                 <button
                   type="button"
                   onClick={() => handleGo('account')}
