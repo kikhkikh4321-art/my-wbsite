@@ -5,7 +5,7 @@ import type {
   CiqualSearchEntry,
   CiqualTier,
 } from '../types/ciqual.ts';
-import type { Language } from '../types/nutrition.ts';
+import type { FoodCategory, FoodItem, Language } from '../types/nutrition.ts';
 import { matchesMultilingualSearch, UNAVAILABLE_LABEL } from './formatters.ts';
 
 /**
@@ -308,4 +308,86 @@ export function loadCiqualCategoryChunk(
   const promise = loader().then((mod) => (mod.default ?? mod) as CiqualFoodRecord[]);
   categoryChunkCache.set(key, promise);
   return promise;
+}
+
+const CIQUAL_TO_FOOD_CATEGORY: Record<CiqualAppCategory, FoodCategory> = {
+  vegetables: 'vegetables',
+  fruits: 'fruits',
+  legumes: 'legumes',
+  nuts_seeds: 'nuts',
+  tubers: 'vegetables',
+  cereals_grains: 'cereals',
+  bread: 'breads_pastries',
+  meat: 'meat',
+  eggs: 'eggs',
+  fish_seafood: 'fish',
+  dairy: 'dairy',
+  fats_oils: 'oils',
+  herbs_spices: 'spices',
+  seaweed: 'vegetables',
+  salt: 'spices',
+  beverages: 'beverages',
+  sugars_sweets: 'desserts',
+  breakfast_cereals: 'cereals',
+  condiments_sauces: 'spices',
+  processed_meat: 'meat',
+  processed_fish: 'fish',
+  biscuits_pastry: 'breads_pastries',
+};
+
+/**
+ * Converts a Ciqual 2025 record into a FoodItem suitable for the Meal Diary.
+ * Preserves exact source values per 100 g edible portion: null remains null (never 0),
+ * uses protein_g (Jones factor, never protein_crude_g), and keeps fibre_g separate from carbs_g.
+ */
+export function ciqualRecordToFoodItem(record: CiqualFoodRecord): FoodItem {
+  const en = record.name_en.trim() || record.name_fr.trim();
+  const fr = record.name_fr.trim() || record.name_en.trim();
+  const ar = record.name_ar.trim() || record.name_fr.trim() || record.name_en.trim();
+  const stateTokens = record.state_from_name.toLowerCase().split('|').map((s) => s.trim());
+  const isRaw = stateTokens.includes('raw');
+
+  return {
+    id: record.id,
+    name: { en, fr, ar },
+    alternativeNames: record.search_terms,
+    category: CIQUAL_TO_FOOD_CATEGORY[record.app_category] ?? 'packaged',
+    state: isRaw ? 'raw' : 'cooked',
+    stateDetail: {
+      en: formatCiqualStateLabel(record.state_from_name, 'en'),
+      fr: formatCiqualStateLabel(record.state_from_name, 'fr'),
+      ar: formatCiqualStateLabel(record.state_from_name, 'ar'),
+    },
+    defaultServingG: 100,
+    servingLabel: {
+      en: '100 g edible portion',
+      fr: '100 g de portion comestible',
+      ar: '100 غ جزء صالح للأكل',
+    },
+    sourceRef: record.source,
+    sourceUrl: record.source_doi,
+    dataOrigin: 'reference_table',
+    approvalStatus: 'approved',
+    review: null,
+    per100g: {
+      energyKcal: record.nutrients.energy_kcal,
+      proteinG: record.nutrients.protein_g,
+      carbsG: record.nutrients.carbs_g,
+      fiberG: record.nutrients.fibre_g,
+      sugarG: record.nutrients.sugars_g,
+      totalFatG: record.nutrients.fat_g,
+      saturatedFatG: record.nutrients.sat_fat_g,
+      sodiumMg: record.nutrients.sodium_mg,
+      potassiumMg: record.nutrients.potassium_mg,
+      phosphorusMg: record.nutrients.phosphorus_mg,
+      calciumMg: record.nutrients.calcium_mg,
+      ironMg: record.nutrients.iron_mg,
+      vitaminCMg: record.nutrients.vitamin_c_mg,
+    },
+    moistureYieldNote: {
+      en: 'Values reproduced per 100 g edible portion from Anses Ciqual 2025.',
+      fr: 'Valeurs reproduites pour 100 g de portion comestible depuis Anses Ciqual 2025.',
+      ar: 'قيم منقولة لكل 100 غ جزء صالح للأكل من جدول Anses Ciqual 2025.',
+    },
+  };
 }

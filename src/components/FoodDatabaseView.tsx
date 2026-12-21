@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ExternalLink } from 'lucide-react';
+import { AlertTriangle, BookmarkPlus, ExternalLink } from 'lucide-react';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { CiqualFoodsSection } from './CiqualFoodsSection';
 import ciqualManifest from '../data/ciqual/manifest.json';
@@ -40,6 +40,7 @@ interface FoodDatabaseViewProps {
   compareIds: string[];
   onToggleCompareFood: (foodId: string) => void;
   onAddFoodToRecipe: (food: FoodItem) => void;
+  onAddFoodToDiary?: (food: FoodItem) => void;
   onOpenFoodInPortion: (foodId: string) => void;
   onNavigateToContact?: () => void;
 }
@@ -86,6 +87,7 @@ export function FoodDatabaseView({
   compareIds,
   onToggleCompareFood,
   onAddFoodToRecipe,
+  onAddFoodToDiary,
   onOpenFoodInPortion,
   onNavigateToContact,
 }: FoodDatabaseViewProps) {
@@ -392,6 +394,7 @@ export function FoodDatabaseView({
             query={query}
             onClearQuery={() => setQuery('')}
             onNavigateToContact={onNavigateToContact}
+            onAddFoodToDiary={onAddFoodToDiary}
           />
         </div>
       )}
@@ -886,11 +889,22 @@ export function FoodDatabaseView({
                             >
                               {compared ? t.addedToCompare : t.addToCompare}
                             </button>
+                            {onAddFoodToDiary && (
+                              <button
+                                type="button"
+                                onClick={() => onAddFoodToDiary(item)}
+                                aria-label={`${tr('Add to diary', 'Ajouter au journal', 'إضافة للمفكرة')}: ${pickText(item.name, lang)}`}
+                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[var(--mz-btn-primary)] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] whitespace-nowrap"
+                              >
+                                <BookmarkPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <span>{tr('Add to diary', 'Ajouter au journal', 'إضافة للمفكرة')}</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => onAddFoodToRecipe(item)}
                               aria-label={`${t.useInRecipe}: ${pickText(item.name, lang)}`}
-                              className="shrink-0 cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] whitespace-nowrap"
+                              className="shrink-0 cursor-pointer rounded-lg border border-[var(--mz-primary-border)] bg-[var(--mz-primary-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--mz-primary)] hover:bg-[var(--mz-primary)] hover:text-white whitespace-nowrap"
                             >
                               {t.useInRecipe}
                             </button>
@@ -922,6 +936,7 @@ export function FoodDatabaseView({
               onClearQuery={resetAll}
               onNavigateToContact={onNavigateToContact}
               onMatchCountChange={setCiqualCoreMatchCount}
+              onAddFoodToDiary={onAddFoodToDiary}
             />
           )}
         </>

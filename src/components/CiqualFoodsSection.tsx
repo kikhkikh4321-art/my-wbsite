@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, Loader2 } from 'lucide-react';
+import { BookmarkPlus, ChevronLeft, ChevronRight, ExternalLink, Loader2 } from 'lucide-react';
 import {
   CIQUAL_CATEGORY_LABELS,
   CIQUAL_CORE_CATEGORIES,
@@ -10,8 +10,9 @@ import {
   type CiqualSearchEntry,
   type CiqualTier,
 } from '../types/ciqual';
-import type { Language } from '../types/nutrition';
+import type { FoodItem, Language } from '../types/nutrition';
 import {
+  ciqualRecordToFoodItem,
   formatCiqualNutrientValue,
   formatCiqualStateLabel,
   getCiqualDisplayName,
@@ -30,6 +31,7 @@ interface CiqualFoodsSectionProps {
   onClearQuery?: () => void;
   onNavigateToContact?: () => void;
   onMatchCountChange?: (count: number) => void;
+  onAddFoodToDiary?: (food: FoodItem) => void;
 }
 
 export function CiqualFoodsSection({
@@ -39,6 +41,7 @@ export function CiqualFoodsSection({
   onClearQuery,
   onNavigateToContact,
   onMatchCountChange,
+  onAddFoodToDiary,
 }: CiqualFoodsSectionProps) {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
@@ -363,7 +366,7 @@ export function CiqualFoodsSection({
                   <th className="px-3 py-3.5 text-end">Na</th>
                   <th className="px-3 py-3.5 text-end">K</th>
                   <th className="px-3 py-3.5 text-end">P</th>
-                  <th className="px-4 py-3.5 text-end">{tr('Details', 'Détails', 'التفاصيل')}</th>
+                  <th className="px-4 py-3.5 text-end">{lang === 'ar' ? 'إجراءات' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--mz-border)]">
@@ -461,16 +464,32 @@ export function CiqualFoodsSection({
                         {renderNutrientCell(rec, 'phosphorus_mg', 'mg')}
                       </td>
                       <td className="px-4 py-3 text-end">
-                        <button
-                          type="button"
-                          disabled={!rec}
-                          onClick={() => {
-                            if (rec) setSelectedRecord(rec);
-                          }}
-                          className="shrink-0 cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)] whitespace-nowrap disabled:cursor-wait"
-                        >
-                          {tr('Details', 'Détails', 'التفاصيل')}
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          {onAddFoodToDiary && (
+                            <button
+                              type="button"
+                              disabled={!rec}
+                              onClick={() => {
+                                if (rec) onAddFoodToDiary(ciqualRecordToFoodItem(rec));
+                              }}
+                              aria-label={`${tr('Add to diary', 'Ajouter au journal', 'إضافة للمفكرة')}: ${display.text}`}
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[var(--mz-btn-primary)] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] whitespace-nowrap disabled:cursor-wait disabled:opacity-60"
+                            >
+                              <BookmarkPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{tr('Add to diary', 'Ajouter au journal', 'إضافة للمفكرة')}</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={!rec}
+                            onClick={() => {
+                              if (rec) setSelectedRecord(rec);
+                            }}
+                            className="shrink-0 cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)] whitespace-nowrap disabled:cursor-wait"
+                          >
+                            {tr('Details', 'Détails', 'التفاصيل')}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

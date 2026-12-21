@@ -47,6 +47,11 @@ import {
   saveLocalDiaryRecord,
   upsertRemoteDiaryRow,
 } from '../utils/diarySync';
+import {
+  ciqualRecordToFoodItem,
+  loadCiqualCategoryChunk,
+  loadCiqualSearchIndex,
+} from '../utils/ciqualHelpers';
 import { getMeasuresForDish, getMeasuresForFood, MeasureOption } from '../utils/householdMeasures';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 import { EnergyRing, HydrationTrackerCard, MacroProgressBar } from './ui/DesignPrimitives';
@@ -129,8 +134,65 @@ export function MealDiaryView({
   const [multiplierStr, setMultiplierStr] = useState<string>('1');
   const [customGramsStr, setCustomGramsStr] = useState<string>('350');
 
+  const [ciqualFoodMap, setCiqualFoodMap] = useState<Record<string, FoodItem>>({});
+
+  useEffect(() => {
+    const missingIds = entries
+      .filter(
+        (e) =>
+          e.itemKind === 'food' &&
+          e.itemId.startsWith('ciqual-') &&
+          !ciqualFoodMap[e.itemId]
+      )
+      .map((e) => e.itemId);
+    if (missingIds.length === 0) return;
+
+    let active = true;
+    const missingSet = new Set(missingIds);
+    loadCiqualSearchIndex()
+      .then((index) => {
+        if (!active) return;
+        const neededChunks = new Map<string, { t: 'core' | 'extended'; cat: typeof index[number]['cat'] }>();
+        for (const item of index) {
+          if (missingSet.has(item.id)) {
+            neededChunks.set(`${item.t}:${item.cat}`, { t: item.t, cat: item.cat });
+          }
+        }
+        if (neededChunks.size === 0) return;
+        return Promise.all(
+          Array.from(neededChunks.values()).map(({ t, cat }) =>
+            loadCiqualCategoryChunk(t, cat)
+          )
+        );
+      })
+      .then((chunks) => {
+        if (!active || !chunks) return;
+        setCiqualFoodMap((prev) => {
+          const next = { ...prev };
+          for (const list of chunks) {
+            for (const rec of list) {
+              if (missingSet.has(rec.id)) {
+                next[rec.id] = ciqualRecordToFoodItem(rec);
+              }
+            }
+          }
+          return next;
+        });
+      })
+      .catch(() => {
+        // Keep entry visible even if chunk loading fails offline
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [entries, ciqualFoodMap]);
+
   const dishMap = useMemo(() => Object.fromEntries(dishes.map((d) => [d.id, d])), [dishes]);
-  const foodMap = useMemo(() => Object.fromEntries(foods.map((f) => [f.id, f])), [foods]);
+  const foodMap = useMemo(
+    () => ({ ...ciqualFoodMap, ...Object.fromEntries(foods.map((f) => [f.id, f])) }),
+    [foods, ciqualFoodMap]
+  );
 
   const catalogOptions = useMemo(() => {
     const dOpts = dishes

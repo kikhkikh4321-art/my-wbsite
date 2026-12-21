@@ -43,7 +43,7 @@ import {
 } from './utils/routing';
 import { syncSeoMetadata } from './utils/seo';
 import { isConditionGuidesEnabledClient } from './utils/featureFlags';
-import { getMeasuresForDish } from './utils/householdMeasures';
+import { getMeasuresForDish, getMeasuresForFood } from './utils/householdMeasures';
 import { SUPABASE_CONFIGURED } from './config/supabase';
 import { AuthProvider } from './contexts/AuthContext';
 import {
@@ -630,6 +630,33 @@ export default function App() {
               onAddFoodToRecipe={(food) => {
                 setIncomingRecipeFood(food);
                 navigateTo('builder_compare', { builderMode: 'builder' });
+              }}
+              onAddFoodToDiary={(food) => {
+                const defaultMeasure = getMeasuresForFood(food)[0];
+                const grams = defaultMeasure?.gramsPerUnit ?? food.defaultServingG;
+                const unitLabel = defaultMeasure
+                  ? `1 × ${defaultMeasure.label[lang]}`
+                  : `${grams} g`;
+                setQueuedDiaryEntries((prev) => [
+                  ...prev,
+                  {
+                    mealSlot: 'lunch',
+                    itemKind: 'food',
+                    itemId: food.id,
+                    label: food.name,
+                    grams,
+                    unitLabel,
+                  },
+                ]);
+                navigateTo('diary');
+                pushToast(
+                  'success',
+                  lang === 'ar'
+                    ? `تمت إضافة ${pickText(food.name, lang)} (${grams} غ) إلى مفكرة اليوم`
+                    : lang === 'fr'
+                    ? `${pickText(food.name, lang)} (${grams} g) ajouté au journal du jour`
+                    : `Added ${pickText(food.name, lang)} (${grams} g) to today's diary`
+                );
               }}
               onOpenFoodInPortion={(foodId) => {
                 setInitialPortionKey(`food:${foodId}`);
