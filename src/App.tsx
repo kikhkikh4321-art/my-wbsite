@@ -44,7 +44,11 @@ import {
 } from './utils/routing';
 import { syncSeoMetadata } from './utils/seo';
 import { isConditionGuidesEnabledClient } from './utils/featureFlags';
-import { getMeasuresForDish, getMeasuresForFood } from './utils/householdMeasures';
+import {
+  getMeasuresForDish,
+  getMeasuresForFood,
+  resolveDishDiaryPortion,
+} from './utils/householdMeasures';
 import { loadLocalDiaryRecord, saveLocalDiaryRecord } from './utils/diarySync';
 import { WHO_SODIUM_DAILY_LIMIT_MG } from './utils/formatters';
 import { SUPABASE_CONFIGURED } from './config/supabase';
@@ -619,12 +623,8 @@ export default function App() {
                 setIncomingRecipeFood(dishToFoodItem(dish));
                 navigateTo('builder_compare', { builderMode: 'builder' });
               }}
-              onAddDishToDiary={(dish) => {
-                const defaultMeasure = getMeasuresForDish(dish)[0];
-                const grams = defaultMeasure?.gramsPerUnit ?? dish.servingSizeG;
-                const unitLabel = defaultMeasure
-                  ? `1 × ${defaultMeasure.label[lang]}`
-                  : `${grams} g`;
+              onAddDishToDiary={(dish, selectedMeasure) => {
+                const { grams, unitLabel } = resolveDishDiaryPortion(dish, lang, selectedMeasure);
                 setQueuedDiaryEntries((prev) => [
                   ...prev,
                   {

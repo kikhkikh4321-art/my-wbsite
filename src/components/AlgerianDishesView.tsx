@@ -42,7 +42,7 @@ import {
   UNVERIFIED_LABEL,
   WHO_SODIUM_DAILY_LIMIT_MG,
 } from '../utils/formatters';
-import { getMeasuresForDish } from '../utils/householdMeasures';
+import { getMeasuresForDish, type MeasureOption } from '../utils/householdMeasures';
 import { CALCULATOR_COUNT } from './CalculatorsView';
 import {
   DataQualityBadge,
@@ -66,7 +66,7 @@ interface AlgerianDishesViewProps {
   onNavigateToCalculators: () => void;
   onOpenDishInPortion: (dishId: string) => void;
   onAddDishToRecipe: (dish: AlgerianDish) => void;
-  onAddDishToDiary?: (dish: AlgerianDish) => void;
+  onAddDishToDiary?: (dish: AlgerianDish, measure?: MeasureOption) => void;
   onOpenCompare: () => void;
   onOpenGlobalSearch?: () => void;
   onNavigate?: (
@@ -137,12 +137,12 @@ export function AlgerianDishesView({
   const [searchQuery, setSearchQuery] = useState('');
   const [basis, setBasis] = useState<'per100g' | 'perServing'>('per100g');
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
-  const [modalMeasureGrams, setModalMeasureGrams] = useState<number>(250);
+  const [modalMeasureId, setModalMeasureId] = useState<string>('standard_serving');
   const dishModalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (selectedDishModal) {
-      setModalMeasureGrams(selectedDishModal.servingSizeG);
+      setModalMeasureId('standard_serving');
     }
   }, [selectedDishModal]);
 
@@ -1057,6 +1057,10 @@ export function AlgerianDishesView({
       {selectedDishModal && (() => {
         const modalGl = calculateDishGlycemicLoad(selectedDishModal);
         const dishMeasures = getMeasuresForDish(selectedDishModal);
+        const selectedDishMeasure =
+          dishMeasures.find((m) => m.id === modalMeasureId) ?? dishMeasures[0];
+        const modalMeasureGrams =
+          selectedDishMeasure?.gramsPerUnit ?? selectedDishModal.servingSizeG;
         return (
           <div
             role="dialog"
@@ -1165,12 +1169,12 @@ export function AlgerianDishesView({
                     <div className="flex flex-wrap items-center gap-2">
                       <select
                         id="dish-household-measure"
-                        value={modalMeasureGrams}
-                        onChange={(e) => setModalMeasureGrams(Number(e.target.value))}
+                        value={selectedDishMeasure.id}
+                        onChange={(e) => setModalMeasureId(e.target.value)}
                         className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)]"
                       >
                         {dishMeasures.map((m) => (
-                          <option key={m.id} value={m.gramsPerUnit}>
+                          <option key={m.id} value={m.id}>
                             {m.label[lang]}
                           </option>
                         ))}
@@ -1178,7 +1182,7 @@ export function AlgerianDishesView({
                       {onAddDishToDiary && (
                         <button
                           type="button"
-                          onClick={() => onAddDishToDiary(selectedDishModal)}
+                          onClick={() => onAddDishToDiary(selectedDishModal, selectedDishMeasure)}
                           className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--mz-btn-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] whitespace-nowrap"
                         >
                           <BookmarkPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

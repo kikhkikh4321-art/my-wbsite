@@ -148,6 +148,17 @@ export function getMeasuresForDish(dish: Pick<AlgerianDish, 'servingSizeG' | 'ca
   return options;
 }
 
+export function resolveDishDiaryPortion(
+  dish: Pick<AlgerianDish, 'servingSizeG' | 'category'>,
+  lang: Language,
+  selectedMeasure?: MeasureOption
+): { grams: number; unitLabel: string } {
+  const measure = selectedMeasure ?? getMeasuresForDish(dish)[0];
+  const grams = measure?.gramsPerUnit ?? dish.servingSizeG;
+  const unitLabel = measure ? `1 × ${measure.label[lang]}` : `${grams} g`;
+  return { grams, unitLabel };
+}
+
 export function getMeasuresForFood(food: Pick<FoodItem, 'defaultServingG' | 'category'>): MeasureOption[] {
   const options: MeasureOption[] = [
     {

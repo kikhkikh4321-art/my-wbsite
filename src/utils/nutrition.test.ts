@@ -619,6 +619,7 @@ import {
   getDefaultCustomGrams,
   getMeasuresForDish,
   getMeasuresForFood,
+  resolveDishDiaryPortion,
   validateCustomGramsInput,
 } from './householdMeasures';
 
@@ -640,6 +641,33 @@ test('Diary custom grams reject negative/zero/invalid values and default to item
   const oliveMeasures = getMeasuresForFood({ defaultServingG: 14, category: 'oils' });
   assert.equal(getDefaultCustomGrams(oliveMeasures), 14);
   assert.equal(getDefaultCustomGrams([]), 100);
+});
+
+test('Dish Add to diary uses the selected preview portion instead of defaulting to standard serving', () => {
+  const couscous = ALGERIAN_DISHES.find((d) => d.id === 'couscous-algerois');
+  assert.ok(couscous);
+  const measures = getMeasuresForDish(couscous);
+  const bowl = measures.find((m) => m.id === 'bowl');
+  assert.ok(bowl);
+  assert.equal(bowl.gramsPerUnit, 250);
+
+  const selectedEn = resolveDishDiaryPortion(couscous, 'en', bowl);
+  assert.equal(selectedEn.grams, 250);
+  assert.equal(selectedEn.unitLabel, '1 × Traditional Zlafa bowl (250 g)');
+
+  const selectedFr = resolveDishDiaryPortion(couscous, 'fr', bowl);
+  assert.equal(selectedFr.grams, 250);
+  assert.equal(selectedFr.unitLabel, '1 × Bol Zlafa (250 g)');
+
+  const selectedAr = resolveDishDiaryPortion(couscous, 'ar', bowl);
+  assert.equal(selectedAr.grams, 250);
+  assert.equal(selectedAr.unitLabel, '1 × زلافة متوسطة (250 غ)');
+
+  assert.equal(Math.round((couscous.per100g.energyKcal ?? 0) * selectedEn.grams / 100), 298);
+
+  const fallback = resolveDishDiaryPortion(couscous, 'en');
+  assert.equal(fallback.grams, 350);
+  assert.equal(Math.round((couscous.per100g.energyKcal ?? 0) * fallback.grams / 100), 417);
 });
 
 test('Multilingual search handles Arabic normalization, Darija aliases, and typo tolerance', () => {
