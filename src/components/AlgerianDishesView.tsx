@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
+  BookmarkPlus,
   Calculator,
   Database,
   FlaskConical,
@@ -65,6 +66,7 @@ interface AlgerianDishesViewProps {
   onNavigateToCalculators: () => void;
   onOpenDishInPortion: (dishId: string) => void;
   onAddDishToRecipe: (dish: AlgerianDish) => void;
+  onAddDishToDiary?: (dish: AlgerianDish) => void;
   onOpenCompare: () => void;
   onOpenGlobalSearch?: () => void;
   onNavigate?: (
@@ -119,6 +121,7 @@ export function AlgerianDishesView({
   onNavigateToCalculators,
   onOpenDishInPortion,
   onAddDishToRecipe,
+  onAddDishToDiary,
   onOpenCompare,
   onOpenGlobalSearch,
   onNavigate,
@@ -1148,18 +1151,30 @@ export function AlgerianDishesView({
                         'معاينة المقياس المنزلي الجزائري:'
                       )}
                     </label>
-                    <select
-                      id="dish-household-measure"
-                      value={modalMeasureGrams}
-                      onChange={(e) => setModalMeasureGrams(Number(e.target.value))}
-                      className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)]"
-                    >
-                      {dishMeasures.map((m) => (
-                        <option key={m.id} value={m.gramsPerUnit}>
-                          {m.label[lang]}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        id="dish-household-measure"
+                        value={modalMeasureGrams}
+                        onChange={(e) => setModalMeasureGrams(Number(e.target.value))}
+                        className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)]"
+                      >
+                        {dishMeasures.map((m) => (
+                          <option key={m.id} value={m.gramsPerUnit}>
+                            {m.label[lang]}
+                          </option>
+                        ))}
+                      </select>
+                      {onAddDishToDiary && (
+                        <button
+                          type="button"
+                          onClick={() => onAddDishToDiary(selectedDishModal)}
+                          className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--mz-btn-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] whitespace-nowrap"
+                        >
+                          <BookmarkPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{tr('Add to diary', 'Ajouter au journal', 'إضافة للمفكرة')}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <MacroDistributionChart
