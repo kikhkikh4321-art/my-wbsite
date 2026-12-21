@@ -235,6 +235,18 @@ export function SiteFooter({
                   'يتم تحديث المحتوى من طرف مالك الموقع. يمكنك مشاركة الملاحظات عبر صفحة التواصل.'
                 )}
               </p>
+              <a
+                href="mailto:addikadi007@gmail.com"
+                className="inline-flex max-w-full flex-col items-start gap-0.5 text-xs font-semibold text-[var(--mz-primary)] underline-offset-2 hover:underline"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{tr('Contact:', 'Contact :', 'للتواصل:')}</span>
+                </span>
+                <span dir="ltr" className="text-[11px] whitespace-nowrap">
+                  addikadi007@gmail.com
+                </span>
+              </a>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"

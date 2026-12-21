@@ -372,6 +372,18 @@ export function AboutView({
                 'تُرسل الرسائل المقدمة عبر هذا النموذج إلى مالك الموقع. شارك التنويعات الجهوية الموثقة أو المراجع العلمية.'
               )}
             </p>
+            <p className="pt-1 text-sm">
+              <a
+                href="mailto:addikadi007@gmail.com"
+                className="inline-flex items-center gap-1.5 font-semibold text-[var(--mz-primary)] underline underline-offset-2 hover:opacity-80"
+              >
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {tr('Contact:', 'Contact :', 'للتواصل:')}{' '}
+                  <span dir="ltr">addikadi007@gmail.com</span>
+                </span>
+              </a>
+            </p>
           </div>
 
           <form onSubmit={handleSubmitContact} className="space-y-4">
