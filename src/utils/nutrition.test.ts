@@ -1248,3 +1248,29 @@ test('Global search matches all 12 calculators across EN/FR/AR keywords and abbr
   assert.equal(searchCalculators('zzzz-nonexistent-calc').length, 0);
 });
 
+import { INITIAL_ARTICLES } from '../data/articlesCms';
+import { estimateArticleReadTimeMin, formatArticleReadTime } from './articleReadTime';
+
+test('Article read time computes from actual word count (~200 wpm, min 1 min) with EN/FR/AR labels', () => {
+  assert.equal(estimateArticleReadTimeMin(''), 1);
+  assert.equal(estimateArticleReadTimeMin('One short paragraph of text.'), 1);
+  assert.equal(estimateArticleReadTimeMin(Array(200).fill('word').join(' ')), 1);
+  assert.equal(estimateArticleReadTimeMin(Array(201).fill('word').join(' ')), 2);
+  assert.equal(estimateArticleReadTimeMin(Array(600).fill('word').join(' ')), 3);
+
+  for (const art of INITIAL_ARTICLES) {
+    for (const lang of ['en', 'fr', 'ar'] as const) {
+      const mins = estimateArticleReadTimeMin([art.summary[lang], art.body[lang]]);
+      assert.equal(mins, 1, `${art.id} (${lang}) is one paragraph so expected 1 min read, got ${mins}`);
+    }
+  }
+
+  assert.equal(formatArticleReadTime(1, 'en'), '1 min read');
+  assert.equal(formatArticleReadTime(3, 'en'), '3 min read');
+  assert.equal(formatArticleReadTime(1, 'fr'), '1 min de lecture');
+  assert.equal(formatArticleReadTime(1, 'ar'), 'دقيقة واحدة للقراءة');
+  assert.equal(formatArticleReadTime(2, 'ar'), 'دقيقتان للقراءة');
+  assert.equal(formatArticleReadTime(4, 'ar'), '4 دقائق للقراءة');
+});
+
+

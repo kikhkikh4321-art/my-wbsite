@@ -16,6 +16,7 @@ import {
   Language,
   ResearchType,
 } from '../types/nutrition';
+import { estimateArticleReadTimeMin, formatArticleReadTime } from '../utils/articleReadTime';
 import { buildHashForRoute, getArticleSlug, matchesArticleSlug } from '../utils/routing';
 import { loadCustomArticles, saveCustomArticles } from '../utils/storage';
 
@@ -203,8 +204,7 @@ export function LibraryAndCmsView({
     };
     const localizedSummary = { en: formSummary.trim(), fr: formSummary.trim(), ar: formSummary.trim() };
     const localizedBody = { en: formBody.trim(), fr: formBody.trim(), ar: formBody.trim() };
-    const words = formBody.trim().split(/\s+/).length;
-    const readTimeMin = Math.max(1, Math.ceil(words / 180));
+    const readTimeMin = estimateArticleReadTimeMin([formTitle, formSummary, formBody]);
 
     if (editingId && editingId.startsWith('custom-')) {
       const next = customArticles.map((a) =>
@@ -275,20 +275,32 @@ export function LibraryAndCmsView({
                 : lang === 'fr'
                 ? 'Bibliothèque Scientifique & Références'
                 : 'Scientific Resource Center'
+              : isAdmin
+              ? lang === 'ar'
+                ? 'نظام إدارة المقالات والمحتوى التعليمي'
+                : lang === 'fr'
+                ? 'Gestion des Articles & Contenus Éducatifs'
+                : 'Articles & Educational Content CMS'
               : lang === 'ar'
-              ? 'نظام إدارة المقالات والمحتوى التعليمي'
+              ? 'المقالات والدروس الغذائية'
               : lang === 'fr'
-              ? 'Gestion des Articles & Contenus Éducatifs'
-              : 'Articles & Educational Content CMS'}
+              ? 'Articles & Leçons de Nutrition'
+              : 'Articles & Nutrition Lessons'}
           </h1>
           <p className="mt-1 text-sm text-[var(--mz-muted)]">
             {subMode === 'library'
               ? lang === 'ar'
                 ? 'مصادر دولية موثوقة (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA) مع التفريق الصريح بين الدليل العلمي والمحتوى التعليمي والرأي التحريري.'
                 : 'Traceable institutional sources (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA FDC), explicitly distinguishing scientific evidence from educational synthesis and editorial perspectives.'
+              : isAdmin
+              ? lang === 'ar'
+                ? 'أنشئ وحرّر واقرأ المقالات العلمية وأدلة المبتدئين ودروس الطلبة والمذكرات السريرية.'
+                : 'Read, create, edit, and organize scientific articles, beginner guides, student lessons, and clinical nutrition notes.'
               : lang === 'ar'
-              ? 'أنشئ وحرّر واقرأ المقالات العلمية وأدلة المبتدئين ودروس الطلبة والمذكرات السريرية.'
-              : 'Read, create, edit, and organize scientific articles, beginner guides, student lessons, and clinical nutrition notes.'}
+              ? 'دروس تغذية قصيرة وعملية، وأدلة للمبتدئين، ومذكرات سريرية.'
+              : lang === 'fr'
+              ? 'Leçons de nutrition courtes et pratiques, guides débutants et notes cliniques.'
+              : 'Short, practical nutrition lessons, beginner guides, and clinical notes.'}
           </p>
         </div>
 
@@ -313,7 +325,15 @@ export function LibraryAndCmsView({
               subMode === 'cms' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
             }`}
           >
-            {lang === 'ar' ? 'المقالات والدروس (CMS)' : lang === 'fr' ? 'Articles & CMS' : 'Articles & CMS'}
+            {isAdmin
+              ? lang === 'ar'
+                ? 'المقالات والدروس (CMS)'
+                : 'Articles & CMS'
+              : lang === 'ar'
+              ? 'المقالات والدروس'
+              : lang === 'fr'
+              ? 'Articles & Cours'
+              : 'Articles & Lessons'}
           </button>
         </div>
       </div>
@@ -696,9 +716,16 @@ export function LibraryAndCmsView({
                   <div className="mx-auto max-w-[68ch] space-y-5">
                     <div className="border-b border-[var(--mz-border)] pb-4">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
-                        <span>
+                        <span data-testid="article-detail-read-time">
                           {categoryLabel(activeArticle.category)} · {tierLabel(activeArticle.evidenceTier)} ·{' '}
-                          {activeArticle.publishedDate} · {activeArticle.readTimeMin} {tr('min read', 'min de lecture', 'دقائق للقراءة')}
+                          {activeArticle.publishedDate} ·{' '}
+                          {formatArticleReadTime(
+                            estimateArticleReadTimeMin([
+                              pickText(activeArticle.summary, lang),
+                              pickText(activeArticle.body, lang),
+                            ]),
+                            lang
+                          )}
                         </span>
                         <div className="flex items-center gap-2">
                           {isAdmin && activeArticle.isCustom && (
@@ -767,7 +794,12 @@ export function LibraryAndCmsView({
                       <span aria-hidden="true">·</span>
                       <span>{tierLabel(art.evidenceTier)}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{art.readTimeMin} {tr('min read', 'min', 'دقائق')}</span>
+                      <span data-testid={`article-card-read-time-${slug}`}>
+                        {formatArticleReadTime(
+                          estimateArticleReadTimeMin([pickText(art.summary, lang), pickText(art.body, lang)]),
+                          lang
+                        )}
+                      </span>
                       {art.status === 'draft' && (
                         <>
                           <span aria-hidden="true">·</span>
