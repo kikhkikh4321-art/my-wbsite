@@ -1260,8 +1260,8 @@ test('Article read time computes from actual word count (~200 wpm, min 1 min) wi
 
   for (const art of INITIAL_ARTICLES) {
     for (const lang of ['en', 'fr', 'ar'] as const) {
-      const mins = estimateArticleReadTimeMin([art.summary[lang], art.body[lang]]);
-      assert.equal(mins, 1, `${art.id} (${lang}) is one paragraph so expected 1 min read, got ${mins}`);
+      const mins = estimateArticleReadTimeMin(art.body[lang]);
+      assert.equal(mins, 1, `${art.id} (${lang}) body is one paragraph so expected 1 min read, got ${mins}`);
     }
   }
 

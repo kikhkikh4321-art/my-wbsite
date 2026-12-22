@@ -17,7 +17,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     },
     author: 'Mizan Nutrition Curriculum Team',
     publishedDate: '2026-09-14',
-    readTimeMin: 6,
+    readTimeMin: 1,
     status: 'published',
     summary: {
       en: 'A quantitative lesson comparing 100 g dry durum semolina (360 kcal) with 100 g steamed couscous (112 kcal), plus chickpea potassium leaching during soaking and boiling.',
@@ -46,7 +46,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     },
     author: 'Clinical Nutrition Editorial Desk',
     publishedDate: '2026-10-02',
-    readTimeMin: 5,
+    readTimeMin: 1,
     status: 'published',
     summary: {
       en: 'Practical culinary strategies aligned with WHO <2,000 mg/day sodium guidance: replacing bouillon cubes with spice aromatics, blanching olives, and relying on fresh tomatoes.',
@@ -75,7 +75,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     },
     author: 'Renal Nutrition Working Synthesis',
     publishedDate: '2026-10-20',
-    readTimeMin: 7,
+    readTimeMin: 1,
     status: 'published',
     summary: {
       en: 'Why KDIGO 2024 distinguishes inorganic phosphate additives from plant phytate phosphorus, and how soaking/boiling affects potassium in chickpeas and white beans.',
@@ -104,7 +104,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     },
     author: 'Mizan Editorial Team',
     publishedDate: '2026-11-05',
-    readTimeMin: 4,
+    readTimeMin: 1,
     status: 'published',
     summary: {
       en: 'An accessible visual approach to dividing couscous, tajines, and soups into balanced vegetable, protein, and grain proportions.',

@@ -204,7 +204,7 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
     library_cms: {
       en:
         state.librarySubMode === 'cms'
-          ? 'Articles & Educational CMS | MIZANUTRA'
+          ? 'Articles & Lessons | MIZANUTRA'
           : 'Scientific Resource Center | MIZANUTRA',
       fr:
         state.librarySubMode === 'cms'

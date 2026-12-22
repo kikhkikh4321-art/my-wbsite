@@ -204,7 +204,7 @@ export function LibraryAndCmsView({
     };
     const localizedSummary = { en: formSummary.trim(), fr: formSummary.trim(), ar: formSummary.trim() };
     const localizedBody = { en: formBody.trim(), fr: formBody.trim(), ar: formBody.trim() };
-    const readTimeMin = estimateArticleReadTimeMin([formTitle, formSummary, formBody]);
+    const readTimeMin = estimateArticleReadTimeMin(formBody);
 
     if (editingId && editingId.startsWith('custom-')) {
       const next = customArticles.map((a) =>
@@ -275,32 +275,22 @@ export function LibraryAndCmsView({
                 : lang === 'fr'
                 ? 'Bibliothèque Scientifique & Références'
                 : 'Scientific Resource Center'
-              : isAdmin
-              ? lang === 'ar'
-                ? 'نظام إدارة المقالات والمحتوى التعليمي'
-                : lang === 'fr'
-                ? 'Gestion des Articles & Contenus Éducatifs'
-                : 'Articles & Educational Content CMS'
               : lang === 'ar'
-              ? 'المقالات والدروس الغذائية'
+              ? 'المقالات والدروس'
               : lang === 'fr'
-              ? 'Articles & Leçons de Nutrition'
-              : 'Articles & Nutrition Lessons'}
+              ? 'Articles & Leçons'
+              : 'Articles & Lessons'}
           </h1>
           <p className="mt-1 text-sm text-[var(--mz-muted)]">
             {subMode === 'library'
               ? lang === 'ar'
                 ? 'مصادر دولية موثوقة (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA) مع التفريق الصريح بين الدليل العلمي والمحتوى التعليمي والرأي التحريري.'
                 : 'Traceable institutional sources (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA FDC), explicitly distinguishing scientific evidence from educational synthesis and editorial perspectives.'
-              : isAdmin
-              ? lang === 'ar'
-                ? 'أنشئ وحرّر واقرأ المقالات العلمية وأدلة المبتدئين ودروس الطلبة والمذكرات السريرية.'
-                : 'Read, create, edit, and organize scientific articles, beginner guides, student lessons, and clinical nutrition notes.'
               : lang === 'ar'
-              ? 'دروس تغذية قصيرة وعملية، وأدلة للمبتدئين، ومذكرات سريرية.'
+              ? 'دروس تغذية قصيرة وعملية.'
               : lang === 'fr'
-              ? 'Leçons de nutrition courtes et pratiques, guides débutants et notes cliniques.'
-              : 'Short, practical nutrition lessons, beginner guides, and clinical notes.'}
+              ? 'Leçons de nutrition courtes et pratiques.'
+              : 'Short, practical nutrition lessons.'}
           </p>
         </div>
 
@@ -325,15 +315,7 @@ export function LibraryAndCmsView({
               subMode === 'cms' ? 'bg-[var(--mz-btn-primary)] text-white' : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
             }`}
           >
-            {isAdmin
-              ? lang === 'ar'
-                ? 'المقالات والدروس (CMS)'
-                : 'Articles & CMS'
-              : lang === 'ar'
-              ? 'المقالات والدروس'
-              : lang === 'fr'
-              ? 'Articles & Cours'
-              : 'Articles & Lessons'}
+            {lang === 'ar' ? 'المقالات' : 'Articles'}
           </button>
         </div>
       </div>
@@ -720,10 +702,7 @@ export function LibraryAndCmsView({
                           {categoryLabel(activeArticle.category)} · {tierLabel(activeArticle.evidenceTier)} ·{' '}
                           {activeArticle.publishedDate} ·{' '}
                           {formatArticleReadTime(
-                            estimateArticleReadTimeMin([
-                              pickText(activeArticle.summary, lang),
-                              pickText(activeArticle.body, lang),
-                            ]),
+                            estimateArticleReadTimeMin(pickText(activeArticle.body, lang)),
                             lang
                           )}
                         </span>
@@ -796,7 +775,7 @@ export function LibraryAndCmsView({
                       <span aria-hidden="true">·</span>
                       <span data-testid={`article-card-read-time-${slug}`}>
                         {formatArticleReadTime(
-                          estimateArticleReadTimeMin([pickText(art.summary, lang), pickText(art.body, lang)]),
+                          estimateArticleReadTimeMin(pickText(art.body, lang)),
                           lang
                         )}
                       </span>
