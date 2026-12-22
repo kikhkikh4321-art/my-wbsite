@@ -183,9 +183,9 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
       ar: 'الأدلة الغذائية حسب الحالة الصحية | MIZANUTRA',
     },
     calculators: {
-      en: '12 Clinical Nutrition Calculators | MIZANUTRA',
+      en: '12 Nutrition Calculators | MIZANUTRA',
       fr: '12 Calculateurs Nutritionnels | MIZANUTRA',
-      ar: 'الحاسبات التغذوية السريرية | MIZANUTRA',
+      ar: 'حاسبات التغذية | MIZANUTRA',
     },
     builder_compare: {
       en:

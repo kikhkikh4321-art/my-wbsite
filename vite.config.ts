@@ -33,7 +33,7 @@ export default defineConfig(() => {
           name: 'MIZANUTRA — Algerian Clinical Nutrition',
           short_name: 'MIZANUTRA',
           description:
-            'Trilingual EN/FR/AR Algerian food composition encyclopedia, clinical calculators, and recipe analyzer.',
+            'Trilingual EN/FR/AR Algerian food composition encyclopedia, nutrition calculators, and recipe analyzer.',
           theme_color: '#0F4C45',
           background_color: '#FAFAF7',
           display: 'standalone',

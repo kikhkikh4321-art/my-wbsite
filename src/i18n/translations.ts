@@ -77,7 +77,7 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     heroEyebrow: 'MIZANUTRA · Algerian Food Composition & Clinical Nutrition Platform',
     heroTitle: 'Evidence-grounded nutrition across traditional Algerian cuisine and raw-to-cooked staples.',
     heroSubtitle:
-      'Analyze energy, macronutrients, sodium, potassium, phosphorus, and fiber across regional dishes and documented foods, paired with 12 clinical calculators and traceable scientific literature.',
+      'Analyze energy, macronutrients, sodium, potassium, phosphorus, and fiber across regional dishes and documented foods, paired with 12 nutrition calculators and traceable scientific literature.',
     heroActionExplore: 'Explore Algerian Dishes',
     heroActionCalculators: 'Open 12 Calculators',
     clinicalNoticeTitle: 'Clinical & Educational Context — Not a Universal Safety Label',
@@ -135,7 +135,7 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     heroEyebrow: 'MIZANUTRA · Plateforme Algérienne de Composition Alimentaire et Nutrition Clinique',
     heroTitle: 'Nutrition fondée sur les preuves : cuisine algérienne et tables cru/cuit.',
     heroSubtitle:
-      'Analysez énergie, macronutriments, sodium, potassium, phosphore et fibres des plats régionaux et aliments documentés, avec 12 calculateurs cliniques et des sources scientifiques traçables.',
+      'Analysez énergie, macronutriments, sodium, potassium, phosphore et fibres des plats régionaux et aliments documentés, avec 12 calculateurs nutritionnels et des sources scientifiques traçables.',
     heroActionExplore: 'Explorer les Plats',
     heroActionCalculators: 'Ouvrir les 12 Calculateurs',
     clinicalNoticeTitle: 'Contexte Clinique & Éducatif — Aucun Aliment Universellement Sûr ou Interdit',

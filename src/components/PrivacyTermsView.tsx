@@ -176,9 +176,9 @@ export function PrivacyTermsView({
               <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
                 <h3 className="text-sm font-bold text-[var(--mz-ink-strong)]">
                   {tr(
-                    'A. Clinical Calculators (100% Client-Side Processing)',
-                    'A. Calculateurs Cliniques (Traitement 100 % Local)',
-                    'أ. الحاسبات السريرية (معالجة محلية 100% داخل المتصفح)'
+                    'A. Nutrition Calculators (100% Client-Side Processing)',
+                    'A. Calculateurs Nutritionnels (Traitement 100 % Local)',
+                    'أ. حاسبات التغذية (معالجة محلية 100% داخل المتصفح)'
                   )}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--mz-muted)]">

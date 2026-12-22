@@ -200,7 +200,7 @@ export function AboutView({
                 {CALCULATOR_COUNT}
               </dd>
               <dt className="mt-1.5 text-xs text-[var(--mz-subtle)]">
-                {tr('Clinical Calculators', 'Calculateurs cliniques', 'الحاسبات السريرية')}
+                {tr('Nutrition Calculators', 'Calculateurs nutritionnels', 'حاسبات التغذية')}
               </dt>
             </div>
             <div>

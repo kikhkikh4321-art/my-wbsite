@@ -46,7 +46,7 @@ export function NotFoundView({ lang, onNavigate, onOpenSearch }: NotFoundViewPro
         </h1>
         <p className="mx-auto max-w-md text-sm leading-relaxed text-[var(--mz-muted)]">
           {tr(
-            'The requested resource may have moved or the URL was mistyped. Use the links below or open Global Search to find any Algerian dish, nutrient table, or clinical calculator.',
+            'The requested resource may have moved or the URL was mistyped. Use the links below or open Global Search to find any Algerian dish, nutrient table, or nutrition calculator.',
             'La page demandée n’existe pas ou a été déplacée. Utilisez les raccourcis ci-dessous ou la recherche globale.',
             'قد يكون الرابط غير صحيح أو تم نقله. استخدم الروابط التالية أو البحث الشامل للوصول إلى الأطباق والحاسبات.'
           )}

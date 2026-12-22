@@ -386,10 +386,10 @@ export function CalculatorsView({
         <div>
           <h1 className="font-display text-3xl font-semibold text-[var(--mz-ink-strong)]">
             {lang === 'ar'
-              ? 'الحاسبات التغذوية السريرية (12 حاسبة)'
+              ? 'حاسبات التغذية (12 حاسبة)'
               : lang === 'fr'
               ? '12 Calculateurs Nutritionnels Validés'
-              : '12 Clinical Nutrition Calculators'}
+              : '12 Nutrition Calculators'}
           </h1>
           <p className="mt-1.5 max-w-3xl text-sm text-[var(--mz-muted)]">
             {lang === 'ar'
