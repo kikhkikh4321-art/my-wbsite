@@ -17,6 +17,9 @@ import { CALCULATOR_COUNT } from './CalculatorsView';
 interface AboutViewProps {
   lang: Language;
   stats: EncyclopediaStats;
+  dishCount?: number;
+  curatedFoodCount?: number;
+  ciqualFoodCount?: number;
   onNavigate: (
     tab: ActiveTab,
     sub?: {
@@ -32,10 +35,20 @@ interface AboutViewProps {
 export function AboutView({
   lang,
   stats,
+  dishCount,
+  curatedFoodCount,
+  ciqualFoodCount = 0,
   onNavigate,
   onNotify,
   conditionGuidesEnabled = true,
 }: AboutViewProps) {
+  const displayDishCount =
+    typeof dishCount === 'number' ? dishCount : stats.existingDishesPreserved;
+  const displayCuratedFoodCount =
+    typeof curatedFoodCount === 'number'
+      ? curatedFoodCount
+      : Math.max(0, stats.totalCatalogCount - displayDishCount);
+  const displayFoodCount = displayCuratedFoodCount + ciqualFoodCount;
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
@@ -155,22 +168,54 @@ export function AboutView({
             )}
           </p>
 
-          <dl className="grid grid-cols-2 gap-4 border-t border-[var(--mz-border)] pt-6 sm:grid-cols-4">
+          <dl
+            data-testid="about-stat-cards"
+            className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--mz-border)] pt-6 sm:grid-cols-5"
+          >
             <div>
-              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Catalog Entries', 'Entrées au catalogue', 'إجمالي السجلات')}</dt>
-              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-primary)]">{stats.totalCatalogCount}</dd>
+              <dd className="font-mono text-2xl font-bold leading-none tabular-nums text-[var(--mz-primary)]">
+                {displayDishCount}
+              </dd>
+              <dt className="mt-1.5 text-xs text-[var(--mz-subtle)]">{tr('Dishes', 'Plats', 'طبقاً')}</dt>
             </div>
             <div>
-              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Clinical Calculators', 'Calculateurs cliniques', 'الحاسبات السريرية')}</dt>
-              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">{CALCULATOR_COUNT}</dd>
+              <dd className="font-mono text-2xl font-bold leading-none tabular-nums text-[var(--mz-ink-strong)]">
+                {displayFoodCount.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
+              </dd>
+              <dt className="mt-1.5 text-xs text-[var(--mz-subtle)]">
+                {tr('Foods', 'Aliments', 'غذاءً')}
+                {displayFoodCount > displayCuratedFoodCount && (
+                  <span className="mt-0.5 block text-[10px] font-normal text-[var(--mz-subtle)]">
+                    {tr(
+                      `${displayCuratedFoodCount} curated + Ciqual`,
+                      `${displayCuratedFoodCount} sélectionnés + Ciqual`,
+                      `${displayCuratedFoodCount} منتقاة + Ciqual`
+                    )}
+                  </span>
+                )}
+              </dt>
             </div>
             <div>
-              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Condition Guides', 'Guides par Pathologie', 'أدلة الأمراض')}</dt>
-              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">{DISEASE_GUIDE_IDS.length}</dd>
+              <dd className="font-mono text-2xl font-bold leading-none tabular-nums text-[var(--mz-ink-strong)]">
+                {CALCULATOR_COUNT}
+              </dd>
+              <dt className="mt-1.5 text-xs text-[var(--mz-subtle)]">
+                {tr('Clinical Calculators', 'Calculateurs cliniques', 'الحاسبات السريرية')}
+              </dt>
             </div>
             <div>
-              <dt className="text-xs text-[var(--mz-subtle)]">{tr('Languages', 'Langues', 'اللغات')}</dt>
-              <dd className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-ink-strong)]">AR · FR · EN</dd>
+              <dd className="font-mono text-2xl font-bold leading-none tabular-nums text-[var(--mz-ink-strong)]">
+                {DISEASE_GUIDE_IDS.length}
+              </dd>
+              <dt className="mt-1.5 text-xs text-[var(--mz-subtle)]">
+                {tr('Condition Guides', 'Guides par Pathologie', 'أدلة الأمراض')}
+              </dt>
+            </div>
+            <div>
+              <dd className="font-mono text-xl font-bold leading-none whitespace-nowrap text-[var(--mz-ink-strong)] sm:text-2xl">
+                AR · FR · EN
+              </dd>
+              <dt className="mt-1.5 text-xs text-[var(--mz-subtle)]">{tr('Languages', 'Langues', 'اللغات')}</dt>
             </div>
           </dl>
         </div>

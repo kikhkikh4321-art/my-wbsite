@@ -911,6 +911,9 @@ export default function App() {
             <AboutView
               lang={lang}
               stats={publicEncyclopediaStats}
+              dishCount={approvedDishes.length}
+              curatedFoodCount={approvedFoods.length}
+              ciqualFoodCount={ciqualFoodCount}
               onNavigate={navigateTo}
               onNotify={pushToast}
               conditionGuidesEnabled={conditionGuidesEnabled}
