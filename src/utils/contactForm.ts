@@ -50,11 +50,15 @@ export function validateContactInput(
   const trimmedEmail = input.email.trim();
   const trimmedMessage = input.message.trim();
 
+  if (trimmedEmail && !isValidContactEmail(trimmedEmail)) {
+    return { valid: false, errorCode: 'invalid_email' };
+  }
+
   if (!trimmedName || !trimmedMessage) {
     return { valid: false, errorCode: 'missing_required' };
   }
 
-  if (!trimmedEmail || !isValidContactEmail(trimmedEmail)) {
+  if (!trimmedEmail) {
     return { valid: false, errorCode: 'invalid_email' };
   }
 

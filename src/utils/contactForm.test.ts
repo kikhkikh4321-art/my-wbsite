@@ -35,6 +35,10 @@ test('validateContactInput enforces required name, valid email, details, and 200
     valid: false,
     errorCode: 'invalid_email',
   });
+  assert.deepEqual(validateContactInput({ name: '', email: 'not-an-email', message: '' }), {
+    valid: false,
+    errorCode: 'invalid_email',
+  });
   assert.deepEqual(
     validateContactInput({
       name: 'Karim',

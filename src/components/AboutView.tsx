@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Database, FlaskConical, Globe, GraduationCap, Mail, Scale, Send, ShieldCheck, Users } from 'lucide-react';
 import { UI_TEXT } from '../i18n/translations';
 import { CIQUAL_CREDIT_TEXT, CIQUAL_SOURCE_DOI } from '../types/ciqual';
@@ -49,10 +49,17 @@ export function AboutView({
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formErrorCode, setFormErrorCode] = useState<ContactValidationErrorCode | null>(null);
+  const errorBannerRef = useRef<HTMLDivElement | null>(null);
 
   const displayedFormError = formErrorCode
     ? getContactValidationMessage(formErrorCode, lang)
     : formError;
+
+  useEffect(() => {
+    if (displayedFormError && errorBannerRef.current) {
+      errorBannerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [displayedFormError]);
 
   const handleSubmitContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -426,48 +433,48 @@ export function AboutView({
                 />
               </div>
               <div>
-                <label htmlFor="contact-topic" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                  {tr('Submission Topic', 'Objet', 'موضوع المراسلة')}
+                <label htmlFor="contact-email" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr(
+                    'Your email (so we can reply)*',
+                    'Votre e-mail (pour vous répondre)*',
+                    'بريدك الإلكتروني (حتى نتمكن من الرد)*'
+                  )}
                 </label>
-                <select
-                  id="contact-topic"
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value as typeof topic)}
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  dir="ltr"
+                  value={senderEmail}
+                  onChange={(e) => {
+                    setSenderEmail(e.target.value);
+                    if (formErrorCode === 'invalid_email') {
+                      setFormErrorCode(null);
+                    }
+                  }}
+                  aria-invalid={formErrorCode === 'invalid_email'}
+                  placeholder="name@example.com"
                   className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
-                >
-                  <option value="recipe_variant">{tr('Regional Dish Variation', 'Variante Régionale de Plat', 'تنويع جهوي لطبق')}</option>
-                  <option value="lab_correction">{tr('Laboratory / Composition Data', 'Données de Composition / Labo', 'بيانات تركيب مخبرية')}</option>
-                  <option value="general_feedback">{tr('Platform / Translation Feedback', 'Retour Plateforme / Traduction', 'ملاحظات عامة أو لغوية')}</option>
-                </select>
+                />
               </div>
             </div>
 
             <div>
-              <label htmlFor="contact-email" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                {tr(
-                  'Your email (so we can reply)*',
-                  'Votre e-mail (pour vous répondre)*',
-                  'بريدك الإلكتروني (حتى نتمكن من الرد)*'
-                )}
+              <label htmlFor="contact-topic" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                {tr('Submission Topic', 'Objet', 'موضوع المراسلة')}
               </label>
-              <input
-                id="contact-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                dir="ltr"
-                value={senderEmail}
-                onChange={(e) => {
-                  setSenderEmail(e.target.value);
-                  if (formErrorCode === 'invalid_email') {
-                    setFormErrorCode(null);
-                  }
-                }}
-                aria-invalid={formErrorCode === 'invalid_email'}
-                placeholder="name@example.com"
+              <select
+                id="contact-topic"
+                value={topic}
+                onChange={(e) => setTopic(e.target.value as typeof topic)}
                 className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
-              />
+              >
+                <option value="recipe_variant">{tr('Regional Dish Variation', 'Variante Régionale de Plat', 'تنويع جهوي لطبق')}</option>
+                <option value="lab_correction">{tr('Laboratory / Composition Data', 'Données de Composition / Labo', 'بيانات تركيب مخبرية')}</option>
+                <option value="general_feedback">{tr('Platform / Translation Feedback', 'Retour Plateforme / Traduction', 'ملاحظات عامة أو لغوية')}</option>
+              </select>
             </div>
 
             <div>
@@ -505,6 +512,7 @@ export function AboutView({
 
             {displayedFormError && (
               <div
+                ref={errorBannerRef}
                 role="alert"
                 data-testid="contact-form-error"
                 className="rounded-md border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]"
