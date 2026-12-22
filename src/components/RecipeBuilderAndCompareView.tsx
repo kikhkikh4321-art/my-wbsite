@@ -103,6 +103,9 @@ export function RecipeBuilderAndCompareView({
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>(() => loadSavedRecipes());
   const [switchNotes, setSwitchNotes] = useState<Record<string, StateSwitchConversionResult>>({});
+  const [switchOrigins, setSwitchOrigins] = useState<
+    Record<string, { foodId: string; grams: number }>
+  >({});
 
   useEffect(() => {
     if (incomingRecipeFood) {
@@ -161,7 +164,14 @@ export function RecipeBuilderAndCompareView({
     const pair = foodLookup[currentFood.rawCookedPairId];
     if (!pair) return;
 
-    const conversion = convertIngredientWeightForStateSwitch(entry.grams, currentFood, pair);
+    const existingOrigin = switchOrigins[uid];
+    const isRestoringOrigin = Boolean(existingOrigin && existingOrigin.foodId === pair.id);
+    const conversion = convertIngredientWeightForStateSwitch(
+      entry.grams,
+      currentFood,
+      pair,
+      isRestoringOrigin ? existingOrigin : undefined
+    );
 
     setIngredients((prev) =>
       prev.map((item) =>
@@ -175,6 +185,15 @@ export function RecipeBuilderAndCompareView({
           : item
       )
     );
+    setSwitchOrigins((prev) => {
+      const next = { ...prev };
+      if (!conversion.converted || isRestoringOrigin) {
+        delete next[uid];
+      } else {
+        next[uid] = { foodId: currentFood.id, grams: entry.grams };
+      }
+      return next;
+    });
     setSwitchNotes((prev) => ({ ...prev, [uid]: conversion }));
     onNotify?.(conversion.converted ? 'info' : 'error', formatStateSwitchNote(conversion, lang));
   };
@@ -214,6 +233,7 @@ export function RecipeBuilderAndCompareView({
     setRecipeNotes(rec.notes);
     setIngredients(rec.ingredients);
     setSwitchNotes({});
+    setSwitchOrigins({});
     onNotify?.('info', rec.title);
   };
 
@@ -537,6 +557,12 @@ export function RecipeBuilderAndCompareView({
                                 delete next[entry.uid];
                                 return next;
                               });
+                              setSwitchOrigins((prev) => {
+                                if (!(entry.uid in prev)) return prev;
+                                const next = { ...prev };
+                                delete next[entry.uid];
+                                return next;
+                              });
                             }}
                             className="w-20 rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-1 text-right font-mono text-xs tabular-nums"
                           />
@@ -546,6 +572,12 @@ export function RecipeBuilderAndCompareView({
                             onClick={() => {
                               setIngredients((prev) => prev.filter((p) => p.uid !== entry.uid));
                               setSwitchNotes((prev) => {
+                                if (!(entry.uid in prev)) return prev;
+                                const next = { ...prev };
+                                delete next[entry.uid];
+                                return next;
+                              });
+                              setSwitchOrigins((prev) => {
                                 if (!(entry.uid in prev)) return prev;
                                 const next = { ...prev };
                                 delete next[entry.uid];

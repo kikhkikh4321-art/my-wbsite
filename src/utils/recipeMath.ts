@@ -113,35 +113,28 @@ export const COOKING_METHOD_INFO: Record<
   },
 };
 
-/**
- * Known cooked-grams-per-1-raw-gram yield factors for documented raw/cooked pairs,
- * preserving approximate energy and macronutrient equivalence when switching state.
- */
-export const RAW_COOKED_YIELD_FACTORS: Record<string, number> = {
-  'semolina-durum-raw::couscous-semolina-cooked': 3.214,
-  'chickpeas-raw::chickpeas-cooked': 2.305,
-  'lentils-raw::lentils-cooked': 3.034,
-  'zucchini-raw::zucchini-cooked': 1.133,
-  'chicken-breast-raw::chicken-breast-cooked': 0.727,
-  'sardines-raw::sardines-grilled-cooked': 0.793,
-  'egg-whole-raw::egg-boiled-cooked': 0.923,
-  'broad-beans-dry-raw::broad-beans-boiled-cooked': 3.1,
-  'white-beans-dry-raw::white-beans-boiled-cooked': 2.396,
-  'carrot-raw::carrot-boiled-cooked': 1.171,
-};
-
 export function getRawCookedYieldFactor(
-  fromFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin'>,
-  toFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin'>
+  fromFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin' | 'per100g'>,
+  toFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin' | 'per100g'>
 ): number | null {
   if (fromFood.state === toFood.state) return null;
   if (fromFood.dataOrigin === 'research_needed' || toFood.dataOrigin === 'research_needed') {
     return null;
   }
-  const rawId = fromFood.state === 'raw' ? fromFood.id : toFood.id;
-  const cookedId = fromFood.state === 'cooked' ? fromFood.id : toFood.id;
-  const factor = RAW_COOKED_YIELD_FACTORS[`${rawId}::${cookedId}`];
-  return typeof factor === 'number' && Number.isFinite(factor) && factor > 0 ? factor : null;
+  const fromKcal = fromFood.per100g.energyKcal;
+  const toKcal = toFood.per100g.energyKcal;
+  if (
+    typeof fromKcal !== 'number' ||
+    typeof toKcal !== 'number' ||
+    !Number.isFinite(fromKcal) ||
+    !Number.isFinite(toKcal) ||
+    fromKcal <= 0 ||
+    toKcal <= 0
+  ) {
+    return null;
+  }
+  // Cooked grams per 1 raw gram = raw kcal/100g ÷ cooked kcal/100g.
+  return fromFood.state === 'raw' ? fromKcal / toKcal : toKcal / fromKcal;
 }
 
 export type StateSwitchConversionResult =
@@ -166,11 +159,26 @@ export type StateSwitchConversionResult =
 
 export function convertIngredientWeightForStateSwitch(
   grams: number,
-  fromFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin'>,
-  toFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin'>
+  fromFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin' | 'per100g'>,
+  toFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin' | 'per100g'>,
+  restoreSnapshot?: { foodId: string; grams: number }
 ): StateSwitchConversionResult {
-  const yieldFactor = getRawCookedYieldFactor(fromFood, toFood);
-  if (yieldFactor === null || !Number.isFinite(grams) || grams <= 0) {
+  const fromKcal = fromFood.per100g.energyKcal;
+  const toKcal = toFood.per100g.energyKcal;
+  const canConvert =
+    fromFood.state !== toFood.state &&
+    fromFood.dataOrigin !== 'research_needed' &&
+    toFood.dataOrigin !== 'research_needed' &&
+    Number.isFinite(grams) &&
+    grams > 0 &&
+    typeof fromKcal === 'number' &&
+    typeof toKcal === 'number' &&
+    Number.isFinite(fromKcal) &&
+    Number.isFinite(toKcal) &&
+    fromKcal > 0 &&
+    toKcal > 0;
+
+  if (!canConvert) {
     return {
       converted: false,
       grams,
@@ -181,8 +189,12 @@ export function convertIngredientWeightForStateSwitch(
       reason: 'no_yield_factor',
     };
   }
-  const equivalent = fromFood.state === 'raw' ? grams * yieldFactor : grams / yieldFactor;
-  const toGrams = Math.max(1, Math.round(equivalent));
+
+  const ratio = fromKcal / toKcal;
+  const toGrams =
+    restoreSnapshot && restoreSnapshot.foodId === toFood.id && restoreSnapshot.grams > 0
+      ? restoreSnapshot.grams
+      : Math.max(1, Math.round(grams * ratio));
   return {
     converted: true,
     grams: toGrams,
@@ -190,7 +202,7 @@ export function convertIngredientWeightForStateSwitch(
     toGrams,
     fromState: fromFood.state,
     toState: toFood.state,
-    yieldFactor,
+    yieldFactor: ratio,
   };
 }
 

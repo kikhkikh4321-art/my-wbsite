@@ -378,10 +378,29 @@ test('Recipe Builder raw/cooked switch converts grams via yield factor and warns
   assert.equal(formatStateSwitchNote(toRaw, 'fr'), 'Converti : 320 g cuit ≈ 100 g cru');
   assert.equal(formatStateSwitchNote(toRaw, 'ar'), 'تم التحويل: 320 غ مطبوخ ≈ 100 غ نيء');
 
-  // Round-trip back to cooked
-  const backToCooked = convertIngredientWeightForStateSwitch(100, rawSemolina, cookedCouscous);
+  // Round-trip back to cooked restores exact original grams
+  const backToCooked = convertIngredientWeightForStateSwitch(
+    toRaw.grams,
+    rawSemolina,
+    cookedCouscous,
+    { foodId: cookedCouscous.id, grams: 320 }
+  );
   assert.equal(backToCooked.converted, true);
-  assert.equal(backToCooked.grams, 321);
+  assert.equal(backToCooked.grams, 320);
+
+  // Chickpeas acceptance test: 140 g cooked (164 kcal/100g) -> 61 g raw (378 kcal/100g) -> 140 g cooked
+  const cookedChickpeas = lookup['chickpeas-cooked'];
+  const rawChickpeas = lookup['chickpeas-raw'];
+  assert.ok(cookedChickpeas && rawChickpeas);
+  const cpToRaw = convertIngredientWeightForStateSwitch(140, cookedChickpeas, rawChickpeas);
+  assert.equal(cpToRaw.converted, true);
+  assert.equal(cpToRaw.grams, 61);
+  const cpBack = convertIngredientWeightForStateSwitch(cpToRaw.grams, rawChickpeas, cookedChickpeas, {
+    foodId: cookedChickpeas.id,
+    grams: 140,
+  });
+  assert.equal(cpBack.converted, true);
+  assert.equal(cpBack.grams, 140);
 
   // Every documented pair in the catalog has a yield factor
   for (const food of allFoods) {
@@ -394,9 +413,19 @@ test('Recipe Builder raw/cooked switch converts grams via yield factor and warns
     );
   }
 
-  // Unknown yield factor keeps grams and warns clearly in EN/FR/AR
-  const unknownRaw = { id: 'custom-raw', state: 'raw' as const, dataOrigin: 'reference_table' as const };
-  const unknownCooked = { id: 'custom-cooked', state: 'cooked' as const, dataOrigin: 'reference_table' as const };
+  // Missing kcal keeps grams and warns clearly in EN/FR/AR
+  const unknownRaw = {
+    id: 'custom-raw',
+    state: 'raw' as const,
+    dataOrigin: 'reference_table' as const,
+    per100g: { ...rawSemolina.per100g, energyKcal: null },
+  };
+  const unknownCooked = {
+    id: 'custom-cooked',
+    state: 'cooked' as const,
+    dataOrigin: 'reference_table' as const,
+    per100g: { ...cookedCouscous.per100g, energyKcal: 120 },
+  };
   const noYield = convertIngredientWeightForStateSwitch(200, unknownCooked, unknownRaw);
   assert.equal(noYield.converted, false);
   assert.equal(noYield.grams, 200);
