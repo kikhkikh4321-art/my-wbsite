@@ -1,6 +1,8 @@
 import type {
   CookingMethod,
   FoodItem,
+  FoodState,
+  Language,
   LocalizedText,
   NullableNutrientProfile,
   NutrientKey,
@@ -110,6 +112,124 @@ export const COOKING_METHOD_INFO: Record<
     },
   },
 };
+
+/**
+ * Known cooked-grams-per-1-raw-gram yield factors for documented raw/cooked pairs,
+ * preserving approximate energy and macronutrient equivalence when switching state.
+ */
+export const RAW_COOKED_YIELD_FACTORS: Record<string, number> = {
+  'semolina-durum-raw::couscous-semolina-cooked': 3.214,
+  'chickpeas-raw::chickpeas-cooked': 2.305,
+  'lentils-raw::lentils-cooked': 3.034,
+  'zucchini-raw::zucchini-cooked': 1.133,
+  'chicken-breast-raw::chicken-breast-cooked': 0.727,
+  'sardines-raw::sardines-grilled-cooked': 0.793,
+  'egg-whole-raw::egg-boiled-cooked': 0.923,
+  'broad-beans-dry-raw::broad-beans-boiled-cooked': 3.1,
+  'white-beans-dry-raw::white-beans-boiled-cooked': 2.396,
+  'carrot-raw::carrot-boiled-cooked': 1.171,
+};
+
+export function getRawCookedYieldFactor(
+  fromFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin'>,
+  toFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin'>
+): number | null {
+  if (fromFood.state === toFood.state) return null;
+  if (fromFood.dataOrigin === 'research_needed' || toFood.dataOrigin === 'research_needed') {
+    return null;
+  }
+  const rawId = fromFood.state === 'raw' ? fromFood.id : toFood.id;
+  const cookedId = fromFood.state === 'cooked' ? fromFood.id : toFood.id;
+  const factor = RAW_COOKED_YIELD_FACTORS[`${rawId}::${cookedId}`];
+  return typeof factor === 'number' && Number.isFinite(factor) && factor > 0 ? factor : null;
+}
+
+export type StateSwitchConversionResult =
+  | {
+      converted: true;
+      grams: number;
+      fromGrams: number;
+      toGrams: number;
+      fromState: FoodState;
+      toState: FoodState;
+      yieldFactor: number;
+    }
+  | {
+      converted: false;
+      grams: number;
+      fromGrams: number;
+      toGrams: number;
+      fromState: FoodState;
+      toState: FoodState;
+      reason: 'no_yield_factor';
+    };
+
+export function convertIngredientWeightForStateSwitch(
+  grams: number,
+  fromFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin'>,
+  toFood: Pick<FoodItem, 'id' | 'state' | 'dataOrigin'>
+): StateSwitchConversionResult {
+  const yieldFactor = getRawCookedYieldFactor(fromFood, toFood);
+  if (yieldFactor === null || !Number.isFinite(grams) || grams <= 0) {
+    return {
+      converted: false,
+      grams,
+      fromGrams: grams,
+      toGrams: grams,
+      fromState: fromFood.state,
+      toState: toFood.state,
+      reason: 'no_yield_factor',
+    };
+  }
+  const equivalent = fromFood.state === 'raw' ? grams * yieldFactor : grams / yieldFactor;
+  const toGrams = Math.max(1, Math.round(equivalent));
+  return {
+    converted: true,
+    grams: toGrams,
+    fromGrams: grams,
+    toGrams,
+    fromState: fromFood.state,
+    toState: toFood.state,
+    yieldFactor,
+  };
+}
+
+export function formatStateSwitchNote(
+  result: StateSwitchConversionResult,
+  lang: Language
+): string {
+  const stateLabel = (s: FoodState) =>
+    s === 'raw'
+      ? lang === 'ar'
+        ? 'نيء'
+        : lang === 'fr'
+        ? 'cru'
+        : 'raw'
+      : lang === 'ar'
+      ? 'مطبوخ'
+      : lang === 'fr'
+      ? 'cuit'
+      : 'cooked';
+  const unit = lang === 'ar' ? 'غ' : 'g';
+
+  if (result.converted) {
+    if (lang === 'ar') {
+      return `تم التحويل: ${result.fromGrams} ${unit} ${stateLabel(result.fromState)} ≈ ${result.toGrams} ${unit} ${stateLabel(result.toState)}`;
+    }
+    if (lang === 'fr') {
+      return `Converti : ${result.fromGrams} ${unit} ${stateLabel(result.fromState)} ≈ ${result.toGrams} ${unit} ${stateLabel(result.toState)}`;
+    }
+    return `Converted: ${result.fromGrams} ${unit} ${stateLabel(result.fromState)} ≈ ${result.toGrams} ${unit} ${stateLabel(result.toState)}`;
+  }
+
+  if (lang === 'ar') {
+    return `لا يوجد معامل تغير وزن معروف لهذا الغذاء. أُبقي الوزن على ${result.grams} غ — ستتغير القيم الغذائية.`;
+  }
+  if (lang === 'fr') {
+    return `Aucun facteur de rendement connu pour cet aliment. Poids conservé à ${result.grams} g — les valeurs nutritionnelles vont changer.`;
+  }
+  return `No yield factor is known for this food. Weight kept at ${result.grams} g — nutrition values will change.`;
+}
 
 export type RecipeCalculationOutput = {
   valid: boolean;

@@ -21,7 +21,10 @@ import {
 import {
   buildRecipeCsvReport,
   calculateRecipeNutrition,
+  convertIngredientWeightForStateSwitch,
   COOKING_METHOD_INFO,
+  formatStateSwitchNote,
+  type StateSwitchConversionResult,
 } from '../utils/recipeMath';
 import { loadSavedRecipes, saveSavedRecipes } from '../utils/storage';
 import { MacroDistributionChart, ScientificTooltip } from './ScientificComponents';
@@ -99,6 +102,7 @@ export function RecipeBuilderAndCompareView({
   const [builderError, setBuilderError] = useState<string | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>(() => loadSavedRecipes());
+  const [switchNotes, setSwitchNotes] = useState<Record<string, StateSwitchConversionResult>>({});
 
   useEffect(() => {
     if (incomingRecipeFood) {
@@ -150,20 +154,29 @@ export function RecipeBuilderAndCompareView({
   };
 
   const handleToggleIngredientState = (uid: string) => {
+    const entry = ingredients.find((item) => item.uid === uid);
+    if (!entry) return;
+    const currentFood = foodLookup[entry.foodId];
+    if (!currentFood?.rawCookedPairId) return;
+    const pair = foodLookup[currentFood.rawCookedPairId];
+    if (!pair) return;
+
+    const conversion = convertIngredientWeightForStateSwitch(entry.grams, currentFood, pair);
+
     setIngredients((prev) =>
-      prev.map((entry) => {
-        if (entry.uid !== uid) return entry;
-        const currentFood = foodLookup[entry.foodId];
-        if (!currentFood?.rawCookedPairId) return entry;
-        const pair = foodLookup[currentFood.rawCookedPairId];
-        if (!pair) return entry;
-        return {
-          ...entry,
-          foodId: pair.id,
-          selectedState: pair.state,
-        };
-      })
+      prev.map((item) =>
+        item.uid === uid
+          ? {
+              ...item,
+              foodId: pair.id,
+              selectedState: pair.state,
+              grams: conversion.grams,
+            }
+          : item
+      )
     );
+    setSwitchNotes((prev) => ({ ...prev, [uid]: conversion }));
+    onNotify?.(conversion.converted ? 'info' : 'error', formatStateSwitchNote(conversion, lang));
   };
 
   const handleSaveRecipe = () => {
@@ -200,6 +213,7 @@ export function RecipeBuilderAndCompareView({
     setCookingMethod(rec.cookingMethod);
     setRecipeNotes(rec.notes);
     setIngredients(rec.ingredients);
+    setSwitchNotes({});
     onNotify?.('info', rec.title);
   };
 
@@ -472,60 +486,94 @@ export function RecipeBuilderAndCompareView({
                 {ingredients.map((entry) => {
                   const food = foodLookup[entry.foodId];
                   if (!food) return null;
-                  const hasPair = Boolean(food.rawCookedPairId);
+                  const hasPair = Boolean(
+                    food.rawCookedPairId && foodLookup[food.rawCookedPairId]
+                  );
+                  const switchNote = switchNotes[entry.uid];
                   return (
-                    <div key={entry.uid} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                      <div className="min-w-[180px] flex-1">
-                        <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">
-                          {pickText(food.name, lang)}{' '}
-                          {food.dataOrigin === 'research_needed' && (
-                            <span className="ms-1.5 rounded bg-[var(--mz-high-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--mz-high-text)]">
-                              {t.researchInProgress}
+                    <div key={entry.uid} className="py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-[180px] flex-1">
+                          <p className="text-sm font-semibold text-[var(--mz-ink-strong)]">
+                            {pickText(food.name, lang)}{' '}
+                            {food.dataOrigin === 'research_needed' && (
+                              <span className="ms-1.5 rounded bg-[var(--mz-high-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--mz-high-text)]">
+                                {t.researchInProgress}
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-[var(--mz-subtle)]">
+                            {food.state === 'raw' ? t.rawState : t.cookedState} ·{' '}
+                            <span className="font-mono tabular-nums">
+                              {formatNutrientValue(food.per100g.energyKcal, 0, lang, 'kcal/100g')}
                             </span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {hasPair && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleIngredientState(entry.uid)}
+                              className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
+                            >
+                              {food.state === 'raw'
+                                ? tr('Switch → Cooked', 'Passer → Cuit', 'تحويل → مطبوخ')
+                                : tr('Switch → Raw', 'Passer → Cru', 'تحويل → نيء')}
+                            </button>
                           )}
-                        </p>
-                        <p className="text-xs text-[var(--mz-subtle)]">
-                          {food.state === 'raw' ? t.rawState : t.cookedState} ·{' '}
-                          <span className="font-mono tabular-nums">
-                            {formatNutrientValue(food.per100g.energyKcal, 0, lang, 'kcal/100g')}
-                          </span>
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {hasPair && (
+                          <input
+                            type="number"
+                            min="1"
+                            aria-label={`Quantity in grams for ${pickText(food.name, lang)}`}
+                            value={entry.grams}
+                            onChange={(e) => {
+                              const nextVal = Number(e.target.value);
+                              setIngredients((prev) =>
+                                prev.map((p) => (p.uid === entry.uid ? { ...p, grams: Number.isFinite(nextVal) ? nextVal : 0 } : p))
+                              );
+                              setSwitchNotes((prev) => {
+                                if (!(entry.uid in prev)) return prev;
+                                const next = { ...prev };
+                                delete next[entry.uid];
+                                return next;
+                              });
+                            }}
+                            className="w-20 rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-1 text-right font-mono text-xs tabular-nums"
+                          />
+                          <span className="text-xs text-[var(--mz-subtle)]">g</span>
                           <button
                             type="button"
-                            onClick={() => handleToggleIngredientState(entry.uid)}
-                            className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--mz-ink-strong)] hover:bg-[var(--mz-surface-hover)]"
+                            onClick={() => {
+                              setIngredients((prev) => prev.filter((p) => p.uid !== entry.uid));
+                              setSwitchNotes((prev) => {
+                                if (!(entry.uid in prev)) return prev;
+                                const next = { ...prev };
+                                delete next[entry.uid];
+                                return next;
+                              });
+                            }}
+                            aria-label={`Remove ${pickText(food.name, lang)}`}
+                            className="rounded border border-[var(--mz-high-border)] px-2 py-1 text-xs font-medium text-[var(--mz-high-text)] hover:bg-[var(--mz-high-bg)]"
                           >
-                            {food.state === 'raw'
-                              ? tr('Switch → Cooked', 'Passer → Cuit', 'تحويل → مطبوخ')
-                              : tr('Switch → Raw', 'Passer → Cru', 'تحويل → نيء')}
+                            ×
                           </button>
-                        )}
-                        <input
-                          type="number"
-                          min="1"
-                          aria-label={`Quantity in grams for ${pickText(food.name, lang)}`}
-                          value={entry.grams}
-                          onChange={(e) => {
-                            const nextVal = Number(e.target.value);
-                            setIngredients((prev) =>
-                              prev.map((p) => (p.uid === entry.uid ? { ...p, grams: Number.isFinite(nextVal) ? nextVal : 0 } : p))
-                            );
-                          }}
-                          className="w-20 rounded border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2 py-1 text-right font-mono text-xs tabular-nums"
-                        />
-                        <span className="text-xs text-[var(--mz-subtle)]">g</span>
-                        <button
-                          type="button"
-                          onClick={() => setIngredients((prev) => prev.filter((p) => p.uid !== entry.uid))}
-                          aria-label={`Remove ${pickText(food.name, lang)}`}
-                          className="rounded border border-[var(--mz-high-border)] px-2 py-1 text-xs font-medium text-[var(--mz-high-text)] hover:bg-[var(--mz-high-bg)]"
-                        >
-                          ×
-                        </button>
+                        </div>
                       </div>
+                      {switchNote && (
+                        <div
+                          role={switchNote.converted ? 'status' : 'alert'}
+                          className={`mt-2 flex items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-xs ${
+                            switchNote.converted
+                              ? 'border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-[var(--mz-muted)]'
+                              : 'border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] font-medium text-[var(--mz-mod-text)]'
+                          }`}
+                        >
+                          {!switchNote.converted && (
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{formatStateSwitchNote(switchNote, lang)}</span>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

@@ -13,7 +13,13 @@ import {
   calculateWeightLossPercentage,
   calculateFoodPortion,
 } from './calculators';
-import { calculateRecipeNutrition, buildRecipeCsvReport } from './recipeMath';
+import {
+  buildRecipeCsvReport,
+  calculateRecipeNutrition,
+  convertIngredientWeightForStateSwitch,
+  formatStateSwitchNote,
+  getRawCookedYieldFactor,
+} from './recipeMath';
 import {
   calculateDishGlycemicLoad,
   calculateWhoSodiumPercentPerServing,
@@ -337,6 +343,67 @@ test('Recipe builder computes totals, handles unavailable nutrients accurately, 
 
   const csv = buildRecipeCsvReport('Klila Test', 1, 'raw', klilaOnlyCalc);
   assert.ok(csv.includes('"Potassium (mg)","Unavailable"'));
+});
+
+test('Recipe Builder raw/cooked switch converts grams via yield factor and warns when unknown', () => {
+  const allFoods = buildUnifiedFoods();
+  const lookup = Object.fromEntries(allFoods.map((f) => [f.id, f]));
+  const cookedCouscous = lookup['couscous-semolina-cooked'];
+  const rawSemolina = lookup['semolina-durum-raw'];
+  assert.ok(cookedCouscous && rawSemolina);
+
+  // 320 g cooked couscous (358 kcal) -> ~100 g raw semolina (360 kcal), NOT 320 g / 1,152 kcal
+  const toRaw = convertIngredientWeightForStateSwitch(320, cookedCouscous, rawSemolina);
+  assert.equal(toRaw.converted, true);
+  assert.equal(toRaw.grams, 100);
+
+  const beforeCalc = calculateRecipeNutrition(
+    [{ uid: 'c1', foodId: cookedCouscous.id, grams: 320, selectedState: 'cooked' }],
+    lookup,
+    1,
+    'raw'
+  );
+  const afterCalc = calculateRecipeNutrition(
+    [{ uid: 'c1', foodId: rawSemolina.id, grams: toRaw.grams, selectedState: 'raw' }],
+    lookup,
+    1,
+    'raw'
+  );
+  assert.equal(beforeCalc.totals.energyKcal, 358);
+  assert.equal(afterCalc.totals.energyKcal, 360);
+  assert.ok(Math.abs((afterCalc.totals.energyKcal ?? 0) - (beforeCalc.totals.energyKcal ?? 0)) <= 5);
+
+  // EN/FR/AR notes
+  assert.equal(formatStateSwitchNote(toRaw, 'en'), 'Converted: 320 g cooked ≈ 100 g raw');
+  assert.equal(formatStateSwitchNote(toRaw, 'fr'), 'Converti : 320 g cuit ≈ 100 g cru');
+  assert.equal(formatStateSwitchNote(toRaw, 'ar'), 'تم التحويل: 320 غ مطبوخ ≈ 100 غ نيء');
+
+  // Round-trip back to cooked
+  const backToCooked = convertIngredientWeightForStateSwitch(100, rawSemolina, cookedCouscous);
+  assert.equal(backToCooked.converted, true);
+  assert.equal(backToCooked.grams, 321);
+
+  // Every documented pair in the catalog has a yield factor
+  for (const food of allFoods) {
+    if (!food.rawCookedPairId) continue;
+    const pair = lookup[food.rawCookedPairId];
+    if (!pair) continue;
+    assert.ok(
+      getRawCookedYieldFactor(food, pair) !== null,
+      `Missing yield factor for ${food.id} <-> ${pair.id}`
+    );
+  }
+
+  // Unknown yield factor keeps grams and warns clearly in EN/FR/AR
+  const unknownRaw = { id: 'custom-raw', state: 'raw' as const, dataOrigin: 'reference_table' as const };
+  const unknownCooked = { id: 'custom-cooked', state: 'cooked' as const, dataOrigin: 'reference_table' as const };
+  const noYield = convertIngredientWeightForStateSwitch(200, unknownCooked, unknownRaw);
+  assert.equal(noYield.converted, false);
+  assert.equal(noYield.grams, 200);
+  assert.ok(formatStateSwitchNote(noYield, 'en').includes('No yield factor'));
+  assert.ok(formatStateSwitchNote(noYield, 'en').includes('200 g'));
+  assert.ok(formatStateSwitchNote(noYield, 'fr').includes('Aucun facteur de rendement'));
+  assert.ok(formatStateSwitchNote(noYield, 'ar').includes('لا يوجد معامل'));
 });
 
 test('Duplicate detector catches transliteration aliases and CSV import preserves Unavailable', () => {
