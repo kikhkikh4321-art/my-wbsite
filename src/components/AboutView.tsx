@@ -7,6 +7,7 @@ import { ActiveTab, EncyclopediaStats, Language } from '../types/nutrition';
 import {
   CONTACT_MESSAGE_MAX_LENGTH,
   ContactTopic,
+  ContactValidationErrorCode,
   getContactValidationMessage,
   submitContactToWeb3Forms,
   validateContactInput,
@@ -39,6 +40,7 @@ export function AboutView({
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
   const [senderName, setSenderName] = useState('');
+  const [senderEmail, setSenderEmail] = useState('');
   const [topic, setTopic] = useState<ContactTopic>('recipe_variant');
   const [referenceLink, setReferenceLink] = useState('');
   const [message, setMessage] = useState('');
@@ -46,20 +48,31 @@ export function AboutView({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [formErrorCode, setFormErrorCode] = useState<ContactValidationErrorCode | null>(null);
+
+  const displayedFormError = formErrorCode
+    ? getContactValidationMessage(formErrorCode, lang)
+    : formError;
 
   const handleSubmitContact = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
-    const validation = validateContactInput({ name: senderName, message });
+    const validation = validateContactInput({
+      name: senderName,
+      email: senderEmail,
+      message,
+    });
     if (!validation.valid && validation.errorCode) {
       const err = getContactValidationMessage(validation.errorCode, lang);
       setSubmitted(false);
-      setFormError(err);
+      setFormErrorCode(validation.errorCode);
+      setFormError(null);
       onNotify?.('error', err);
       return;
     }
 
+    setFormErrorCode(null);
     setFormError(null);
     setSubmitted(false);
     setIsSubmitting(true);
@@ -67,6 +80,7 @@ export function AboutView({
     try {
       const result = await submitContactToWeb3Forms({
         name: senderName,
+        email: senderEmail,
         topic,
         reference: referenceLink,
         message,
@@ -84,6 +98,7 @@ export function AboutView({
           )
         );
         setSenderName('');
+        setSenderEmail('');
         setReferenceLink('');
         setMessage('');
         setBotcheck(false);
@@ -386,7 +401,7 @@ export function AboutView({
             </p>
           </div>
 
-          <form onSubmit={handleSubmitContact} className="space-y-4">
+          <form onSubmit={handleSubmitContact} noValidate className="space-y-4">
             <input
               type="checkbox"
               name="botcheck"
@@ -428,6 +443,34 @@ export function AboutView({
             </div>
 
             <div>
+              <label htmlFor="contact-email" className="block text-xs font-semibold text-[var(--mz-muted)]">
+                {tr(
+                  'Your email (so we can reply)*',
+                  'Votre e-mail (pour vous répondre)*',
+                  'بريدك الإلكتروني (حتى نتمكن من الرد)*'
+                )}
+              </label>
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                dir="ltr"
+                value={senderEmail}
+                onChange={(e) => {
+                  setSenderEmail(e.target.value);
+                  if (formErrorCode === 'invalid_email') {
+                    setFormErrorCode(null);
+                  }
+                }}
+                aria-invalid={formErrorCode === 'invalid_email'}
+                placeholder="name@example.com"
+                className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
+              />
+            </div>
+
+            <div>
               <label htmlFor="contact-ref" className="block text-xs font-semibold text-[var(--mz-muted)]">
                 {tr('Reference / Dish Name (Optional)', 'Référence / Nom du Plat (Optionnel)', 'المرجع أو اسم الطبق (اختياري)')}
               </label>
@@ -460,9 +503,13 @@ export function AboutView({
               />
             </div>
 
-            {formError && (
-              <div role="alert" className="rounded-md border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]">
-                {formError}
+            {displayedFormError && (
+              <div
+                role="alert"
+                data-testid="contact-form-error"
+                className="rounded-md border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]"
+              >
+                {displayedFormError}
               </div>
             )}
 
@@ -489,6 +536,14 @@ export function AboutView({
               </span>
             </button>
           </form>
+
+          <p className="text-xs text-[var(--mz-subtle)]" data-testid="contact-privacy-note">
+            {tr(
+              'We only use your email to reply to your message.',
+              'Nous utilisons uniquement votre e-mail pour répondre à votre message.',
+              'نستخدم بريدك الإلكتروني فقط للرد على رسالتك.'
+            )}
+          </p>
         </div>
       </section>
     </div>

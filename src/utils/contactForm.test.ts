@@ -10,22 +10,35 @@ import {
   WEB3FORMS_SUBMIT_URL,
 } from './contactForm';
 
-test('validateContactInput enforces required name and details plus 2000 char max', () => {
-  assert.deepEqual(validateContactInput({ name: '', message: 'Valid note' }), {
+test('validateContactInput enforces required name, valid email, details, and 2000 char max', () => {
+  assert.deepEqual(validateContactInput({ name: '', email: 'user@example.com', message: 'Valid note' }), {
     valid: false,
     errorCode: 'missing_required',
   });
-  assert.deepEqual(validateContactInput({ name: '   ', message: 'Valid note' }), {
+  assert.deepEqual(validateContactInput({ name: '   ', email: 'user@example.com', message: 'Valid note' }), {
     valid: false,
     errorCode: 'missing_required',
   });
-  assert.deepEqual(validateContactInput({ name: 'Karim', message: '   ' }), {
+  assert.deepEqual(validateContactInput({ name: 'Karim', email: 'user@example.com', message: '   ' }), {
     valid: false,
     errorCode: 'missing_required',
+  });
+  assert.deepEqual(validateContactInput({ name: 'Karim', email: '', message: 'Valid note' }), {
+    valid: false,
+    errorCode: 'invalid_email',
+  });
+  assert.deepEqual(validateContactInput({ name: 'Karim', email: 'not-an-email', message: 'Valid note' }), {
+    valid: false,
+    errorCode: 'invalid_email',
+  });
+  assert.deepEqual(validateContactInput({ name: 'Karim', email: 'a@b', message: 'Valid note' }), {
+    valid: false,
+    errorCode: 'invalid_email',
   });
   assert.deepEqual(
     validateContactInput({
       name: 'Karim',
+      email: 'karim@example.com',
       message: 'a'.repeat(CONTACT_MESSAGE_MAX_LENGTH + 1),
     }),
     {
@@ -36,15 +49,17 @@ test('validateContactInput enforces required name and details plus 2000 char max
   assert.deepEqual(
     validateContactInput({
       name: 'Karim',
+      email: 'karim@example.com',
       message: 'a'.repeat(CONTACT_MESSAGE_MAX_LENGTH),
     }),
     { valid: true }
   );
 });
 
-test('buildWeb3FormsPayload includes exact access_key, trimmed fields, botcheck, and subject', () => {
+test('buildWeb3FormsPayload includes exact access_key, trimmed fields, email/replyto, botcheck, and subject', () => {
   const payload = buildWeb3FormsPayload({
     name: '  Amina  ',
+    email: '  amina@example.com  ',
     topic: 'lab_correction',
     reference: '  CIQUAL 2020 ',
     message: '  Potassium note for chorba frik.  ',
@@ -54,6 +69,8 @@ test('buildWeb3FormsPayload includes exact access_key, trimmed fields, botcheck,
   assert.deepEqual(payload, {
     access_key: WEB3FORMS_ACCESS_KEY,
     name: 'Amina',
+    email: 'amina@example.com',
+    replyto: 'amina@example.com',
     topic: 'lab_correction',
     reference: 'CIQUAL 2020',
     message: 'Potassium note for chorba frik.',
@@ -67,12 +84,15 @@ test('getContactValidationMessage returns EN/FR/AR strings', () => {
   assert.ok(getContactValidationMessage('missing_required', 'en').includes('name'));
   assert.ok(getContactValidationMessage('missing_required', 'fr').includes('nom'));
   assert.ok(getContactValidationMessage('missing_required', 'ar').includes('الاسم'));
+  assert.ok(getContactValidationMessage('invalid_email', 'en').includes('valid email'));
+  assert.ok(getContactValidationMessage('invalid_email', 'fr').includes('adresse e-mail valide'));
+  assert.ok(getContactValidationMessage('invalid_email', 'ar').includes('بريد إلكتروني صالح'));
   assert.ok(getContactValidationMessage('message_too_long', 'en').includes('2000'));
   assert.ok(getContactValidationMessage('message_too_long', 'fr').includes('2000'));
   assert.ok(getContactValidationMessage('message_too_long', 'ar').includes('2000'));
 });
 
-test('submitContactToWeb3Forms POSTs JSON with required headers and checks success === true', async () => {
+test('submitContactToWeb3Forms POSTs JSON with required headers, replyto email, and checks success === true', async () => {
   let capturedUrl = '';
   let capturedInit: RequestInit | undefined;
 
@@ -88,6 +108,7 @@ test('submitContactToWeb3Forms POSTs JSON with required headers and checks succe
   const res = await submitContactToWeb3Forms(
     {
       name: 'Yacine',
+      email: 'yacine@example.com',
       topic: 'recipe_variant',
       reference: 'Rechta',
       message: 'Traditional white sauce variation.',
@@ -105,6 +126,8 @@ test('submitContactToWeb3Forms POSTs JSON with required headers and checks succe
   assert.deepEqual(JSON.parse(String(capturedInit?.body)), {
     access_key: '44c63ae7-e72f-4d6b-915b-f609c4f832db',
     name: 'Yacine',
+    email: 'yacine@example.com',
+    replyto: 'yacine@example.com',
     topic: 'recipe_variant',
     reference: 'Rechta',
     message: 'Traditional white sauce variation.',
@@ -124,6 +147,7 @@ test('submitContactToWeb3Forms returns success: false on API failure or non-JSON
   const resFail = await submitContactToWeb3Forms(
     {
       name: 'Yacine',
+      email: 'yacine@example.com',
       topic: 'general_feedback',
       reference: '',
       message: 'Translation comment.',
@@ -139,6 +163,7 @@ test('submitContactToWeb3Forms returns success: false on API failure or non-JSON
   const resInvalidJson = await submitContactToWeb3Forms(
     {
       name: 'Yacine',
+      email: 'yacine@example.com',
       topic: 'general_feedback',
       reference: '',
       message: 'Translation comment.',

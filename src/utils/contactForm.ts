@@ -8,6 +8,7 @@ export type ContactTopic = 'recipe_variant' | 'lab_correction' | 'general_feedba
 
 export interface ContactSubmissionInput {
   name: string;
+  email: string;
   topic: ContactTopic;
   reference: string;
   message: string;
@@ -17,6 +18,8 @@ export interface ContactSubmissionInput {
 export interface Web3FormsPayload {
   access_key: string;
   name: string;
+  email: string;
+  replyto: string;
   topic: ContactTopic;
   reference: string;
   message: string;
@@ -24,19 +27,35 @@ export interface Web3FormsPayload {
   botcheck: boolean;
 }
 
-export type ContactValidationErrorCode = 'missing_required' | 'message_too_long';
+export type ContactValidationErrorCode =
+  | 'missing_required'
+  | 'invalid_email'
+  | 'message_too_long';
 
 export interface ContactValidationResult {
   valid: boolean;
   errorCode?: ContactValidationErrorCode;
 }
 
-export function validateContactInput(input: Pick<ContactSubmissionInput, 'name' | 'message'>): ContactValidationResult {
+const CONTACT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function isValidContactEmail(email: string): boolean {
+  return CONTACT_EMAIL_PATTERN.test(email.trim());
+}
+
+export function validateContactInput(
+  input: Pick<ContactSubmissionInput, 'name' | 'email' | 'message'>
+): ContactValidationResult {
   const trimmedName = input.name.trim();
+  const trimmedEmail = input.email.trim();
   const trimmedMessage = input.message.trim();
 
   if (!trimmedName || !trimmedMessage) {
     return { valid: false, errorCode: 'missing_required' };
+  }
+
+  if (!trimmedEmail || !isValidContactEmail(trimmedEmail)) {
+    return { valid: false, errorCode: 'invalid_email' };
   }
 
   if (input.message.length > CONTACT_MESSAGE_MAX_LENGTH) {
@@ -47,9 +66,12 @@ export function validateContactInput(input: Pick<ContactSubmissionInput, 'name' 
 }
 
 export function buildWeb3FormsPayload(input: ContactSubmissionInput): Web3FormsPayload {
+  const trimmedEmail = input.email.trim();
   return {
     access_key: WEB3FORMS_ACCESS_KEY,
     name: input.name.trim(),
+    email: trimmedEmail,
+    replyto: trimmedEmail,
     topic: input.topic,
     reference: input.reference.trim(),
     message: input.message.trim(),
@@ -64,6 +86,14 @@ export function getContactValidationMessage(
 ): string {
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
 
+  if (code === 'invalid_email') {
+    return tr(
+      'Please enter a valid email address so we can reply.',
+      'Veuillez saisir une adresse e-mail valide pour que nous puissions vous répondre.',
+      'يرجى إدخال بريد إلكتروني صالح حتى نتمكن من الرد عليك.'
+    );
+  }
+
   if (code === 'message_too_long') {
     return tr(
       `Details cannot exceed ${CONTACT_MESSAGE_MAX_LENGTH} characters.`,
@@ -73,9 +103,9 @@ export function getContactValidationMessage(
   }
 
   return tr(
-    'Please provide both your name and message details.',
-    'Veuillez saisir votre nom et les détails du message.',
-    'يرجى إدخال الاسم وتفاصيل الرسالة.'
+    'Please provide your name, email address, and message details.',
+    'Veuillez saisir votre nom, votre adresse e-mail et les détails du message.',
+    'يرجى إدخال الاسم والبريد الإلكتروني وتفاصيل الرسالة.'
   );
 }
 
