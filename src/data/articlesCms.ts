@@ -1,4 +1,4 @@
-import { EducationalArticle } from '../types/nutrition';
+import type { EducationalArticle } from '../types/nutrition.ts';
 
 export const INITIAL_ARTICLES: EducationalArticle[] = [
   {

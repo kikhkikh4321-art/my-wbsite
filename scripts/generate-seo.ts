@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { INITIAL_ARTICLES } from '../src/data/articlesCms.ts';
 import { DISEASE_GUIDES } from '../src/data/diseaseGuides.ts';
 import { buildUnifiedDishes, buildUnifiedFoods } from '../src/utils/encyclopediaEngine.ts';
+import { getArticleSlug } from '../src/utils/routing.ts';
 
 function xmlEscape(str: string): string {
   return str
@@ -39,6 +41,7 @@ const staticRoutes = [
 
 const dishes = buildUnifiedDishes().filter((d) => (d.approvalStatus ?? 'approved') === 'approved');
 const foods = buildUnifiedFoods().filter((f) => (f.approvalStatus ?? 'approved') === 'approved');
+const articles = INITIAL_ARTICLES.filter((a) => a.status === 'published');
 
 const urls: { loc: string; priority: string; changefreq: string }[] = [
   ...staticRoutes.map((r) => ({
@@ -48,13 +51,18 @@ const urls: { loc: string; priority: string; changefreq: string }[] = [
   })),
   ...(conditionGuidesEnabled
     ? DISEASE_GUIDES.map((g) => ({
-        loc: `${siteUrl}/conditions/${encodeURIComponent(g.id)}`,
+        loc: `${siteUrl}/#/conditions/${encodeURIComponent(g.id)}`,
         priority: '0.8',
         changefreq: 'monthly',
       }))
     : []),
   ...dishes.map((d) => ({
-    loc: `${siteUrl}/dishes/${encodeURIComponent(d.id)}`,
+    loc: `${siteUrl}/#/dishes/${encodeURIComponent(d.id)}`,
+    priority: '0.7',
+    changefreq: 'monthly',
+  })),
+  ...articles.map((a) => ({
+    loc: `${siteUrl}/#/articles/${encodeURIComponent(getArticleSlug(a.id))}`,
     priority: '0.7',
     changefreq: 'monthly',
   })),
