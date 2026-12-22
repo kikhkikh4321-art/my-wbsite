@@ -223,7 +223,7 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
     unavailable: 'غير متوفر',
     nonExhaustiveNotice:
       'موسوعة غذائية جزائرية متجددة وغير شاملة — تختلف الوصفات حسب المناطق والبيوت، وتُعرض أي قيم غير موثقة كـ«غير متوفر».',
-    dataSourceNote: 'مصدر البيانات: محتوى موثق يُحدَّث مباشرة من طرف مالك الموقع.',
+    dataSourceNote: 'مصدر البيانات: محتوى مُنتقى يُحدَّث مباشرة من طرف مالك الموقع.',
     backToTop: 'العودة للأعلى',
     researchInProgress: 'بحث قيد الإجراء',
     notYetReviewed: 'لم يُراجع من قِبل خبير بعد',
