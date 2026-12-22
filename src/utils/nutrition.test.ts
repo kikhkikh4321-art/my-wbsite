@@ -709,7 +709,11 @@ test('Full nutrition dataset passes validation with zero errors and propagates r
   assert.equal(linkedFood.extendedNutrients?.cholesterolMg, null);
 });
 
-import { getClinicalMineralTierForServing as _unusedTierCheck, matchesMultilingualSearch } from './formatters';
+import {
+  getClinicalMineralTierForServing as _unusedTierCheck,
+  getIftarSodiumNote,
+  matchesMultilingualSearch,
+} from './formatters';
 import {
   getCustomGramsErrorMessage,
   getDefaultCustomGrams,
@@ -1184,3 +1188,43 @@ test('Phase 1 (Final Pass): MISSING_PROXY_DISCLOSURE catches unconfirmed foods e
   );
 });
 
+test('Balanced Iftar Plate sodium note computes dynamic WHO percentage and localizes EN/FR/AR', () => {
+  assert.equal(getIftarSodiumNote(null, 'en'), null);
+  assert.equal(getIftarSodiumNote(0, 'en'), null);
+  assert.equal(getIftarSodiumNote(-50, 'en'), null);
+
+  const highEn = getIftarSodiumNote(1727, 'en');
+  assert.ok(highEn);
+  assert.equal(highEn.mgRounded, 1727);
+  assert.equal(highEn.percent, 86);
+  assert.equal(highEn.isHigh, true);
+  assert.ok(highEn.message.includes('1,727 mg'));
+  assert.ok(highEn.message.includes('86%'));
+  assert.ok(/drink water/i.test(highEn.message) && /suhoor/i.test(highEn.message));
+
+  const highFr = getIftarSodiumNote(1727, 'fr');
+  assert.ok(highFr);
+  assert.equal(highFr.percent, 86);
+  assert.ok(highFr.message.includes('1 727 mg'));
+  assert.ok(highFr.message.includes('86 %'));
+  assert.ok(/eau/i.test(highFr.message) && /sahour/i.test(highFr.message));
+
+  const highAr = getIftarSodiumNote(1727, 'ar');
+  assert.ok(highAr);
+  assert.equal(highAr.percent, 86);
+  assert.ok(highAr.message.includes('1,727 مغ'));
+  assert.ok(highAr.message.includes('86%'));
+  assert.ok(highAr.message.includes('الماء') && highAr.message.includes('سحور'));
+
+  const differentTotal = getIftarSodiumNote(1200, 'en');
+  assert.ok(differentTotal);
+  assert.equal(differentTotal.percent, 60);
+  assert.equal(differentTotal.isHigh, true);
+  assert.ok(differentTotal.message.includes('60%'));
+
+  const moderateTotal = getIftarSodiumNote(800, 'en');
+  assert.ok(moderateTotal);
+  assert.equal(moderateTotal.percent, 40);
+  assert.equal(moderateTotal.isHigh, false);
+  assert.ok(moderateTotal.message.includes('40%'));
+});

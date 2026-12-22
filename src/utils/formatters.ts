@@ -81,6 +81,68 @@ export function calculateWhoSodiumPercentPerServing(
   return Math.round((mgPerServing / WHO_SODIUM_DAILY_LIMIT_MG) * 100);
 }
 
+export interface RamadanSodiumNote {
+  mgRounded: number;
+  percent: number;
+  isHigh: boolean;
+  message: string;
+}
+
+export function getIftarSodiumNote(
+  sodiumMg: number | null | undefined,
+  lang: Language,
+  dailyLimitMg = WHO_SODIUM_DAILY_LIMIT_MG
+): RamadanSodiumNote | null {
+  if (
+    sodiumMg === null ||
+    sodiumMg === undefined ||
+    !Number.isFinite(sodiumMg) ||
+    sodiumMg <= 0 ||
+    !Number.isFinite(dailyLimitMg) ||
+    dailyLimitMg <= 0
+  ) {
+    return null;
+  }
+  const mgRounded = Math.round(sodiumMg);
+  const percent = Math.round((mgRounded / dailyLimitMg) * 100);
+  const mgFormatted = mgRounded
+    .toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')
+    .replace(/[\u00a0\u202f]/g, ' ');
+  const limitFormatted = Math.round(dailyLimitMg)
+    .toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')
+    .replace(/[\u00a0\u202f]/g, ' ');
+  const isHigh = percent >= 50;
+
+  if (lang === 'ar') {
+    return {
+      mgRounded,
+      percent,
+      isHigh,
+      message: isHigh
+        ? `مرتفع الصوديوم: ~${mgFormatted} مغ، أي نحو ${percent}% من الحد اليومي — اشرب الماء واحرص على سحور قليل الملح.`
+        : `الصوديوم: ~${mgFormatted} مغ، أي نحو ${percent}% من الحد اليومي (${limitFormatted} مغ).`,
+    };
+  }
+  if (lang === 'fr') {
+    return {
+      mgRounded,
+      percent,
+      isHigh,
+      message: isHigh
+        ? `Riche en sodium : ~${mgFormatted} mg, soit environ ${percent} % de la limite quotidienne — buvez de l’eau et gardez un sahour pauvre en sel.`
+        : `Sodium : ~${mgFormatted} mg, soit environ ${percent} % de la limite quotidienne (${limitFormatted} mg).`,
+    };
+  }
+  return {
+    mgRounded,
+    percent,
+    isHigh,
+    message: isHigh
+      ? `High in sodium: ~${mgFormatted} mg, about ${percent}% of the daily limit — drink water and keep suhoor low-salt.`
+      : `Sodium: ~${mgFormatted} mg, about ${percent}% of the daily limit (${limitFormatted} mg).`,
+  };
+}
+
 export type GlycemicLoadTier = 'low' | 'moderate' | 'high';
 
 export interface DishGlycemicLoadResult {

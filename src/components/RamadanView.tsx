@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowUpRight,
   BookmarkPlus,
   BookOpen,
@@ -20,9 +21,11 @@ import type {
 } from '../types/nutrition';
 import {
   formatNutrientValue,
+  getIftarSodiumNote,
   getMineralTrust,
   getMineralTrustTag,
   scaleNullableNutrient,
+  WHO_SODIUM_DAILY_LIMIT_MG,
 } from '../utils/formatters';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
 import { DataQualityBadge } from './ScientificComponents';
@@ -213,6 +216,14 @@ export function RamadanView({
           .map((r) => ({ profile: r.profile, grams: r.spec.grams }))
       ),
     [resolvedRows]
+  );
+
+  const iftarSodiumNote = useMemo(
+    () =>
+      activeMealTab === 'iftar'
+        ? getIftarSodiumNote(plateSummary.totals.sodiumMg, lang, WHO_SODIUM_DAILY_LIMIT_MG)
+        : null,
+    [activeMealTab, plateSummary.totals.sodiumMg, lang]
   );
 
   const sweetDish = dishMap[sweetCompareId] ?? dishMap['kalb-el-louz'];
@@ -433,6 +444,21 @@ export function RamadanView({
               )}
             </div>
           </div>
+
+          {iftarSodiumNote && (
+            <div
+              role={iftarSodiumNote.isHigh ? 'alert' : 'note'}
+              data-testid="iftar-sodium-note"
+              className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs font-medium leading-relaxed ${
+                iftarSodiumNote.isHigh
+                  ? 'border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] text-[var(--mz-high-text)]'
+                  : 'border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] text-[var(--mz-mod-text)]'
+              }`}
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{iftarSodiumNote.message}</span>
+            </div>
+          )}
 
           {excludedResearchRows.length > 0 && (
             <div
