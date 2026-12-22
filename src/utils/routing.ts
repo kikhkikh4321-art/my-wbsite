@@ -213,7 +213,7 @@ export function getDocumentTitle(state: RouteState, lang: Language): string {
       ar:
         state.librarySubMode === 'cms'
           ? 'المقالات والدروس | MIZANUTRA'
-          : 'المكتبة العلمية الموثقة | MIZANUTRA',
+          : 'المكتبة العلمية | MIZANUTRA',
     },
     ramadan: {
       en: 'Ramadan Fasting Clinical Nutrition Guide | MIZANUTRA',

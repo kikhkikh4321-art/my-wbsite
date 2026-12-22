@@ -271,7 +271,7 @@ export function LibraryAndCmsView({
           <h1 className="font-display text-3xl font-semibold text-[var(--mz-ink-strong)]">
             {subMode === 'library'
               ? lang === 'ar'
-                ? 'المكتبة العلمية الموثقة'
+                ? 'المكتبة العلمية'
                 : lang === 'fr'
                 ? 'Bibliothèque Scientifique & Références'
                 : 'Scientific Resource Center'
@@ -284,7 +284,7 @@ export function LibraryAndCmsView({
           <p className="mt-1 text-sm text-[var(--mz-muted)]">
             {subMode === 'library'
               ? lang === 'ar'
-                ? 'مصادر دولية موثوقة (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA) مع التفريق الصريح بين الدليل العلمي والمحتوى التعليمي والرأي التحريري.'
+                ? 'مصادر دولية مرجعية (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA) مع التفريق الصريح بين الدليل العلمي والمحتوى التعليمي والرأي التحريري.'
                 : 'Traceable institutional sources (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA FDC), explicitly distinguishing scientific evidence from educational synthesis and editorial perspectives.'
               : lang === 'ar'
               ? 'دروس تغذية قصيرة وعملية.'

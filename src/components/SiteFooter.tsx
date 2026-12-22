@@ -50,9 +50,9 @@ export function SiteFooter({
             </div>
             <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
               {tr(
-                'An educational and clinical nutrition platform combining documented Algerian culinary composition, raw-to-cooked food data, 12 reference equations, and traceable scientific sources.',
-                'Plateforme éducative et clinique dédiée à la composition nutritionnelle des plats algériens, aux tables cru/cuit, à 12 calculateurs et aux sources scientifiques traçables.',
-                'منصة تعليمية وسريرية تجمع بين موسوعة تركيب الأطباق الجزائرية، الفرز العلمي بين النيء والمطبوخ، 12 حاسبة تغذوية، ومراجع علمية موثقة.'
+                'A nutrition education platform combining documented Algerian culinary composition, raw-to-cooked food data, 12 reference equations, and documented references.',
+                'Plateforme d’éducation nutritionnelle dédiée à la composition des plats algériens, aux tables cru/cuit, à 12 calculateurs et aux références documentées.',
+                'منصة تعليمية للتغذية تجمع بين تركيب الأطباق الجزائرية المسجّلة، والفصل بين النيء والمطبوخ، و12 حاسبة تغذوية، ومراجع علمية مذكورة المصدر.'
               )}
             </p>
             <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
@@ -167,7 +167,7 @@ export function SiteFooter({
                     {tr(
                       'Scientific Library (WHO, FAO, KDIGO, EFSA)',
                       'Bibliothèque Scientifique',
-                      'المكتبة العلمية الموثقة'
+                      'المكتبة العلمية'
                     )}
                   </span>
                 </button>

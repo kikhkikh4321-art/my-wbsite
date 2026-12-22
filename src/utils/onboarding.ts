@@ -108,7 +108,7 @@ export const USER_EXPERIENCES: readonly UserExperienceProfile[] = [
     description: {
       en: 'Read clear nutrition lessons, compare raw and cooked foods, and check trusted health references.',
       fr: 'Lisez des cours clairs, comparez les aliments crus et cuits, et consultez des références de santé fiables.',
-      ar: 'اقرأ دروساً تغذوية واضحة، وقارن بين الأطعمة النيئة والمطبوخة، واطّلع على المراجع الصحية الموثوقة.',
+      ar: 'اقرأ دروساً تغذوية واضحة، وقارن بين الأطعمة النيئة والمطبوخة، واطّلع على المراجع الصحية المذكورة المصدر.',
     },
     highlights: [
       {
@@ -119,7 +119,7 @@ export const USER_EXPERIENCES: readonly UserExperienceProfile[] = [
       {
         en: 'Trusted references from WHO, FAO, EFSA, and KDIGO',
         fr: 'Références reconnues : OMS, FAO, EFSA et KDIGO',
-        ar: 'مراجع موثوقة من منظمة الصحة العالمية وFAO وEFSA وKDIGO',
+        ar: 'مراجع مرجعية من منظمة الصحة العالمية وFAO وEFSA وKDIGO',
       },
       {
         en: 'Compare raw vs. cooked foods side by side',

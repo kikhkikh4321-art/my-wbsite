@@ -107,9 +107,9 @@ export function PrivacyTermsView({
             </h1>
             <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
               {tr(
-                'Transparent disclosure of how MIZANUTRA processes anthropometric calculator inputs, local browser preferences, meal diaries, and verified scientific sources.',
-                'Présentation transparente du traitement des calculs anthropométriques, préférences locales, journaux alimentaires et références scientifiques.',
-                'توضيح شفاف لكيفية معالجة مدخلات الحاسبات السريرية وتفضيلات المتصفح ومفكرة الوجبات والمصادر العلمية الموثقة.'
+                'Transparent disclosure of how MIZANUTRA processes anthropometric calculator inputs, local browser preferences, meal diaries, and documented references.',
+                'Présentation transparente du traitement des calculs anthropométriques, préférences locales, journaux alimentaires et références documentées.',
+                'توضيح شفاف لكيفية معالجة مدخلات الحاسبات وتفضيلات المتصفح ومفكرة الوجبات والمراجع العلمية المذكورة المصدر.'
               )}
             </p>
           </div>

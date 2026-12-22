@@ -50,9 +50,9 @@ function buildDescription(
   }
 
   const descriptions: Record<Language, string> = {
-    en: 'MIZANUTRA: Algerian clinical nutrition platform with verified dish profiles, raw/cooked composition tables, 12 clinical calculators, and traceable WHO/FAO guidelines.',
-    fr: 'MIZANUTRA : plateforme de nutrition clinique algérienne avec fiches de plats traditionnels, table cru/cuit, 12 calculateurs et sources OMS/FAO vérifiées.',
-    ar: 'ميزانوترا: منصة تغذية سريرية جزائرية تضم ملفات الأطباق التقليدية وجدول التركيب النيء والمطبوخ و12 حاسبة ومراجع علمية موثقة.',
+    en: 'MIZANUTRA: Algerian nutrition education platform with documented dish profiles, raw/cooked composition tables, 12 nutrition calculators, and documented WHO/FAO guidelines.',
+    fr: 'MIZANUTRA : plateforme d’éducation nutritionnelle algérienne avec fiches de plats traditionnels, table cru/cuit, 12 calculateurs et références OMS/FAO documentées.',
+    ar: 'ميزانوترا: منصة تعليمية للتغذية الجزائرية تضم ملفات الأطباق التقليدية وجدول التركيب النيء والمطبوخ و12 حاسبة ومراجع منشورة.',
   };
 
   if (routeState.tab === 'calculators') {

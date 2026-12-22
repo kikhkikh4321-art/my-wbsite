@@ -214,9 +214,9 @@ export function DiseaseGuidesView({
           </p>
           <p>
             {tr(
-              'Content is curated and updated directly by the site owner. Guides remain marked as draft pending clinical review until reviewed against verified primary references.',
+              'Content is curated and updated directly by the site owner. Guides remain marked as draft pending clinical review until reviewed against documented primary references.',
               'Le contenu est mis à jour directement par le propriétaire du site. Les guides restent marqués comme brouillons en attente de révision clinique.',
-              'يُحدَّث المحتوى مباشرة من طرف مالك الموقع، وتبقى الأدلة موسومة كمسودات بانتظار المراجعة السريرية وفق المراجع العلمية الموثقة.'
+              'يُحدَّث المحتوى مباشرة من طرف مالك الموقع، وتبقى الأدلة موسومة كمسودات بانتظار المراجعة السريرية وفق المراجع العلمية المذكورة المصدر.'
             )}
           </p>
         </div>
@@ -379,16 +379,16 @@ export function DiseaseGuidesView({
               <>
                 <p className="font-bold">
                   {tr(
-                    'Draft — pending clinical review',
-                    'Brouillon — en attente de validation clinique',
-                    'مسودة — قيد المراجعة السريرية'
+                    'Draft — pending expert review. Educational only, not medical advice.',
+                    'Brouillon — en attente de révision par un expert. À titre éducatif uniquement, ne constitue pas un avis médical.',
+                    'مسودة — قيد مراجعة المختصين. للمعلومات التعليمية فقط، وليست نصيحة طبية.'
                   )}
                 </p>
                 <p>
                   {tr(
-                    'Compiled conservatively from named public clinical guidelines. This educational guide has not yet been individually signed off by an allow-listed Algerian specialist and must not replace personalized medical advice.',
+                    'Compiled conservatively from named public guidelines. This guide has not yet been individually signed off by an allow-listed Algerian specialist and must not replace personalized medical advice.',
                     'Synthèse prudente issue de recommandations publiques nommées. Ce guide éducatif n’a pas encore été signé par un clinicien agréé et ne remplace pas un avis médical personnalisé.',
-                    'محتوى تمهيدي مستمد من إرشادات علمية عامة مسماة، لم يوقع عليه بعد مختص من سجل المراجعين، ولا يغني عن استشارة الطبيب أو أخصائي التغذية.'
+                    'محتوى تمهيدي مستمد من إرشادات علمية عامة مسماة، لم يوقّع عليه بعد مختص من سجل المراجعين، ولا يغني عن استشارة الطبيب أو أخصائي التغذية.'
                   )}
                 </p>
               </>

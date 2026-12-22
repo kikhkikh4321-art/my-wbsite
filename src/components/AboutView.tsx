@@ -151,7 +151,7 @@ export function AboutView({
             {tr(
               `MIZANUTRA is an educational and scientific nutrition platform uniting documented Algerian dishes, raw and cooked food composition tables, ${CALCULATOR_COUNT} evidence-based calculators, and traceable international clinical references in Arabic, French, and English.`,
               `MIZANUTRA est une plateforme éducative et scientifique réunissant la composition des plats algériens documentés, des tables cru/cuit, ${CALCULATOR_COUNT} calculateurs validés et des références cliniques internationales en arabe, français et anglais.`,
-              `MIZANUTRA منصة علمية وتعليمية تجمع بين موسوعة الأطباق الجزائرية الموثقة، جداول الأغذية النيئة والمطبوخة، ${CALCULATOR_COUNT} حاسبة تغذوية سريرية، ومصادر علمية دولية موثقة باللغات العربية والفرنسية والإنجليزية.`
+              `MIZANUTRA منصة علمية وتعليمية تجمع بين موسوعة الأطباق الجزائرية المسجّلة، وجداول الأغذية النيئة والمطبوخة، و${CALCULATOR_COUNT} حاسبة تغذوية، ومراجع علمية دولية مذكورة المصدر باللغات العربية والفرنسية والإنجليزية.`
             )}
           </p>
 
@@ -254,7 +254,7 @@ export function AboutView({
               {tr(
                 'Missing micronutrients (such as potassium or phosphorus on unassayed artisanal cheeses) remain strictly marked "Unavailable" and are never coerced to 0.',
                 'Les nutriments non dosés restent strictement affichés « Non disponible » et ne sont jamais forcés à zéro.',
-                'القيم غير المتوفرة في المصادر الموثوقة تبقى ظاهرة كـ«غير متوفر» ولا تُستبدل أبداً بالصفر.'
+                'القيم غير المتوفرة في المصادر المرجعية تبقى ظاهرة كـ«غير متوفر» ولا تُستبدل أبداً بالصفر.'
               )}
             </li>
             <li>
