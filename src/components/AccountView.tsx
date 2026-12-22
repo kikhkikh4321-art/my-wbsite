@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CalendarDays,
@@ -24,8 +24,10 @@ import {
 } from '../utils/diarySync';
 import {
   classifyAuthError,
+  classifySignupError,
   getAuthErrorMessage,
   isValidEmail,
+  type AuthErrorCode,
 } from '../utils/supabaseAuth';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
@@ -50,12 +52,28 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
   const [busy, setBusy] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<AuthErrorCode | null>(null);
+  const [signupErrorSeq, setSignupErrorSeq] = useState(0);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const signupErrorRef = useRef<HTMLDivElement>(null);
+
+  const errorMsg = errorCode ? getAuthErrorMessage(errorCode, lang) : null;
+  const isSignupView = !isPasswordRecovery && !user && mode === 'signup';
+
+  useEffect(() => {
+    if (signupErrorSeq > 0 && isSignupView && errorCode) {
+      signupErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [signupErrorSeq, isSignupView, errorCode]);
+
+  const showSignupError = (code: AuthErrorCode) => {
+    setErrorCode(code);
+    setSignupErrorSeq((prev) => prev + 1);
+  };
 
   const resetFeedback = () => {
-    setErrorMsg(null);
+    setErrorCode(null);
     setInfoMsg(null);
   };
 
@@ -70,11 +88,11 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
     resetFeedback();
 
     if (!isValidEmail(email)) {
-      setErrorMsg(getAuthErrorMessage('invalid_email', lang));
+      setErrorCode('invalid_email');
       return;
     }
     if (password.length < 1) {
-      setErrorMsg(getAuthErrorMessage('invalid_credentials', lang));
+      setErrorCode('invalid_credentials');
       return;
     }
 
@@ -85,7 +103,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         password,
       });
       if (error) {
-        setErrorMsg(getAuthErrorMessage(classifyAuthError(error), lang));
+        setErrorCode(classifyAuthError(error));
         return;
       }
       setPassword('');
@@ -94,7 +112,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         tr('Logged in successfully.', 'Connexion réussie.', 'تم تسجيل الدخول بنجاح.')
       );
     } catch (err) {
-      setErrorMsg(getAuthErrorMessage(classifyAuthError(err), lang));
+      setErrorCode(classifyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -102,23 +120,27 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
 
   const handleSignup = async (e: FormEvent) => {
     e.preventDefault();
-    if (!supabase || busy) return;
+    if (busy) return;
     resetFeedback();
 
     if (!isValidEmail(email)) {
-      setErrorMsg(getAuthErrorMessage('invalid_email', lang));
+      showSignupError('invalid_email');
       return;
     }
     if (password.length < 8) {
-      setErrorMsg(getAuthErrorMessage('weak_password', lang));
+      showSignupError('weak_password');
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMsg(getAuthErrorMessage('password_mismatch', lang));
+      showSignupError('password_mismatch');
       return;
     }
     if (!consentChecked) {
-      setErrorMsg(getAuthErrorMessage('consent_required', lang));
+      showSignupError('consent_required');
+      return;
+    }
+    if (!supabase) {
+      showSignupError('network');
       return;
     }
 
@@ -132,7 +154,15 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         },
       });
       if (error) {
-        setErrorMsg(getAuthErrorMessage(classifyAuthError(error), lang));
+        showSignupError(classifySignupError(error));
+        return;
+      }
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        showSignupError('user_already_exists');
         return;
       }
       setPassword('');
@@ -152,7 +182,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         );
       }
     } catch (err) {
-      setErrorMsg(getAuthErrorMessage(classifyAuthError(err), lang));
+      showSignupError(classifySignupError(err));
     } finally {
       setBusy(false);
     }
@@ -164,7 +194,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
     resetFeedback();
 
     if (!isValidEmail(email)) {
-      setErrorMsg(getAuthErrorMessage('invalid_email', lang));
+      setErrorCode('invalid_email');
       return;
     }
 
@@ -174,7 +204,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         redirectTo: ACCOUNT_REDIRECT_URL,
       });
       if (error) {
-        setErrorMsg(getAuthErrorMessage(classifyAuthError(error), lang));
+        setErrorCode(classifyAuthError(error));
         return;
       }
       setInfoMsg(
@@ -185,7 +215,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         )
       );
     } catch (err) {
-      setErrorMsg(getAuthErrorMessage(classifyAuthError(err), lang));
+      setErrorCode(classifyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -197,11 +227,11 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
     resetFeedback();
 
     if (newPassword.length < 8) {
-      setErrorMsg(getAuthErrorMessage('weak_password', lang));
+      setErrorCode('weak_password');
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setErrorMsg(getAuthErrorMessage('password_mismatch', lang));
+      setErrorCode('password_mismatch');
       return;
     }
 
@@ -209,7 +239,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) {
-        setErrorMsg(getAuthErrorMessage(classifyAuthError(error), lang));
+        setErrorCode(classifyAuthError(error));
         return;
       }
       setNewPassword('');
@@ -227,7 +257,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         tr('Password updated.', 'Mot de passe mis à jour.', 'تم تحديث كلمة المرور.')
       );
     } catch (err) {
-      setErrorMsg(getAuthErrorMessage(classifyAuthError(err), lang));
+      setErrorCode(classifyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -240,7 +270,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) {
-        setErrorMsg(getAuthErrorMessage(classifyAuthError(error), lang));
+        setErrorCode(classifyAuthError(error));
         return;
       }
       setConfirmDeleteOpen(false);
@@ -249,7 +279,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         tr('You have logged out.', 'Vous êtes déconnecté.', 'تم تسجيل الخروج.')
       );
     } catch (err) {
-      setErrorMsg(getAuthErrorMessage(classifyAuthError(err), lang));
+      setErrorCode(classifyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -302,7 +332,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         );
       }
     } catch {
-      setErrorMsg(getAuthErrorMessage('unknown', lang));
+      setErrorCode('unknown');
     } finally {
       setBusy(false);
     }
@@ -332,7 +362,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         )
       );
     } catch (err) {
-      setErrorMsg(getAuthErrorMessage(classifyAuthError(err), lang));
+      setErrorCode(classifyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -384,7 +414,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
         </div>
       </section>
 
-      {errorMsg && (
+      {errorMsg && !isSignupView && (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-4 text-sm text-[var(--mz-high-text)]"
@@ -658,7 +688,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
           )}
 
           {mode === 'signup' && (
-            <form onSubmit={handleSignup} className="space-y-4">
+            <form onSubmit={handleSignup} noValidate className="space-y-4">
               <div className="space-y-1.5">
                 <label htmlFor="auth-signup-email" className="block text-xs font-semibold text-[var(--mz-ink-strong)]">
                   {tr('Email address', 'Adresse e-mail', 'البريد الإلكتروني')}
@@ -669,6 +699,16 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
                   dir="ltr"
                   autoComplete="email"
                   required
+                  aria-invalid={
+                    errorCode === 'invalid_email' || errorCode === 'user_already_exists'
+                      ? true
+                      : undefined
+                  }
+                  aria-describedby={
+                    errorCode === 'invalid_email' || errorCode === 'user_already_exists'
+                      ? 'auth-signup-error'
+                      : undefined
+                  }
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2.5 text-sm text-[var(--mz-ink-strong)] focus:border-[var(--mz-primary)] focus:outline-none"
@@ -685,6 +725,16 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
                   autoComplete="new-password"
                   required
                   minLength={8}
+                  aria-invalid={
+                    errorCode === 'weak_password' || errorCode === 'password_mismatch'
+                      ? true
+                      : undefined
+                  }
+                  aria-describedby={
+                    errorCode === 'weak_password' || errorCode === 'password_mismatch'
+                      ? 'auth-signup-error'
+                      : undefined
+                  }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2.5 text-sm text-[var(--mz-ink-strong)] focus:border-[var(--mz-primary)] focus:outline-none"
@@ -701,6 +751,10 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
                   autoComplete="new-password"
                   required
                   minLength={8}
+                  aria-invalid={errorCode === 'password_mismatch' ? true : undefined}
+                  aria-describedby={
+                    errorCode === 'password_mismatch' ? 'auth-signup-error' : undefined
+                  }
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3.5 py-2.5 text-sm text-[var(--mz-ink-strong)] focus:border-[var(--mz-primary)] focus:outline-none"
@@ -712,6 +766,10 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
                   id="auth-signup-consent"
                   type="checkbox"
                   checked={consentChecked}
+                  aria-invalid={errorCode === 'consent_required' ? true : undefined}
+                  aria-describedby={
+                    errorCode === 'consent_required' ? 'auth-signup-error' : undefined
+                  }
                   onChange={(e) => setConsentChecked(e.target.checked)}
                   className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-[var(--mz-border)] accent-[var(--mz-primary)]"
                 />
@@ -748,6 +806,19 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
                   </span>
                 </div>
               </div>
+
+              {errorMsg && (
+                <div
+                  ref={signupErrorRef}
+                  id="auth-signup-error"
+                  role="alert"
+                  aria-live="assertive"
+                  className="flex items-start gap-2.5 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-sm font-medium text-[var(--mz-high-text)] scroll-my-6"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
 
               <button
                 type="submit"

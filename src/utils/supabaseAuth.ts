@@ -63,6 +63,7 @@ export type AuthErrorCode =
   | 'consent_required'
   | 'password_mismatch'
   | 'same_password'
+  | 'signup_disabled'
   | 'unknown';
 
 export function classifyAuthError(err: unknown): AuthErrorCode {
@@ -72,7 +73,13 @@ export function classifyAuthError(err: unknown): AuthErrorCode {
   const msg = typeof rec.message === 'string' ? rec.message.toLowerCase() : '';
   const status = typeof rec.status === 'number' ? rec.status : 0;
 
-  if (status === 429 || code.includes('rate_limit') || msg.includes('rate limit') || msg.includes('too many requests')) {
+  if (
+    status === 429 ||
+    code.includes('rate_limit') ||
+    msg.includes('rate limit') ||
+    msg.includes('too many requests') ||
+    msg.includes('security purposes')
+  ) {
     return 'rate_limited';
   }
   if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
@@ -81,27 +88,69 @@ export function classifyAuthError(err: unknown): AuthErrorCode {
   if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
     return 'email_not_confirmed';
   }
-  if (code === 'user_already_exists' || msg.includes('already registered') || msg.includes('already exists')) {
+  if (
+    code === 'user_already_exists' ||
+    code === 'email_exists' ||
+    msg.includes('already registered') ||
+    msg.includes('already been registered') ||
+    msg.includes('already exists') ||
+    msg.includes('email address is already')
+  ) {
     return 'user_already_exists';
   }
-  if (code === 'weak_password' || msg.includes('password should be at least')) {
+  if (
+    code === 'weak_password' ||
+    msg.includes('password should be at least') ||
+    msg.includes('weak password') ||
+    msg.includes('easy to guess') ||
+    msg.includes('known to be weak') ||
+    msg.includes('password is too short')
+  ) {
     return 'weak_password';
   }
   if (code === 'same_password' || msg.includes('different from the old password')) {
     return 'same_password';
   }
-  if (msg.includes('invalid email') || code === 'validation_failed') {
+  if (
+    code === 'signup_disabled' ||
+    msg.includes('signups not allowed') ||
+    msg.includes('signup is disabled')
+  ) {
+    return 'signup_disabled';
+  }
+  if (
+    code === 'email_address_invalid' ||
+    code === 'validation_failed' ||
+    msg.includes('invalid email') ||
+    msg.includes('unable to validate email') ||
+    msg.includes('invalid format') ||
+    msg.includes('valid email')
+  ) {
     return 'invalid_email';
   }
   if (
+    status >= 500 ||
     msg.includes('failed to fetch') ||
+    msg.includes('load failed') ||
     msg.includes('networkerror') ||
     msg.includes('network request failed') ||
-    status === 0 && (rec.name === 'TypeError' || rec.name === 'AuthRetryableFetchError')
+    msg.includes('timeout') ||
+    msg.includes('aborted') ||
+    msg.includes('econnrefused') ||
+    msg.includes('offline') ||
+    (status === 0 &&
+      (rec.name === 'TypeError' ||
+        rec.name === 'AuthRetryableFetchError' ||
+        rec.name === 'AbortError'))
   ) {
     return 'network';
   }
   return 'unknown';
+}
+
+export function classifySignupError(err: unknown): AuthErrorCode {
+  const code = classifyAuthError(err);
+  return code === 'unknown' ? 'network' : code;
 }
 
 export function getAuthErrorMessage(code: AuthErrorCode, lang: Language): string {
@@ -155,6 +204,11 @@ export function getAuthErrorMessage(code: AuthErrorCode, lang: Language): string
       en: 'Please choose a new password different from your previous one.',
       fr: 'Veuillez choisir un mot de passe différent du précédent.',
       ar: 'يرجى اختيار كلمة مرور جديدة مختلفة عن السابقة.',
+    },
+    signup_disabled: {
+      en: 'New account sign-ups are temporarily disabled. Please try again later.',
+      fr: 'La création de nouveaux comptes est temporairement désactivée. Veuillez réessayer plus tard.',
+      ar: 'تم تعطيل إنشاء الحسابات الجديدة مؤقتاً. يرجى المحاولة لاحقاً.',
     },
     unknown: {
       en: 'Something went wrong. Please try again in a moment.',

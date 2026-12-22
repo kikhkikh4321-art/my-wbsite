@@ -10,6 +10,7 @@ import {
 } from './diarySync.ts';
 import {
   classifyAuthError,
+  classifySignupError,
   getAuthErrorMessage,
   hasAuthCodeInUrl,
   isValidEmail,
@@ -65,6 +66,41 @@ test('classifyAuthError and getAuthErrorMessage return translated non-raw messag
   assert.ok(arMsg.length > 5 && !arMsg.includes('invalid_credentials'));
   assert.ok(frMsg.length > 5 && !frMsg.includes('invalid_credentials'));
   assert.ok(enMsg.length > 5 && !enMsg.includes('invalid_credentials'));
+});
+
+test('classifySignupError maps real Supabase sign-up failures to specific EN/FR/AR reasons without generic fallback', () => {
+  assert.equal(
+    classifySignupError({ code: 'email_address_invalid', message: 'Email address is invalid' }),
+    'invalid_email'
+  );
+  assert.equal(
+    classifySignupError({ message: 'Unable to validate email address: invalid format' }),
+    'invalid_email'
+  );
+  assert.equal(
+    classifySignupError({ code: 'email_exists', message: 'A user with this email address has already been registered' }),
+    'user_already_exists'
+  );
+  assert.equal(
+    classifySignupError({ message: 'Password is known to be weak and easy to guess' }),
+    'weak_password'
+  );
+  assert.equal(classifySignupError({ message: 'Load failed' }), 'network');
+  assert.equal(classifySignupError({ status: 503 }), 'network');
+  assert.equal(classifySignupError({ code: 'signup_disabled' }), 'signup_disabled');
+  assert.equal(classifySignupError({ weird: 'unmapped' }), 'network');
+
+  for (const code of [
+    'invalid_email',
+    'weak_password',
+    'user_already_exists',
+    'network',
+    'signup_disabled',
+  ] as const) {
+    assert.ok(!getAuthErrorMessage(code, 'en').toLowerCase().includes('something went wrong'));
+    assert.ok(!getAuthErrorMessage(code, 'fr').toLowerCase().includes('une erreur est survenue'));
+    assert.ok(!getAuthErrorMessage(code, 'ar').includes('حدث خطأ غير متوقع'));
+  }
 });
 
 test('planDiaryImport separates non-conflicting uploads from differing server rows', () => {
