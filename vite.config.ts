@@ -62,11 +62,36 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,avif,woff,woff2}'],
+          navigateFallbackDenylist: [
+            /\.xml(\?.*)?$/i,
+            /\.txt(\?.*)?$/i,
+            /^\/sitemap\.xml$/i,
+            /^\/robots\.txt$/i,
+          ],
         },
         devOptions: {
           enabled: false,
         },
       }),
+      {
+        name: 'sitemap-content-type',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url && /^\/sitemap\.xml(\?|$)/i.test(req.url)) {
+              res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+            }
+            next();
+          });
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url && /^\/sitemap\.xml(\?|$)/i.test(req.url)) {
+              res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+            }
+            next();
+          });
+        },
+      },
     ],
     resolve: {
       alias: {
