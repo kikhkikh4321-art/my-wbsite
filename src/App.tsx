@@ -1000,7 +1000,10 @@ export default function App() {
                   }
                 : undefined
             }
-            onOpenCalculator={() => navigateTo('calculators')}
+            onOpenCalculator={(calcId) => {
+              if (calcId) setInitialCalcId(calcId);
+              navigateTo('calculators');
+            }}
             onOpenLibrary={() => navigateTo('library_cms', { librarySubMode: 'library' })}
             conditionGuidesEnabled={conditionGuidesEnabled}
           />

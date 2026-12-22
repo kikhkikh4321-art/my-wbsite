@@ -1228,3 +1228,23 @@ test('Balanced Iftar Plate sodium note computes dynamic WHO percentage and local
   assert.equal(moderateTotal.isHigh, false);
   assert.ok(moderateTotal.message.includes('40%'));
 });
+
+import { searchCalculators } from './calculatorSearch';
+
+test('Global search matches all 12 calculators across EN/FR/AR keywords and abbreviations', () => {
+  assert.equal(searchCalculators('calculator').length, 12);
+  assert.equal(searchCalculators('calculateur').length, 12);
+  assert.equal(searchCalculators('حاسبة').length, 12);
+
+  assert.ok(searchCalculators('BMI').some((c) => c.id === 'bmi'));
+  assert.ok(searchCalculators('IMC').some((c) => c.id === 'bmi'));
+  assert.ok(searchCalculators('مؤشر كتلة الجسم').some((c) => c.id === 'bmi'));
+
+  assert.ok(searchCalculators('TDEE').some((c) => c.id === 'tdee'));
+  assert.ok(searchCalculators('BMR').some((c) => c.id === 'bmr'));
+  assert.ok(searchCalculators('protein').some((c) => c.id === 'protein'));
+  assert.ok(searchCalculators('water').some((c) => c.id === 'water'));
+  assert.ok(searchCalculators('ماء').some((c) => c.id === 'water'));
+  assert.equal(searchCalculators('zzzz-nonexistent-calc').length, 0);
+});
+
