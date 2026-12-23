@@ -15,7 +15,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
       fr: 'Composition Alimentaire & Facteurs de Rendement',
       ar: 'تركيب الأغذية وعوامل تغير الرطوبة',
     },
-    author: 'Mizan Nutrition Curriculum Team',
+    author: 'MIZANUTRA Curriculum Team',
     publishedDate: '2026-09-14',
     readTimeMin: 1,
     status: 'published',

@@ -95,7 +95,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
       ar: 'يضع المعايير الدولية للتمييز بين الأغذية النيئة والمطبوخة وتطبيق عوامل تغير الرطوبة والاحتفاظ بالمغذيات في الوصفات.',
     },
     scientificRelevance: {
-      en: 'Directly governs the raw-vs-cooked separation and recipe builder math used across Mizan Nutrition.',
+      en: 'Directly governs the raw-vs-cooked separation and recipe builder math used across MIZANUTRA.',
       fr: 'Régit directement la séparation cru/cuit et le calcul du créateur de recettes de la plateforme.',
       ar: 'يُعد الأساس المنهجي لفصل النيء عن المطبوخ وحسابات مُنشئ الوصفات في المنصة.',
     },
@@ -227,7 +227,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
       ar: 'يوضح أن معادلات تقدير الأيض والطاقة تعطي متوسطات بهامش خطأ ±10–15% ولا تُغني عن التقييم السريري الفردي.',
     },
     scientificRelevance: {
-      en: 'Supports the explicit limitation disclosures on every calculator across Mizan Nutrition.',
+      en: 'Supports the explicit limitation disclosures on every calculator across MIZANUTRA.',
       fr: 'Appuie les avertissements méthodologiques affichés sur chaque calculateur de la plateforme.',
       ar: 'يدعم التوضيحات المنهجية وحدود الدقة المرفقة بكل حاسبة في المنصة.',
     },
