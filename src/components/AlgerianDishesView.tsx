@@ -860,60 +860,94 @@ export function AlgerianDishesView({
                     </div>
 
                     {/* Core Nutrient Readout Grid with muted units & semantic sodium tone */}
-                    <dl className="grid grid-cols-3 gap-x-2 gap-y-2.5 border-y border-[var(--mz-border)] py-3 sm:grid-cols-[1.25fr_1fr_1fr_0.9fr_1.15fr]">
-                      <div className="min-w-0">
-                        <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
-                          {tr('Energy', 'Énergie', 'الطاقة')}
-                        </dt>
-                        <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--mz-ink-strong)]">
-                          {renderMetricWithMutedUnit(dish.per100g.energyKcal, dish.servingSizeG, 0, 'kcal')}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
-                          {tr('Protein', 'Protéines', 'بروتين')}
-                        </dt>
-                        <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--mz-ink-strong)]">
-                          {renderMetricWithMutedUnit(dish.per100g.proteinG, dish.servingSizeG, 1, 'g')}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
-                          {tr('Carbs', 'Glucides', 'كربو')}
-                        </dt>
-                        <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--mz-ink-strong)]">
-                          {renderMetricWithMutedUnit(dish.per100g.carbsG, dish.servingSizeG, 1, 'g')}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
-                          {tr('Fiber', 'Fibres', 'ألياف')}
-                        </dt>
-                        <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--mz-ink-strong)]">
-                          {renderMetricWithMutedUnit(dish.per100g.fiberG, dish.servingSizeG, 1, 'g')}
-                        </dd>
-                      </div>
-                      <div className="min-w-0" title={mineralTitle('sodiumMg', dish.per100g.sodiumMg, dish.servingSizeG, dish.nutrientRanges)}>
-                        <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
-                          {tr('Sodium', 'Sodium', 'صوديوم')}
-                        </dt>
-                        <dd className={`whitespace-nowrap text-[13px] font-semibold tabular-nums ${getClinicalMineralTextClass(naTier)}`}>
-                          {naRangeStr ? (
-                            <>
-                              <span>{naRangeStr}</span>
-                              <span className="ms-0.5 text-[11px] font-normal text-[var(--mz-subtle)]">mg</span>
-                            </>
-                          ) : (
-                            renderMetricWithMutedUnit(dish.per100g.sodiumMg, dish.servingSizeG, 0, 'mg')
-                          )}
-                        </dd>
-                        {naWhoPct !== null && (
-                          <dd className="mt-0.5 text-[10px] font-normal text-[var(--mz-subtle)] tabular-nums">
-                            {naWhoPct}% {tr(`WHO (${dish.servingSizeG}g)`, `OMS (${dish.servingSizeG}g)`, `من الصحة العالمية (${dish.servingSizeG}غ)`)}
+                    <div className="border-y border-[var(--mz-border)] py-3">
+                      <dl className="grid grid-cols-3 gap-x-2 gap-y-2.5 sm:grid-cols-[1.25fr_1fr_1fr_0.9fr_1.15fr]">
+                        <div className="min-w-0">
+                          <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
+                            {tr('Energy', 'Énergie', 'الطاقة')}
+                          </dt>
+                          <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--mz-ink-strong)]">
+                            {renderMetricWithMutedUnit(dish.per100g.energyKcal, dish.servingSizeG, 0, 'kcal')}
                           </dd>
-                        )}
-                      </div>
-                    </dl>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
+                            {tr('Protein', 'Protéines', 'بروتين')}
+                          </dt>
+                          <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--mz-ink-strong)]">
+                            {renderMetricWithMutedUnit(dish.per100g.proteinG, dish.servingSizeG, 1, 'g')}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
+                            {tr('Carbs', 'Glucides', 'كربو')}
+                          </dt>
+                          <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--mz-ink-strong)]">
+                            {renderMetricWithMutedUnit(dish.per100g.carbsG, dish.servingSizeG, 1, 'g')}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
+                            {tr('Fiber', 'Fibres', 'ألياف')}
+                          </dt>
+                          <dd className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--mz-ink-strong)]">
+                            {renderMetricWithMutedUnit(dish.per100g.fiberG, dish.servingSizeG, 1, 'g')}
+                          </dd>
+                        </div>
+                        <div className="min-w-0" title={mineralTitle('sodiumMg', dish.per100g.sodiumMg, dish.servingSizeG, dish.nutrientRanges)}>
+                          <dt className="truncate text-[11px] font-medium text-[var(--mz-subtle)]">
+                            {tr('Sodium', 'Sodium', 'صوديوم')}
+                          </dt>
+                          <dd className={`whitespace-nowrap text-[13px] font-semibold tabular-nums ${getClinicalMineralTextClass(naTier)}`}>
+                            {naRangeStr && dish.per100g.sodiumMg !== null ? (
+                              <span dir="ltr" className="inline-block">
+                                <span>~{formatNutrientValue(scaleNullableNutrient(dish.per100g.sodiumMg, dish.servingSizeG, basis, 0), 0, lang)}</span>
+                                <span className="ms-0.5 text-[11px] font-normal text-[var(--mz-subtle)]">mg</span>
+                              </span>
+                            ) : naRangeStr ? (
+                              <>
+                                <span>{naRangeStr}</span>
+                                <span className="ms-0.5 text-[11px] font-normal text-[var(--mz-subtle)]">mg</span>
+                              </>
+                            ) : (
+                              renderMetricWithMutedUnit(dish.per100g.sodiumMg, dish.servingSizeG, 0, 'mg')
+                            )}
+                          </dd>
+                          {!naRangeStr && naWhoPct !== null && (
+                            <dd className="mt-0.5 text-[10px] font-normal text-[var(--mz-subtle)] tabular-nums">
+                              {naWhoPct}% {tr(`WHO (${dish.servingSizeG}g)`, `OMS (${dish.servingSizeG}g)`, `من الصحة العالمية (${dish.servingSizeG}غ)`)}
+                            </dd>
+                          )}
+                        </div>
+                      </dl>
+                      {naRangeStr && dish.per100g.sodiumMg !== null && (() => {
+                        const srvNaMg = scaleNullableNutrient(dish.per100g.sodiumMg, dish.servingSizeG, 'perServing', 0);
+                        const srvNaRangeStr = formatNutrientRange(dish.nutrientRanges?.sodiumMg, dish.servingSizeG, 'perServing', 0);
+                        return (
+                          <p className="mt-2.5 border-t border-[var(--mz-border)] pt-2 text-[11px] leading-snug text-[var(--mz-muted)] tabular-nums">
+                            <span className="font-medium text-[var(--mz-ink)]">
+                              {tr('Sodium', 'Sodium', 'الصوديوم')}{' '}
+                              <span dir="ltr" className="inline-block">~{formatNutrientValue(srvNaMg, 0, lang)} mg</span>
+                            </span>{' '}
+                            {srvNaRangeStr && (
+                              <>
+                                ({tr(`range ${srvNaRangeStr} mg`, `plage ${srvNaRangeStr} mg`, `النطاق ${srvNaRangeStr} مغ`)})
+                              </>
+                            )}
+                            {naWhoPct !== null && (
+                              <>
+                                {' '}≈ {naWhoPct}%{' '}
+                                {tr(
+                                  `of WHO daily limit (${dish.servingSizeG} g)`,
+                                  `de la limite OMS (${dish.servingSizeG} g)`,
+                                  `من الحد اليومي (${dish.servingSizeG} غ)`
+                                )}
+                              </>
+                            )}
+                          </p>
+                        );
+                      })()}
+                    </div>
 
                     {/* Lightweight Inline Macro Share Bar (when P/C/F are all available) */}
                     {dish.per100g.proteinG !== null &&
@@ -1541,10 +1575,22 @@ export function AlgerianDishesView({
                                 </td>
                                 <td className="px-3.5 py-2.5 text-end text-[var(--mz-ink)]">
                                   {range100g ? (
-                                    <>
-                                      {range100g}{' '}
-                                      <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
-                                    </>
+                                    mineralKey === 'sodiumMg' && raw !== null ? (
+                                      <div>
+                                        <span dir="ltr" className="inline-block">
+                                          ~{formatNutrientValue(raw, d, lang)}{' '}
+                                          <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
+                                        </span>
+                                        <div className="mt-0.5 font-sans text-[11px] font-normal text-[var(--mz-muted)]">
+                                          ({tr(`range ${range100g} ${unit}`, `plage ${range100g} ${unit}`, `النطاق ${range100g} مغ`)})
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <>
+                                        {range100g}{' '}
+                                        <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
+                                      </>
+                                    )
                                   ) : raw === null ? (
                                     <span className="font-sans text-xs font-normal text-[var(--mz-subtle)]">
                                       {formatNutrientValue(null, d, lang)}
@@ -1558,21 +1604,42 @@ export function AlgerianDishesView({
                                 </td>
                                 <td className={`px-3.5 py-2.5 text-end font-semibold ${tier ? tone : 'text-[var(--mz-primary)]'}`}>
                                   {rangeSrv ? (
-                                    <div>
-                                      <span>
-                                        {rangeSrv}{' '}
-                                        <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
-                                      </span>
-                                      {whoNaPct !== null && (
-                                        <div className="mt-0.5 font-sans text-[11px] font-normal text-[var(--mz-muted)]">
-                                          {whoNaPct}% {tr(
-                                            `of WHO daily limit (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString()} mg)`,
-                                            `de la limite OMS (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString('fr-FR')} mg/j)`,
-                                            `من الحد اليومي لمنظمة الصحة العالمية (${WHO_SODIUM_DAILY_LIMIT_MG} مغ)`
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
+                                    mineralKey === 'sodiumMg' && srv !== null ? (
+                                      <div data-testid="modal-sodium-estimate">
+                                        <span dir="ltr" className="inline-block">
+                                          ~{formatNutrientValue(srv, d, lang)}{' '}
+                                          <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
+                                        </span>
+                                        <span className="ms-1.5 font-sans text-[11px] font-normal text-[var(--mz-muted)]">
+                                          ({tr(`range ${rangeSrv} ${unit}`, `plage ${rangeSrv} ${unit}`, `النطاق ${rangeSrv} مغ`)})
+                                        </span>
+                                        {whoNaPct !== null && (
+                                          <div className="mt-0.5 font-sans text-[11px] font-normal text-[var(--mz-muted)]">
+                                            ≈ {whoNaPct}% {tr(
+                                              `of WHO daily limit (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString()} mg)`,
+                                              `de la limite OMS (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString('fr-FR')} mg/j)`,
+                                              `من الحد اليومي لمنظمة الصحة العالمية (${WHO_SODIUM_DAILY_LIMIT_MG} مغ)`
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <div>
+                                        <span>
+                                          {rangeSrv}{' '}
+                                          <span className="text-[11px] font-normal text-[var(--mz-subtle)]">{unit}</span>
+                                        </span>
+                                        {whoNaPct !== null && (
+                                          <div className="mt-0.5 font-sans text-[11px] font-normal text-[var(--mz-muted)]">
+                                            {whoNaPct}% {tr(
+                                              `of WHO daily limit (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString()} mg)`,
+                                              `de la limite OMS (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString('fr-FR')} mg/j)`,
+                                              `من الحد اليومي لمنظمة الصحة العالمية (${WHO_SODIUM_DAILY_LIMIT_MG} مغ)`
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    )
                                   ) : srv === null ? (
                                     <span className="font-sans text-xs font-normal text-[var(--mz-subtle)]">
                                       {formatNutrientValue(null, d, lang)}

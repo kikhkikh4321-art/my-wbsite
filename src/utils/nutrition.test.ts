@@ -679,6 +679,11 @@ test('Glycemic Load, WHO Sodium %, and serving-size mineral consistency on verif
 
   // WHO sodium limit (2,000 mg) & consistent per-serving mineral tiers
   assert.equal(calculateWhoSodiumPercentPerServing(186, 350), 33);
+  assert.equal(calculateWhoSodiumPercentPerServing(181, 350), 32);
+  // Rounding consistency: displayed integer mg divided by 2000 matches displayed %
+  assert.equal(Math.round((Math.round((186 * 350) / 100) / 2000) * 100), calculateWhoSodiumPercentPerServing(186, 350));
+  assert.equal(Math.round((Math.round((181 * 350) / 100) / 2000) * 100), calculateWhoSodiumPercentPerServing(181, 350));
+  assert.equal(Math.round((Math.round((28 * 35) / 100) / 2000) * 100), calculateWhoSodiumPercentPerServing(28, 35));
   assert.equal(getClinicalMineralTierForServing('sodiumMg', 186, 350), 'high');
   assert.equal(getClinicalMineralTierForServing('potassiumMg', 146, 350), 'high');
   assert.equal(getClinicalMineralTierForServing('phosphorusMg', 72, 350), 'high');

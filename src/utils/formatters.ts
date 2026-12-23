@@ -77,7 +77,7 @@ export function calculateWhoSodiumPercentPerServing(
   ) {
     return null;
   }
-  const mgPerServing = (sodiumPer100g * servingSizeG) / 100;
+  const mgPerServing = Math.round((sodiumPer100g * servingSizeG) / 100);
   return Math.round((mgPerServing / WHO_SODIUM_DAILY_LIMIT_MG) * 100);
 }
 
