@@ -270,6 +270,13 @@ export type ArticleCategory =
   | 'student_lesson'
   | 'clinical_note';
 
+export type EducationalArticleReference = {
+  title: string;
+  organization: string;
+  year: number;
+  url: string;
+};
+
 export type EducationalArticle = {
   id: string;
   title: LocalizedText;
@@ -278,10 +285,12 @@ export type EducationalArticle = {
   topic: LocalizedText;
   author: string;
   publishedDate: string;
+  lastUpdated?: string;
   readTimeMin: number;
   status: 'published' | 'draft';
   summary: LocalizedText;
   body: LocalizedText;
+  references?: EducationalArticleReference[];
   isCustom?: boolean;
 };
 

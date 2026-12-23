@@ -730,8 +730,18 @@ export function LibraryAndCmsView({
                       <h2 className="mt-2 font-display text-2xl font-semibold leading-snug text-[var(--mz-ink-strong)] sm:text-3xl">
                         {pickText(activeArticle.title, lang)}
                       </h2>
-                      <p className="mt-1.5 text-xs text-[var(--mz-muted)]">
-                        {activeArticle.author} · {pickText(activeArticle.topic, lang)}
+                      <p
+                        data-testid="article-byline"
+                        className="mt-2 text-xs font-medium text-[var(--mz-ink-strong)]"
+                      >
+                        {tr(
+                          'By MIZANUTRA team · Last updated 23 December 2026',
+                          'Par l’équipe MIZANUTRA · Dernière mise à jour : 23 décembre 2026',
+                          'بقلم فريق MIZANUTRA · آخر تحديث: 23 ديسمبر 2026'
+                        )}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--mz-muted)]">
+                        {pickText(activeArticle.topic, lang)}
                       </p>
                     </div>
 
@@ -741,6 +751,49 @@ export function LibraryAndCmsView({
                     <div className="whitespace-pre-line text-[15px] leading-[1.8] text-[var(--mz-ink-strong)]">
                       {pickText(activeArticle.body, lang)}
                     </div>
+
+                    <section
+                      data-testid="article-references"
+                      aria-labelledby="article-references-heading"
+                      className="space-y-3 border-t border-[var(--mz-border)] pt-5"
+                    >
+                      <h3
+                        id="article-references-heading"
+                        className="font-display text-lg font-semibold text-[var(--mz-ink-strong)]"
+                      >
+                        {tr('References', 'Références', 'المراجع')}
+                      </h3>
+                      {activeArticle.references && activeArticle.references.length > 0 ? (
+                        <ul className="space-y-2 text-sm text-[var(--mz-muted)]">
+                          {activeArticle.references.map((ref) => (
+                            <li key={ref.url} className="leading-relaxed">
+                              <a
+                                href={ref.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-baseline gap-1.5 font-medium text-[var(--mz-info-text)] hover:underline"
+                              >
+                                <span>
+                                  {ref.title} ({ref.organization}, {ref.year})
+                                </span>
+                                <ExternalLink className="h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p
+                          data-testid="article-references-pending"
+                          className="inline-flex rounded-md border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-mod-text)]"
+                        >
+                          {tr(
+                            'Draft — references pending',
+                            'Brouillon — références en attente',
+                            'مسودة — المراجع قيد الإضافة'
+                          )}
+                        </p>
+                      )}
+                    </section>
                   </div>
                 ) : (
                   <p className="text-sm text-[var(--mz-muted)]">

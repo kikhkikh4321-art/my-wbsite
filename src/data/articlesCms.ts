@@ -17,6 +17,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     },
     author: 'MIZANUTRA Curriculum Team',
     publishedDate: '2026-09-14',
+    lastUpdated: '2026-12-23',
     readTimeMin: 1,
     status: 'published',
     summary: {
@@ -29,6 +30,14 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
       fr: 'Dans la cuisine algérienne, céréales et légumineuses subissent d’importantes variations d’hydratation. La semoule sèche contient 72,8 g de glucides pour 100 g, contre 23,2 g une fois cuite à la vapeur (~73 % d’eau). À l’inverse, le blanc de poulet grillé perd ~25 % d’eau, concentrant les protéines de 22,5 g à 31,0 g/100 g. Il faut toujours vérifier l’état cru ou cuit avant tout calcul diététique.',
       ar: 'في المطبخ الجزائري، تتغير رطوبة الحبوب والبقوليات بشكل كبير أثناء الطهي. يحتوي 100 غ من السميد الجاف على 72.8 غ كربوهيدرات، بينما ينخفض في الكسكس المفوّر إلى 23.2 غ لكل 100 غ بسبب امتصاص الماء (~73% رطوبة). وعلى العكس، يفقد صدر الدجاج المشوي ~25% من مائه فيرتفع تركيز البروتين من 22.5 غ إلى 31.0 غ لكل 100 غ. لذا يجب دائماً التحقق من حالة الغذاء (نيء أم مطبوخ) قبل حساب المغذيات.',
     },
+    references: [
+      {
+        title: 'FAO/INFOODS Guidelines for Food Matching (Version 1.2)',
+        organization: 'FAO/INFOODS',
+        year: 2012,
+        url: 'https://www.fao.org/infoods/infoods/standards-guidelines/en/',
+      },
+    ],
   },
   {
     id: 'art-algerian-broth-sodium',
@@ -46,6 +55,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     },
     author: 'Clinical Nutrition Editorial Desk',
     publishedDate: '2026-10-02',
+    lastUpdated: '2026-12-23',
     readTimeMin: 1,
     status: 'published',
     summary: {
@@ -58,6 +68,14 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
       fr: 'Dans la Chorba Frik, le Tajine Zitoune ou la Chakhchoukha, le sodium provient rarement des légumes ou viandes bruts, mais des cubes de bouillon, olives en saumure, concentrés salés et de la réduction des sauces. Un double blanchiment des olives et l’usage généreux de cannelle, carvi, ail, coriandre et citron permettent de réduire nettement le sel sans perdre l’authenticité du plat.',
       ar: 'في الشربة فريك وطاجين الزيتون والشخشوخة، لا يأتي الصوديوم أساساً من الخضار أو اللحم الطازج، بل من مكعبات المرق الجاهزة والزيتون المخلل ومعجون الطماطم المملح وتبخّر المرق. إن غلي الزيتون مرتين مع تغيير الماء، والاعتماد على القرفة والكروية والثوم والقزبر والليمون، يمكّن الأسرة من خفض الملح بشكل ملموس مع الحفاظ على أصالة الطبق.',
     },
+    references: [
+      {
+        title: 'Guideline: Sodium Intake for Adults and Children',
+        organization: 'World Health Organization (WHO)',
+        year: 2012,
+        url: 'https://www.who.int/publications/i/item/9789241504836',
+      },
+    ],
   },
   {
     id: 'art-ckd-legumes-nuance',
@@ -75,6 +93,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     },
     author: 'Renal Nutrition Working Synthesis',
     publishedDate: '2026-10-20',
+    lastUpdated: '2026-12-23',
     readTimeMin: 1,
     status: 'published',
     summary: {
@@ -87,6 +106,20 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
       fr: 'Les plats algériens comme la Loubia et la Harira reposent sur les haricots blancs, lentilles et pois chiches. Si les valeurs sèches paraissent très élevées, deux nuances cliniques s’imposent : le trempage et la cuisson à l’eau jetée réduisent le potassium, et le phosphore végétal (phytates) est bien moins absorbé (~20–40 %) que les additifs phosphatés industriels (>90 %). Les bilans sanguins individuels restent déterminants.',
       ar: 'تعتمد أطباق مثل اللوبيا والحريرة على الفاصولياء والعدس والحمص. ورغم ارتفاع أرقام البوتاسيوم والفوسفور في البقوليات الجافة، إلا أن التقييم السريري يراعي أمرين: أولاً أن النقع والتخلص من ماء السلق يخفض البوتاسيوم؛ وثانياً أن امتصاص الفوسفور النباتي (20–40%) أقل بكثير من مضافات الفوسفات الصناعية (>90%) في الأجبان المصنعة. تبقى التحاليل الفردية وتوجيه الطبيب هما الأساس.',
     },
+    references: [
+      {
+        title: 'KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease',
+        organization: 'KDIGO',
+        year: 2024,
+        url: 'https://kdigo.org/guidelines/ckd-evaluation-and-management/',
+      },
+      {
+        title: 'Guideline: Potassium Intake for Adults and Children',
+        organization: 'World Health Organization (WHO)',
+        year: 2012,
+        url: 'https://www.who.int/publications/i/item/9789241504829',
+      },
+    ],
   },
   {
     id: 'art-portion-balance-guide',
@@ -104,6 +137,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     },
     author: 'Mizan Editorial Team',
     publishedDate: '2026-11-05',
+    lastUpdated: '2026-12-23',
     readTimeMin: 1,
     status: 'published',
     summary: {
@@ -116,5 +150,6 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
       fr: 'La cuisine algérienne repose naturellement sur des piliers méditerranéens : légumineuses, herbes, huile d’olive vierge et légumes mijotés. Plutôt que d’exclure les plats traditionnels, l’équilibre passe par l’assiette : moitié légumes cuits ou crudités, un quart protéines/légumineuses et un quart féculents (semoule, rechta ou pain complet).',
       ar: 'يحمل المطبخ الجزائري ركائز غذائية متميزة مثل البقوليات والأعشاب وزيت الزيتون والخضار المطهوة. وبدلاً من التخلي عن الأطباق التقليدية، يركز التوازن العملي على تقسيم الصحن: نصفه خضار مطهوة أو سلطة، وربعه بروتين أو بقوليات، وربعه نشويات (كسكس، رشتة أو خبز كامل) بكمية مدروسة.',
     },
+    references: [],
   },
 ];
