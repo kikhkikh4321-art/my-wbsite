@@ -23,6 +23,7 @@ import {
 } from '../utils/calculators';
 import { ScientificTooltip } from './ScientificComponents';
 import { MedicalDisclaimerBanner } from './MedicalDisclaimerBanner';
+import { loadCalculatorInputs, saveCalculatorInputs } from '../utils/storage';
 
 export type CalculatorId =
   | 'bmi'
@@ -269,29 +270,34 @@ export function CalculatorsView({
     if (initialCalculator) setActiveId(initialCalculator);
   }, [initialCalculator]);
 
-  // Shared numeric states (start empty so no result is shown until the user enters their own values)
-  const [weightStr, setWeightStr] = useState('');
-  const [heightStr, setHeightStr] = useState('');
-  const [ageStr, setAgeStr] = useState('');
-  const [sex, setSex] = useState<SexOption>('male');
-  const [activity, setActivity] = useState<ActivityLevel>('moderate');
-  const [goal, setGoal] = useState<CalorieGoal>('maintain');
-  const [tdeeOverrideStr, setTdeeOverrideStr] = useState('');
-  const [proteinFactorStr, setProteinFactorStr] = useState('');
-  const [targetKcalStr, setTargetKcalStr] = useState('');
-  const [carbPctStr, setCarbPctStr] = useState('');
-  const [fatPctStr, setFatPctStr] = useState('');
-  const [macroProtPctStr, setMacroProtPctStr] = useState('');
-  const [macroCarbPctStr, setMacroCarbPctStr] = useState('');
-  const [macroFatPctStr, setMacroFatPctStr] = useState('');
-  const [exerciseMinStr, setExerciseMinStr] = useState('');
-  const [initWeightStr, setInitWeightStr] = useState('');
-  const [currWeightStr, setCurrWeightStr] = useState('');
+  // Hydrate persisted calculator inputs once per mount (survives navigation & reload)
+  const [initialInputs] = useState(() => loadCalculatorInputs());
+
+  // Shared numeric states (start empty until user enters values; persisted in localStorage)
+  const [weightStr, setWeightStr] = useState(initialInputs.weightStr);
+  const [heightStr, setHeightStr] = useState(initialInputs.heightStr);
+  const [ageStr, setAgeStr] = useState(initialInputs.ageStr);
+  const [sex, setSex] = useState<SexOption>(initialInputs.sex);
+  const [activity, setActivity] = useState<ActivityLevel>(initialInputs.activity);
+  const [goal, setGoal] = useState<CalorieGoal>(initialInputs.goal);
+  const [tdeeOverrideStr, setTdeeOverrideStr] = useState(initialInputs.tdeeOverrideStr);
+  const [proteinFactorStr, setProteinFactorStr] = useState(initialInputs.proteinFactorStr);
+  const [targetKcalStr, setTargetKcalStr] = useState(initialInputs.targetKcalStr);
+  const [carbPctStr, setCarbPctStr] = useState(initialInputs.carbPctStr);
+  const [fatPctStr, setFatPctStr] = useState(initialInputs.fatPctStr);
+  const [macroProtPctStr, setMacroProtPctStr] = useState(initialInputs.macroProtPctStr);
+  const [macroCarbPctStr, setMacroCarbPctStr] = useState(initialInputs.macroCarbPctStr);
+  const [macroFatPctStr, setMacroFatPctStr] = useState(initialInputs.macroFatPctStr);
+  const [exerciseMinStr, setExerciseMinStr] = useState(initialInputs.exerciseMinStr);
+  const [initWeightStr, setInitWeightStr] = useState(initialInputs.initWeightStr);
+  const [currWeightStr, setCurrWeightStr] = useState(initialInputs.currWeightStr);
 
   // Optional clinical safety flags (pregnancy/lactation, CKD, diabetes)
-  const [flagPregnantOrLactating, setFlagPregnantOrLactating] = useState(false);
-  const [flagCkd, setFlagCkd] = useState(false);
-  const [flagDiabetes, setFlagDiabetes] = useState(false);
+  const [flagPregnantOrLactating, setFlagPregnantOrLactating] = useState(
+    initialInputs.flagPregnantOrLactating
+  );
+  const [flagCkd, setFlagCkd] = useState(initialInputs.flagCkd);
+  const [flagDiabetes, setFlagDiabetes] = useState(initialInputs.flagDiabetes);
 
   // Portion calculator states
   const portionItems = useMemo(() => {
@@ -317,9 +323,9 @@ export function CalculatorsView({
   }, [dishes, foods, lang]);
 
   const [selectedPortionKey, setSelectedPortionKey] = useState(
-    initialPortionTargetId ?? 'dish:couscous-algerois'
+    initialPortionTargetId ?? initialInputs.selectedPortionKey
   );
-  const [portionGramsStr, setPortionGramsStr] = useState('');
+  const [portionGramsStr, setPortionGramsStr] = useState(initialInputs.portionGramsStr);
 
   useEffect(() => {
     if (initialPortionTargetId) {
@@ -328,6 +334,56 @@ export function CalculatorsView({
       if (found) setPortionGramsStr(String(found.defaultG));
     }
   }, [initialPortionTargetId, portionItems]);
+
+  useEffect(() => {
+    saveCalculatorInputs({
+      weightStr,
+      heightStr,
+      ageStr,
+      sex,
+      activity,
+      goal,
+      tdeeOverrideStr,
+      proteinFactorStr,
+      targetKcalStr,
+      carbPctStr,
+      fatPctStr,
+      macroProtPctStr,
+      macroCarbPctStr,
+      macroFatPctStr,
+      exerciseMinStr,
+      initWeightStr,
+      currWeightStr,
+      flagPregnantOrLactating,
+      flagCkd,
+      flagDiabetes,
+      selectedPortionKey,
+      portionGramsStr,
+    });
+  }, [
+    weightStr,
+    heightStr,
+    ageStr,
+    sex,
+    activity,
+    goal,
+    tdeeOverrideStr,
+    proteinFactorStr,
+    targetKcalStr,
+    carbPctStr,
+    fatPctStr,
+    macroProtPctStr,
+    macroCarbPctStr,
+    macroFatPctStr,
+    exerciseMinStr,
+    initWeightStr,
+    currWeightStr,
+    flagPregnantOrLactating,
+    flagCkd,
+    flagDiabetes,
+    selectedPortionKey,
+    portionGramsStr,
+  ]);
 
   const parseInput = (raw: string): number => (raw.trim() === '' ? Number.NaN : Number(raw));
 
