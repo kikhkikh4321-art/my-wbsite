@@ -263,35 +263,68 @@ export function FoodDatabaseView({
             {t.dataSourceNote}
           </p>
 
-          <div
-            className="inline-flex rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5"
-            role="group"
-            aria-label="Raw or cooked filter"
-          >
-            {(['all', 'raw', 'cooked'] as const).map((st) => {
-              const active = stateFilter === st;
-              const label =
-                st === 'all'
-                  ? tr('All States', 'Tous', 'الكل')
-                  : st === 'raw'
-                  ? t.rawState
-                  : t.cookedState;
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setStateFilter(st)}
-                  aria-pressed={active}
-                  className={`shrink-0 cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
-                    active
-                      ? 'bg-[var(--mz-surface)] text-[var(--mz-primary)] shadow-xs'
-                      : 'text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
+          <div className="flex flex-col items-start gap-1.5 sm:items-end">
+            <div
+              data-testid="raw-cooked-filter-group"
+              className={`inline-flex rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5 ${
+                datasetTab === 'extended' ? 'opacity-60' : ''
+              }`}
+              role="group"
+              aria-label="Raw or cooked filter"
+              aria-disabled={datasetTab === 'extended'}
+              title={
+                datasetTab === 'extended'
+                  ? tr(
+                      'Raw/Cooked filter applies to plain foods only',
+                      'Le filtre Cru/Cuit s’applique uniquement aux aliments simples',
+                      'تصفية نيء/مطبوخ تنطبق على الأطعمة الأساسية فقط'
+                    )
+                  : undefined
+              }
+            >
+              {(['all', 'raw', 'cooked'] as const).map((st) => {
+                const isDisabled = datasetTab === 'extended';
+                const active = !isDisabled && stateFilter === st;
+                const label =
+                  st === 'all'
+                    ? tr('All States', 'Tous', 'الكل')
+                    : st === 'raw'
+                    ? t.rawState
+                    : t.cookedState;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => {
+                      if (!isDisabled) setStateFilter(st);
+                    }}
+                    aria-pressed={active}
+                    className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
+                      isDisabled
+                        ? 'cursor-not-allowed text-[var(--mz-subtle)]'
+                        : active
+                        ? 'cursor-pointer bg-[var(--mz-surface)] text-[var(--mz-primary)] shadow-xs'
+                        : 'cursor-pointer text-[var(--mz-muted)] hover:text-[var(--mz-ink-strong)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            {datasetTab === 'extended' && (
+              <p
+                data-testid="raw-cooked-disabled-note"
+                className="max-w-xs text-[11px] leading-snug text-[var(--mz-subtle)] sm:text-end"
+              >
+                {tr(
+                  'Applies to plain foods only (most processed & composite foods have no raw/cooked state).',
+                  'S’applique uniquement aux aliments simples (la plupart des aliments transformés et composés n’ont pas d’état cru/cuit).',
+                  'ينطبق على الأطعمة الأساسية فقط (معظم الأطعمة المصنعة والمركبة ليس لها حالة نيئة/مطبوخة).'
+                )}
+              </p>
+            )}
           </div>
         </div>
       </div>
