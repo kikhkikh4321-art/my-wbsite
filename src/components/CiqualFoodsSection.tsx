@@ -19,6 +19,7 @@ import {
   loadCiqualCategoryChunk,
   loadCiqualSearchIndex,
   matchesCiqualSearch,
+  matchesCiqualStateFilter,
 } from '../utils/ciqualHelpers';
 import { CiqualDetailCard } from './CiqualDetailCard';
 
@@ -28,6 +29,7 @@ interface CiqualFoodsSectionProps {
   lang: Language;
   tier: CiqualTier;
   query: string;
+  stateFilter?: 'all' | 'raw' | 'cooked';
   onClearQuery?: () => void;
   onNavigateToContact?: () => void;
   onMatchCountChange?: (count: number) => void;
@@ -38,6 +40,7 @@ export function CiqualFoodsSection({
   lang,
   tier,
   query,
+  stateFilter = 'all',
   onClearQuery,
   onNavigateToContact,
   onMatchCountChange,
@@ -65,10 +68,10 @@ export function CiqualFoodsSection({
     setSelectedRecord(null);
   }, [tier]);
 
-  // Reset page when query or category changes
+  // Reset page when query, category, or state filter changes
   useEffect(() => {
     setPage(1);
-  }, [query, selectedCategory]);
+  }, [query, selectedCategory, stateFilter]);
 
   // Lazy-load compact search index on mount
   useEffect(() => {
@@ -98,11 +101,12 @@ export function CiqualFoodsSection({
     const trimmed = query.trim();
     return searchIndex.filter((entry) => {
       if (entry.t !== tier) return false;
+      if (!matchesCiqualStateFilter(entry.sn, stateFilter)) return false;
       if (selectedCategory !== 'all' && entry.cat !== selectedCategory) return false;
       if (trimmed && !matchesCiqualSearch(trimmed, entry)) return false;
       return true;
     });
-  }, [searchIndex, tier, selectedCategory, query]);
+  }, [searchIndex, tier, selectedCategory, query, stateFilter]);
 
   useEffect(() => {
     onMatchCountChange?.(filteredEntries.length);
@@ -159,12 +163,12 @@ export function CiqualFoodsSection({
     const map: Record<string, number> = {};
     if (!searchIndex) return map;
     for (const e of searchIndex) {
-      if (e.t === tier) {
+      if (e.t === tier && matchesCiqualStateFilter(e.sn, stateFilter)) {
         map[e.cat] = (map[e.cat] ?? 0) + 1;
       }
     }
     return map;
-  }, [searchIndex, tier]);
+  }, [searchIndex, tier, stateFilter]);
 
   const renderNutrientCell = (
     record: CiqualFoodRecord | undefined,
@@ -306,7 +310,7 @@ export function CiqualFoodsSection({
             )}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-            {(query.trim() || selectedCategory !== 'all') && (
+            {(query.trim() || selectedCategory !== 'all' || stateFilter !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
@@ -340,7 +344,7 @@ export function CiqualFoodsSection({
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
-            <span className="tabular-nums">
+            <span data-testid={`ciqual-count-${tier}`} className="tabular-nums">
               {filteredEntries.length} {tr('entries', 'entrées', 'سجلات')} ·{' '}
               {tr('Page', 'Page', 'صفحة')} {safePage} / {totalPages}
               {loadingChunks && (
@@ -350,6 +354,15 @@ export function CiqualFoodsSection({
                 </span>
               )}
             </span>
+            {stateFilter !== 'all' && (
+              <span data-testid={`ciqual-state-note-${tier}`} className="text-[11px] text-[var(--mz-muted)]">
+                {tr(
+                  `Filtered to ${stateFilter} Ciqual entries (items without a raw/cooked state are hidden).`,
+                  `Filtré sur les entrées Ciqual ${stateFilter === 'raw' ? 'crues' : 'cuites'} (les entrées sans état cru/cuit sont masquées).`,
+                  `مُصفّى حسب إدخالات Ciqual ${stateFilter === 'raw' ? 'النيئة' : 'المطبوخة'} (الإدخالات دون حالة نيئة/مطبوخة مخفية).`
+                )}
+              </span>
+            )}
           </div>
 
           <div className="mz-card max-h-[70vh] overflow-auto">

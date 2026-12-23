@@ -966,6 +966,7 @@ export function FoodDatabaseView({
               lang={lang}
               tier="core"
               query={query}
+              stateFilter={stateFilter}
               onClearQuery={resetAll}
               onNavigateToContact={onNavigateToContact}
               onMatchCountChange={setCiqualCoreMatchCount}

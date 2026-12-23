@@ -214,6 +214,38 @@ export function formatCiqualStateLabel(stateFromName: string, lang: Language): s
     .join(' / ');
 }
 
+const CIQUAL_COOKED_STATE_TOKENS = new Set([
+  'cooked',
+  'boiled',
+  'steamed',
+  'grilled',
+  'fried',
+  'roasted',
+  'baked',
+  'braised',
+  'stewed',
+]);
+
+/**
+ * Matches a Ciqual entry's `state_from_name` against the Raw/Cooked filter.
+ * Entries without an explicit raw/cooked state (e.g. empty, dried, canned, flour)
+ * match only when stateFilter is 'all'.
+ */
+export function matchesCiqualStateFilter(
+  stateFromName: string,
+  stateFilter: 'all' | 'raw' | 'cooked'
+): boolean {
+  if (stateFilter === 'all') return true;
+  if (!stateFromName) return false;
+  const tokens = stateFromName
+    .toLowerCase()
+    .split('|')
+    .map((tok) => tok.trim())
+    .filter(Boolean);
+  if (stateFilter === 'raw') return tokens.includes('raw');
+  return tokens.some((tok) => CIQUAL_COOKED_STATE_TOKENS.has(tok));
+}
+
 /**
  * Matches a Ciqual search index entry against a user query across name_en, name_fr, name_ar,
  * and every pipe-separated term in search_terms (strict fuzzy matching via matchesMultilingualSearch).

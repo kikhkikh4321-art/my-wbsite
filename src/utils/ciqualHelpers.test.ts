@@ -8,6 +8,7 @@ import {
   formatCiqualStateLabel,
   getCiqualDisplayName,
   matchesCiqualSearch,
+  matchesCiqualStateFilter,
   parseCiqualQualifiers,
   parseRfc4180Csv,
 } from './ciqualHelpers.ts';
@@ -167,4 +168,26 @@ test('Strict fuzzy matching rejects unrelated foods for "banana" and passes requ
       `Query "${q}" should match Chick pea, boiled/cooked in water (#20507)`
     );
   }
+});
+
+test('matchesCiqualStateFilter filters core entries by explicit raw/cooked tokens only', () => {
+  assert.equal(matchesCiqualStateFilter('', 'all'), true);
+  assert.equal(matchesCiqualStateFilter('', 'raw'), false);
+  assert.equal(matchesCiqualStateFilter('', 'cooked'), false);
+  assert.equal(matchesCiqualStateFilter('dried', 'raw'), false);
+  assert.equal(matchesCiqualStateFilter('canned', 'cooked'), false);
+  assert.equal(matchesCiqualStateFilter('raw', 'raw'), true);
+  assert.equal(matchesCiqualStateFilter('raw|frozen', 'raw'), true);
+  assert.equal(matchesCiqualStateFilter('raw|frozen', 'cooked'), false);
+  assert.equal(matchesCiqualStateFilter('cooked|boiled', 'cooked'), true);
+  assert.equal(matchesCiqualStateFilter('grilled|fried', 'cooked'), true);
+  assert.equal(matchesCiqualStateFilter('steamed', 'raw'), false);
+
+  const indexPath = path.join(process.cwd(), 'src', 'data', 'ciqual', 'search_index.json');
+  const core = (JSON.parse(fs.readFileSync(indexPath, 'utf8')) as CiqualSearchEntry[]).filter((e) => e.t === 'core');
+  const rawCount = core.filter((e) => matchesCiqualStateFilter(e.sn, 'raw')).length;
+  const cookedCount = core.filter((e) => matchesCiqualStateFilter(e.sn, 'cooked')).length;
+  assert.equal(core.length, 1861);
+  assert.ok(rawCount > 0 && rawCount < core.length);
+  assert.ok(cookedCount > 0 && cookedCount < core.length);
 });
