@@ -258,6 +258,12 @@ export function RecipeBuilderAndCompareView({
   const [compareBasis, setCompareBasis] = useState<'per100g' | 'perServing'>('per100g');
   const [chartMetric, setChartMetric] = useState<NutrientKey>('energyKcal');
   const [addCompareCandidate, setAddCompareCandidate] = useState('dish:couscous-kabyle');
+  const [duplicateCompareKey, setDuplicateCompareKey] = useState<string | null>(null);
+  const alreadyInCompareMsg = tr(
+    'Already in compare tray',
+    'Déjà dans le comparateur',
+    'موجود بالفعل في سلة المقارنة'
+  );
 
   const allComparableCatalog = useMemo(() => {
     const dishEntries = dishes.map((d) => ({
@@ -288,7 +294,7 @@ export function RecipeBuilderAndCompareView({
 
   const activeComparedItems = useMemo(
     () =>
-      compareIds
+      Array.from(new Set(compareIds))
         .map((id) => allComparableCatalog.find((c) => c.compareKey === id))
         .filter((x): x is NonNullable<typeof x> => Boolean(x)),
     [compareIds, allComparableCatalog]
@@ -911,7 +917,10 @@ export function RecipeBuilderAndCompareView({
               <select
                 id="compare-add-select"
                 value={addCompareCandidate}
-                onChange={(e) => setAddCompareCandidate(e.target.value)}
+                onChange={(e) => {
+                  setAddCompareCandidate(e.target.value);
+                  setDuplicateCompareKey(null);
+                }}
                 className="min-w-[240px] max-w-xl flex-1 rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-sm"
               >
                 {allComparableCatalog.map((item) => (
@@ -922,12 +931,19 @@ export function RecipeBuilderAndCompareView({
               </select>
               <button
                 type="button"
+                data-testid="compare-add-button"
                 onClick={() => {
-                  if (compareIds.includes(addCompareCandidate)) return;
-                  if (compareIds.length >= 4) {
-                    onSetCompareIds([...compareIds.slice(1), addCompareCandidate]);
+                  if (compareIds.includes(addCompareCandidate)) {
+                    setDuplicateCompareKey(addCompareCandidate);
+                    onNotify?.('info', alreadyInCompareMsg);
+                    return;
+                  }
+                  setDuplicateCompareKey(null);
+                  const uniqueExisting = Array.from(new Set(compareIds));
+                  if (uniqueExisting.length >= 4) {
+                    onSetCompareIds([...uniqueExisting.slice(1), addCompareCandidate]);
                   } else {
-                    onSetCompareIds([...compareIds, addCompareCandidate]);
+                    onSetCompareIds([...uniqueExisting, addCompareCandidate]);
                   }
                 }}
                 className="rounded-md bg-[var(--mz-btn-primary)] px-4 py-1.5 text-xs font-semibold text-white whitespace-nowrap shrink-0 hover:bg-[var(--mz-btn-primary-hover)]"
@@ -935,6 +951,15 @@ export function RecipeBuilderAndCompareView({
                 {t.addToCompare}
               </button>
             </div>
+            {duplicateCompareKey && compareIds.includes(duplicateCompareKey) && (
+              <p
+                role="status"
+                data-testid="compare-duplicate-notice"
+                className="rounded-md border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] px-3 py-2 text-xs font-medium text-[var(--mz-mod-text)]"
+              >
+                {alreadyInCompareMsg}
+              </p>
+            )}
           </section>
 
           {activeComparedItems.length === 0 ? (

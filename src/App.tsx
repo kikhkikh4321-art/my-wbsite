@@ -868,7 +868,7 @@ export default function App() {
               recipeFoods={recipeSelectableFoods}
               initialMode={builderCompareMode}
               compareIds={compareIds}
-              onSetCompareIds={setCompareIds}
+              onSetCompareIds={(ids) => setCompareIds(Array.from(new Set(ids)))}
               incomingRecipeFood={incomingRecipeFood}
               onClearIncomingFood={() => setIncomingRecipeFood(null)}
               onNotify={pushToast}
