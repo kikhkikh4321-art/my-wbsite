@@ -259,14 +259,6 @@ export function SiteFooter({
                   <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{tr('Contact Page', 'Formulaire de Contact', 'صفحة التواصل')}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('quality')}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:border-[var(--mz-primary)]"
-                >
-                  <ClipboardCheck className="h-3.5 w-3.5 text-[var(--mz-primary)]" aria-hidden="true" />
-                  <span>{tr('Data Quality', 'Qualité des Données', 'جودة البيانات')}</span>
-                </button>
               </div>
             </div>
 

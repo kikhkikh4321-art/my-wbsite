@@ -581,7 +581,9 @@ export default function App() {
         activeTab={activeTab}
         builderMode={builderCompareMode}
         librarySubMode={librarySubMode}
+        legalTab={legalTab}
         onNavigate={navigateTo}
+        onNavigateToContact={navigateToContactForm}
         onOpenGlobalSearch={() => setSearchModalOpen(true)}
         compareCount={compareIds.length}
         dishCount={approvedDishes.length}

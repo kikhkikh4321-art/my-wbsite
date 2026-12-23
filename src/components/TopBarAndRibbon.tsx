@@ -10,12 +10,15 @@ import {
   FlaskConical,
   HeartPulse,
   Info,
+  Mail,
   Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Scale,
+  ScrollText,
   Search,
+  ShieldCheck,
   Sun,
   User,
   Utensils,
@@ -36,14 +39,17 @@ interface TopBarAndRibbonProps {
   activeTab: ActiveTab;
   builderMode: 'builder' | 'compare';
   librarySubMode: 'library' | 'cms';
+  legalTab?: 'privacy' | 'terms';
   onNavigate: (
     tab: ActiveTab,
     sub?: {
       databaseSubMode?: 'table';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
+      legalTab?: 'privacy' | 'terms';
     }
   ) => void;
+  onNavigateToContact?: () => void;
   onOpenGlobalSearch: () => void;
   compareCount: number;
   dishCount?: number;
@@ -72,7 +78,9 @@ export function TopBarAndRibbon({
   activeTab,
   builderMode,
   librarySubMode,
+  legalTab = 'privacy',
   onNavigate,
+  onNavigateToContact,
   onOpenGlobalSearch,
   compareCount,
   experienceLabel,
@@ -111,6 +119,7 @@ export function TopBarAndRibbon({
       databaseSubMode?: 'table';
       builderMode?: 'builder' | 'compare';
       librarySubMode?: 'library' | 'cms';
+      legalTab?: 'privacy' | 'terms';
     }
   ) => {
     onNavigate(tab, sub);
@@ -575,6 +584,27 @@ export function TopBarAndRibbon({
             </div>
 
             <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+              {authConfigured && !(activeTab === 'account' && !authUser) && (
+                <button
+                  type="button"
+                  data-testid="drawer-account-button"
+                  onClick={() => handleGo('account')}
+                  aria-current={activeTab === 'account' ? 'page' : undefined}
+                  className={`flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl border px-3 text-sm font-semibold ${
+                    activeTab === 'account'
+                      ? 'border-[var(--accent-primary-border)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {authUser
+                      ? tr('Account', 'Compte', 'الحساب')
+                      : tr('Log in', 'Connexion', 'تسجيل الدخول')}
+                  </span>
+                </button>
+              )}
+
               {navGroups.map((group) => (
                 <div key={group.heading} className="space-y-1">
                   <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
@@ -615,24 +645,73 @@ export function TopBarAndRibbon({
                 </div>
               ))}
 
-              {authConfigured && !(activeTab === 'account' && !authUser) && (
+              <div className="space-y-1 border-t border-[var(--border-hairline)] pt-4">
+                <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+                  {tr('Legal & Contact', 'Mentions & Contact', 'القانونية والتواصل')}
+                </p>
                 <button
                   type="button"
-                  onClick={() => handleGo('account')}
-                  className={`flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl border border-[var(--border-hairline)] px-3 text-sm font-semibold ${
-                    activeTab === 'account'
-                      ? 'border-[var(--accent-primary-border)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
-                      : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                  data-testid="drawer-contact-link"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    if (onNavigateToContact) {
+                      onNavigateToContact();
+                    } else {
+                      handleGo('about');
+                    }
+                  }}
+                  className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                >
+                  <Mail className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                  <span className="flex-1 text-start">{tr('Contact', 'Contact', 'التواصل')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="drawer-privacy-link"
+                  onClick={() => handleGo('privacy', { legalTab: 'privacy' })}
+                  aria-current={activeTab === 'privacy' && legalTab === 'privacy' ? 'page' : undefined}
+                  className={`flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium ${
+                    activeTab === 'privacy' && legalTab === 'privacy'
+                      ? 'bg-[var(--accent-primary-soft)] font-semibold text-[var(--accent-primary)]'
+                      : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
-                  <User className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    {authUser
-                      ? tr('Account', 'Compte', 'الحساب')
-                      : tr('Log in', 'Connexion', 'تسجيل الدخول')}
+                  <ShieldCheck
+                    className={`h-4 w-4 shrink-0 ${
+                      activeTab === 'privacy' && legalTab === 'privacy'
+                        ? 'text-[var(--accent-primary)]'
+                        : 'text-[var(--text-muted)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="flex-1 text-start">
+                    {tr('Privacy Policy', 'Confidentialité', 'سياسة الخصوصية')}
                   </span>
                 </button>
-              )}
+                <button
+                  type="button"
+                  data-testid="drawer-terms-link"
+                  onClick={() => handleGo('privacy', { legalTab: 'terms' })}
+                  aria-current={activeTab === 'privacy' && legalTab === 'terms' ? 'page' : undefined}
+                  className={`flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium ${
+                    activeTab === 'privacy' && legalTab === 'terms'
+                      ? 'bg-[var(--accent-primary-soft)] font-semibold text-[var(--accent-primary)]'
+                      : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                  }`}
+                >
+                  <ScrollText
+                    className={`h-4 w-4 shrink-0 ${
+                      activeTab === 'privacy' && legalTab === 'terms'
+                        ? 'text-[var(--accent-primary)]'
+                        : 'text-[var(--text-muted)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="flex-1 text-start">
+                    {tr('Terms of Use', 'Conditions d’utilisation', 'شروط الاستخدام')}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {onOpenExperiencePicker && (
