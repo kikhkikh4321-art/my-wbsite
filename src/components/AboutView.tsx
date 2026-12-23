@@ -421,7 +421,7 @@ export function AboutView({
       </section>
 
       {/* Contact & Scientific Correction Form */}
-      <section className="mz-card p-6 sm:p-8">
+      <section id="contact-form" className="mz-card scroll-mt-24 p-6 sm:p-8">
         <div className="max-w-2xl space-y-5">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--mz-primary)]">

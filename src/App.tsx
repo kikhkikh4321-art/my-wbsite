@@ -217,7 +217,7 @@ export default function App() {
         conditionId?: string;
         conditionVariantId?: string;
       },
-      options?: { replaceHistory?: boolean }
+      options?: { replaceHistory?: boolean; skipScrollTop?: boolean }
     ) => {
       const resolvedTab: ActiveTab =
         tab === 'conditions' && !conditionGuidesEnabled ? 'not_found' : tab;
@@ -264,10 +264,33 @@ export default function App() {
           window.history.pushState(routeState, '', targetHash);
         }
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!options?.skipScrollTop) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     },
     [builderCompareMode, conditionGuidesEnabled, legalTab, librarySubMode]
   );
+
+  const navigateToContactForm = useCallback(() => {
+    navigateTo('about', undefined, { skipScrollTop: true });
+    let attempts = 0;
+    const scrollToForm = () => {
+      const section = document.getElementById('contact-form');
+      if (section) {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const input = document.getElementById('contact-name');
+        if (input instanceof HTMLInputElement) {
+          input.focus({ preventScroll: true });
+        }
+        return;
+      }
+      attempts += 1;
+      if (attempts < 25) {
+        window.setTimeout(scrollToForm, 80);
+      }
+    };
+    window.setTimeout(scrollToForm, 80);
+  }, [navigateTo]);
 
   useEffect(() => {
     const syncFromLocation = () => {
@@ -701,14 +724,7 @@ export default function App() {
                 setInitialCalcId('portion');
                 navigateTo('calculators');
               }}
-              onNavigateToContact={() => {
-                navigateTo('about');
-                window.setTimeout(() => {
-                  const el = document.getElementById('contact-name');
-                  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  if (el instanceof HTMLInputElement) el.focus();
-                }, 250);
-              }}
+              onNavigateToContact={navigateToContactForm}
             />
           )}
 
@@ -972,6 +988,7 @@ export default function App() {
         lang={lang}
         onChangeLang={setLang}
         onNavigate={navigateTo}
+        onNavigateToContact={navigateToContactForm}
         experienceLabel={activeExperienceLabel}
         onChangeExperience={handleOpenExperiencePicker}
         conditionGuidesEnabled={conditionGuidesEnabled}

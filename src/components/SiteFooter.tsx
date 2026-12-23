@@ -20,6 +20,7 @@ interface SiteFooterProps {
   experienceLabel?: string;
   onChangeExperience?: () => void;
   conditionGuidesEnabled?: boolean;
+  onNavigateToContact?: () => void;
 }
 
 export function SiteFooter({
@@ -29,6 +30,7 @@ export function SiteFooter({
   experienceLabel,
   onChangeExperience,
   conditionGuidesEnabled = true,
+  onNavigateToContact,
 }: SiteFooterProps) {
   const t = UI_TEXT[lang];
   const tr = (en: string, fr: string, ar: string) => (lang === 'ar' ? ar : lang === 'fr' ? fr : en);
@@ -250,7 +252,8 @@ export function SiteFooter({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => onNavigate('about')}
+                  data-testid="footer-contact-link"
+                  onClick={() => (onNavigateToContact ? onNavigateToContact() : onNavigate('about'))}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-primary)] hover:border-[var(--mz-primary)] hover:bg-[var(--mz-primary-soft)]"
                 >
                   <Mail className="h-3.5 w-3.5" aria-hidden="true" />
