@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-
 Sitemap: https://mizanutra.cv/sitemap.xml

@@ -722,11 +722,11 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       vitaminCMg: null,
     },
     glycemicContext: lt(
-      'Unleavened semolina base provides compact carbohydrate (~70 g per 260 g serving); olive oil and peppers temper absorption slightly.',
-      'Base de semoule dense en glucides (~70 g pour 260 g) ; piments et huile d’olive accompagnent l’ensemble.',
-      'قاعدة الكسرة غنية بالكربوهيدرات (~70 غ في 260 غ)؛ الفلفل وزيت الزيتون يخففان السرعة نسبياً.'
+      'Nutrition data coming soon — carbohydrate and glycemic details are not available yet.',
+      'Données nutritionnelles à venir — les détails glucidiques et glycémiques ne sont pas encore disponibles.',
+      'البيانات الغذائية قادمة قريباً — تفاصيل الكربوهيدرات والمؤشر السكري غير متوفرة حالياً.'
     ),
-    dataSource: 'Estimated macronutrients; micronutrients marked Unavailable (Research Needed)',
+    dataSource: 'Nutrition data coming soon — pending laboratory or verified recipe analysis',
     dataOrigin: 'research_needed',
     requiresResearch: true,
   }),
@@ -802,11 +802,11 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       vitaminCMg: null,
     },
     glycemicContext: lt(
-      'Coarse whole/semi-whole grains plus chickpeas and broad beans yield a slow-release glycemic pattern.',
-      'Grains entiers/semi-complets et légumineuses offrant une diffusion glycémique progressive.',
-      'الحبوب الخشنة مع الحمص والفول تعطي امتصاصاً سكرياً أبطأ.'
+      'Nutrition data coming soon — macronutrient and glycemic details are not available yet.',
+      'Données nutritionnelles à venir — les détails nutritionnels et glycémiques ne sont pas encore disponibles.',
+      'البيانات الغذائية قادمة قريباً — تفاصيل المغذيات الكبرى والمؤشر السكري غير متوفرة حالياً.'
     ),
-    dataSource: 'Estimated macronutrients; mineral/fat profile marked Unavailable (Research Needed)',
+    dataSource: 'Nutrition data coming soon — pending laboratory or verified recipe analysis',
     dataOrigin: 'research_needed',
     requiresResearch: true,
   }),
@@ -882,11 +882,11 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       vitaminCMg: null,
     },
     glycemicContext: lt(
-      'Compact wheat bread base supplies substantial carbohydrate (~85 g per 280 g portion).',
-      'Base de pain compact riche en glucides (~85 g pour 280 g).',
-      'قاعدة الخبز الكثيفة توفر نسبة عالية من الكربوهيدرات (~85 غ في 280 غ).'
+      'Nutrition data coming soon — carbohydrate and glycemic details are not available yet.',
+      'Données nutritionnelles à venir — les détails glucidiques et glycémiques ne sont pas encore disponibles.',
+      'البيانات الغذائية قادمة قريباً — تفاصيل الكربوهيدرات والمؤشر السكري غير متوفرة حالياً.'
     ),
-    dataSource: 'Estimated macronutrients; micronutrients Unavailable (Research Needed)',
+    dataSource: 'Nutrition data coming soon — pending laboratory or verified recipe analysis',
     dataOrigin: 'research_needed',
     requiresResearch: true,
   }),
@@ -923,11 +923,11 @@ export const ALGERIAN_ENCYCLOPEDIA_DISHES: AlgerianDish[] = [
       vitaminCMg: null,
     },
     glycemicContext: lt(
-      'Legumes and coarse wheat slow digestion compared to refined pasta.',
-      'Légumineuses et grains roulés favorisent une absorption plus lente.',
-      'البقوليات والقمح الخشن تبطئ الامتصاص مقارنة بالعجائن المكررة.'
+      'Nutrition data coming soon — macronutrient and glycemic details are not available yet.',
+      'Données nutritionnelles à venir — les détails nutritionnels et glycémiques ne sont pas encore disponibles.',
+      'البيانات الغذائية قادمة قريباً — تفاصيل المغذيات الكبرى والمؤشر السكري غير متوفرة حالياً.'
     ),
-    dataSource: 'Estimated macronutrients; micronutrients Unavailable (Research Needed)',
+    dataSource: 'Nutrition data coming soon — pending laboratory or verified recipe analysis',
     dataOrigin: 'research_needed',
     requiresResearch: true,
   }),

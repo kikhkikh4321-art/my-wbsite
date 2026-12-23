@@ -837,8 +837,16 @@ export function AlgerianDishesView({
                         {pickText(dish.description, lang)}
                       </p>
                       {dish.dataOrigin === 'research_needed' && (
-                        <p className="mt-1.5 rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--mz-high-text)]">
-                          {t.researchInProgress} — {t.unavailable}
+                        <p
+                          data-testid="card-research-needed-note"
+                          className="mt-1.5 rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--mz-high-text)]"
+                        >
+                          {t.researchInProgress} —{' '}
+                          {tr(
+                            'Nutrition data coming soon',
+                            'Données nutritionnelles à venir',
+                            'البيانات الغذائية قادمة قريباً'
+                          )}
                         </p>
                       )}
                       {dish.dataOrigin === 'estimated' && (
@@ -1018,32 +1026,66 @@ export function AlgerianDishesView({
                     </button>
 
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onAddDishToRecipe(dish)}
-                        className="shrink-0 cursor-pointer rounded-lg bg-[var(--mz-primary-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--mz-primary)] hover:bg-[var(--mz-btn-primary)] hover:text-white whitespace-nowrap"
-                      >
-                        {t.useInRecipe}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenDishInPortion(dish.id)}
-                        className="shrink-0 cursor-pointer rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--mz-ink)] hover:border-[var(--mz-primary-border)] hover:bg-[var(--mz-surface-subtle)] whitespace-nowrap"
-                      >
-                        {t.openInPortionCalc}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onToggleCompareDish(`dish:${dish.id}`)}
-                        aria-pressed={compared}
-                        className={`shrink-0 cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
-                          compared
-                            ? 'border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] font-semibold text-[var(--mz-primary)]'
-                            : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-muted)] hover:bg-[var(--mz-surface-subtle)]'
-                        }`}
-                      >
-                        {compared ? t.addedToCompare : t.addToCompare}
-                      </button>
+                      {(() => {
+                        const isResearchNeeded = dish.dataOrigin === 'research_needed';
+                        const comingSoonText = tr(
+                          'Nutrition data coming soon',
+                          'Données nutritionnelles à venir',
+                          'البيانات الغذائية قادمة قريباً'
+                        );
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isResearchNeeded}
+                              title={isResearchNeeded ? comingSoonText : undefined}
+                              onClick={() => {
+                                if (!isResearchNeeded) onAddDishToRecipe(dish);
+                              }}
+                              className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
+                                isResearchNeeded
+                                  ? 'cursor-not-allowed bg-[var(--mz-surface-subtle)] text-[var(--mz-subtle)] opacity-60'
+                                  : 'cursor-pointer bg-[var(--mz-primary-soft)] text-[var(--mz-primary)] hover:bg-[var(--mz-btn-primary)] hover:text-white'
+                              }`}
+                            >
+                              {t.useInRecipe}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isResearchNeeded}
+                              title={isResearchNeeded ? comingSoonText : undefined}
+                              onClick={() => {
+                                if (!isResearchNeeded) onOpenDishInPortion(dish.id);
+                              }}
+                              className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                                isResearchNeeded
+                                  ? 'cursor-not-allowed border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-[var(--mz-subtle)] opacity-60'
+                                  : 'cursor-pointer border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)] hover:border-[var(--mz-primary-border)] hover:bg-[var(--mz-surface-subtle)]'
+                              }`}
+                            >
+                              {t.openInPortionCalc}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isResearchNeeded}
+                              title={isResearchNeeded ? comingSoonText : undefined}
+                              onClick={() => {
+                                if (!isResearchNeeded) onToggleCompareDish(`dish:${dish.id}`);
+                              }}
+                              aria-pressed={compared}
+                              className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                                isResearchNeeded
+                                  ? 'cursor-not-allowed border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-[var(--mz-subtle)] opacity-60'
+                                  : compared
+                                  ? 'cursor-pointer border-[var(--mz-primary)] bg-[var(--mz-primary-soft)] font-semibold text-[var(--mz-primary)]'
+                                  : 'cursor-pointer border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-muted)] hover:bg-[var(--mz-surface-subtle)]'
+                              }`}
+                            >
+                              {compared ? t.addedToCompare : t.addToCompare}
+                            </button>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 </article>
@@ -1061,6 +1103,12 @@ export function AlgerianDishesView({
           dishMeasures.find((m) => m.id === modalMeasureId) ?? dishMeasures[0];
         const modalMeasureGrams =
           selectedDishMeasure?.gramsPerUnit ?? selectedDishModal.servingSizeG;
+        const isModalResearchNeeded = selectedDishModal.dataOrigin === 'research_needed';
+        const modalComingSoonText = tr(
+          'Nutrition data coming soon',
+          'Données nutritionnelles à venir',
+          'البيانات الغذائية قادمة قريباً'
+        );
         return (
           <div
             role="dialog"
@@ -1121,12 +1169,14 @@ export function AlgerianDishesView({
                 </div>
 
                 <div className="mt-5 space-y-6">
-                  {selectedDishModal.dataOrigin === 'research_needed' && (
+                  {isModalResearchNeeded && (
                     <div
                       role="status"
+                      data-testid="modal-research-needed-banner"
                       className="rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs font-medium text-[var(--mz-high-text)]"
                     >
-                      {t.researchInProgress} — {t.researchExcludedWarning}
+                      <p className="font-semibold">{modalComingSoonText}</p>
+                      <p className="mt-0.5">{t.researchExcludedWarning}</p>
                     </div>
                   )}
 
@@ -1159,19 +1209,32 @@ export function AlgerianDishesView({
 
 
                   <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-4 py-3">
-                    <label htmlFor="dish-household-measure" className="text-xs font-semibold text-[var(--mz-ink-strong)]">
-                      {tr(
-                        'Algerian Household Measure Preview:',
-                        'Mesure Ménagère Locale :',
-                        'معاينة المقياس المنزلي الجزائري:'
+                    <div>
+                      <label htmlFor="dish-household-measure" className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+                        {tr(
+                          'Algerian Household Measure Preview:',
+                          'Mesure Ménagère Locale :',
+                          'معاينة المقياس المنزلي الجزائري:'
+                        )}
+                      </label>
+                      {isModalResearchNeeded && (
+                        <p className="mt-0.5 text-[11px] font-medium text-[var(--mz-high-text)]">
+                          {modalComingSoonText}
+                        </p>
                       )}
-                    </label>
+                    </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <select
                         id="dish-household-measure"
+                        disabled={isModalResearchNeeded}
+                        title={isModalResearchNeeded ? modalComingSoonText : undefined}
                         value={selectedDishMeasure.id}
                         onChange={(e) => setModalMeasureId(e.target.value)}
-                        className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink-strong)]"
+                        className={`rounded-lg border border-[var(--mz-border)] px-3 py-1.5 text-xs font-semibold ${
+                          isModalResearchNeeded
+                            ? 'cursor-not-allowed bg-[var(--mz-surface-subtle)] text-[var(--mz-subtle)] opacity-60'
+                            : 'bg-[var(--mz-surface)] text-[var(--mz-ink-strong)]'
+                        }`}
                       >
                         {dishMeasures.map((m) => (
                           <option key={m.id} value={m.id}>
@@ -1182,8 +1245,18 @@ export function AlgerianDishesView({
                       {onAddDishToDiary && (
                         <button
                           type="button"
-                          onClick={() => onAddDishToDiary(selectedDishModal, selectedDishMeasure)}
-                          className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--mz-btn-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)] whitespace-nowrap"
+                          disabled={isModalResearchNeeded}
+                          title={isModalResearchNeeded ? modalComingSoonText : undefined}
+                          onClick={() => {
+                            if (!isModalResearchNeeded) {
+                              onAddDishToDiary(selectedDishModal, selectedDishMeasure);
+                            }
+                          }}
+                          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
+                            isModalResearchNeeded
+                              ? 'cursor-not-allowed border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-[var(--mz-subtle)] opacity-60'
+                              : 'cursor-pointer bg-[var(--mz-btn-primary)] text-white hover:bg-[var(--mz-btn-primary-hover)]'
+                          }`}
                         >
                           <BookmarkPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{tr('Add to diary', 'Ajouter au journal', 'إضافة للمفكرة')}</span>
@@ -1365,12 +1438,19 @@ export function AlgerianDishesView({
                       </h3>
                       <button
                         type="button"
+                        disabled={isModalResearchNeeded}
+                        title={isModalResearchNeeded ? modalComingSoonText : undefined}
                         onClick={() => {
+                          if (isModalResearchNeeded) return;
                           const target = selectedDishModal;
                           onOpenDishModal(null);
                           onAddDishToRecipe(target);
                         }}
-                        className="cursor-pointer rounded-lg bg-[var(--mz-btn-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--mz-btn-primary-hover)]"
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                          isModalResearchNeeded
+                            ? 'cursor-not-allowed border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-[var(--mz-subtle)] opacity-60'
+                            : 'cursor-pointer bg-[var(--mz-btn-primary)] text-white hover:bg-[var(--mz-btn-primary-hover)]'
+                        }`}
                       >
                         {t.useInRecipe}
                       </button>
