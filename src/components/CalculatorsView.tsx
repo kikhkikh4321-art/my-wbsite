@@ -847,14 +847,43 @@ export function CalculatorsView({
                         {lang === 'ar' ? 'الهدف الغذائي' : lang === 'fr' ? 'Objectif' : 'Energy Goal'}
                       </label>
                       <select id="cal-goal" value={goal} onChange={(e) => setGoal(e.target.value as CalorieGoal)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm">
-                        <option value="loss_mild">{lang === 'ar' ? 'عجز خفيف (-300 سعرة/يوم)' : 'Gradual Deficit (−300 kcal/day)'}</option>
-                        <option value="loss_moderate">{lang === 'ar' ? 'عجز متوسط (-500 سعرة/يوم)' : 'Moderate Deficit (−500 kcal/day)'}</option>
+                        <option value="loss_mild" disabled={flagPregnantOrLactating}>
+                          {lang === 'ar' ? 'عجز خفيف (-300 سعرة/يوم)' : 'Gradual Deficit (−300 kcal/day)'}
+                        </option>
+                        <option value="loss_moderate" disabled={flagPregnantOrLactating}>
+                          {lang === 'ar' ? 'عجز متوسط (-500 سعرة/يوم)' : 'Moderate Deficit (−500 kcal/day)'}
+                        </option>
                         <option value="maintain">{lang === 'ar' ? 'تثبيت الوزن (0)' : 'Weight Maintenance (0)'}</option>
                         <option value="gain_lean">{lang === 'ar' ? 'زيادة تدريجية (+300 سعرة/يوم)' : 'Gradual Surplus (+300 kcal/day)'}</option>
                       </select>
                     </div>
                   </div>
-                  {isBlank(tdeeOverrideStr) ? (
+                  {flagPregnantOrLactating && (
+                    <div
+                      role={goal === 'loss_mild' || goal === 'loss_moderate' ? 'alert' : 'status'}
+                      data-testid="pregnancy-deficit-note"
+                      className="rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs font-medium text-[var(--mz-high-text)]"
+                    >
+                      {tr(
+                        'Calorie-deficit and weight-loss targets are disabled when Pregnancy / Lactation is flagged. Please discuss your energy needs with your clinician.',
+                        'Les objectifs de déficit calorique et de perte de poids sont désactivés lorsque Grossesse / Allaitement est coché. Discutez de vos besoins énergétiques avec votre clinicien.',
+                        'تم تعطيل أهداف عجز السعرات وخسارة الوزن عند تحديد الحمل / الرضاعة. يُرجى مناقشة احتياجاتك من الطاقة مع طبيبك.'
+                      )}
+                    </div>
+                  )}
+                  {flagPregnantOrLactating && (goal === 'loss_mild' || goal === 'loss_moderate') ? (
+                    <div
+                      role="status"
+                      data-testid="pregnancy-deficit-blocked-note"
+                      className="rounded-lg border border-dashed border-[var(--mz-border-strong)] bg-[var(--mz-surface-subtle)] p-4 text-sm text-[var(--mz-muted)]"
+                    >
+                      {tr(
+                        'Select Weight Maintenance or Gradual Surplus, or uncheck Pregnancy / Lactation if it does not apply.',
+                        'Sélectionnez Maintien du poids ou Surplus progressif, ou décochez Grossesse / Allaitement si cela ne s’applique pas.',
+                        'اختر تثبيت الوزن أو الزيادة التدريجية، أو أزل تحديد الحمل / الرضاعة إذا لم يكن منطبقاً.'
+                      )}
+                    </div>
+                  ) : isBlank(tdeeOverrideStr) ? (
                     renderHint(
                       tr(
                         'Enter your estimated TDEE (kcal/day) to see your calorie target.',
@@ -896,10 +925,58 @@ export function CalculatorsView({
                       <label htmlFor="prot-factor" className="block text-xs font-semibold text-[var(--mz-muted)]">
                         {tr('Target Factor (g/kg body weight)', 'Facteur cible (g/kg)', 'معامل البروتين (غ/كغ)')}
                       </label>
-                      <input id="prot-factor" type="number" step="0.1" value={proteinFactorStr} onChange={(e) => setProteinFactorStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <input
+                        id="prot-factor"
+                        type="number"
+                        step="0.1"
+                        max={flagCkd ? '1.0' : undefined}
+                        aria-describedby={flagCkd ? 'ckd-protein-limit-note' : undefined}
+                        value={proteinFactorStr}
+                        onChange={(e) => setProteinFactorStr(e.target.value)}
+                        className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums"
+                      />
                     </div>
                   </div>
-                  {isBlank(weightStr, proteinFactorStr) ? (
+                  {flagCkd && (
+                    <div
+                      id="ckd-protein-limit-note"
+                      role={parseInput(proteinFactorStr) > 1.0 ? 'alert' : 'status'}
+                      data-testid="ckd-protein-limit-note"
+                      className="rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3.5 text-xs font-medium text-[var(--mz-high-text)]"
+                    >
+                      {lang === 'ar' ? (
+                        <>
+                          تم تعطيل أهداف البروتين المرتفعة (أعلى من{' '}
+                          <span dir="ltr" className="inline-block">1.0 g/kg</span>) عند تحديد مرض
+                          الكلى المزمن. يُرجى مناقشة هدف البروتين المناسب مع طبيب الكلى أو مقدم
+                          الرعاية.
+                        </>
+                      ) : lang === 'fr' ? (
+                        'Les objectifs protéiques élevés (> 1,0 g/kg) sont désactivés lorsque la Maladie Rénale Chronique (MRC) est cochée. Discutez de votre cible protéique avec votre néphrologue ou clinicien.'
+                      ) : (
+                        'High-protein targets (> 1.0 g/kg) are disabled when Chronic Kidney Disease (CKD) is flagged. Please discuss your protein target with your clinician or nephrologist.'
+                      )}
+                    </div>
+                  )}
+                  {flagCkd && parseInput(proteinFactorStr) > 1.0 ? (
+                    <div
+                      role="status"
+                      data-testid="ckd-high-protein-blocked-note"
+                      className="rounded-lg border border-dashed border-[var(--mz-border-strong)] bg-[var(--mz-surface-subtle)] p-4 text-sm text-[var(--mz-muted)]"
+                    >
+                      {lang === 'ar' ? (
+                        <>
+                          أدخل قيمة{' '}
+                          <span dir="ltr" className="inline-block">≤ 1.0 g/kg</span> أو أزل تحديد
+                          مرض الكلى المزمن لعرض النتيجة.
+                        </>
+                      ) : lang === 'fr' ? (
+                        'Saisissez une valeur ≤ 1,0 g/kg ou décochez la MRC pour afficher le résultat.'
+                      ) : (
+                        'Enter a value ≤ 1.0 g/kg or uncheck CKD to view a result.'
+                      )}
+                    </div>
+                  ) : isBlank(weightStr, proteinFactorStr) ? (
                     renderHint(
                       tr(
                         'Enter your weight and target factor (g/kg) to calculate your protein needs.',
@@ -1035,16 +1112,40 @@ export function CalculatorsView({
                     </button>
                     <button
                       type="button"
+                      disabled={flagCkd}
+                      data-testid="macro-preset-high-protein"
                       onClick={() => {
                         setMacroProtPctStr('25');
                         setMacroCarbPctStr('40');
                         setMacroFatPctStr('35');
                       }}
-                      className="rounded border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--mz-ink)] hover:bg-[var(--mz-surface-hover)]"
+                      className={`rounded border px-3 py-1.5 text-xs font-semibold ${
+                        flagCkd
+                          ? 'cursor-not-allowed border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-[var(--mz-subtle)] opacity-60'
+                          : 'border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)] hover:bg-[var(--mz-surface-hover)]'
+                      }`}
                     >
                       {tr('Mediterranean-Olive (25 / 40 / 35)', 'Méditerranéen-Olive (25 / 40 / 35)', 'متوسطي بزيت الزيتون (25 / 40 / 35)')}
                     </button>
                   </div>
+                  {flagCkd && (
+                    <p
+                      role="status"
+                      data-testid="ckd-macro-note"
+                      className="rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-3 text-xs font-medium text-[var(--mz-high-text)]"
+                    >
+                      {lang === 'ar' ? (
+                        <>
+                          تم تعطيل القالب المرتفع البروتين (<span dir="ltr" className="inline-block">25%</span>)
+                          عند تحديد مرض الكلى المزمن. يُرجى مناقشة توزيع المغذيات مع طبيبك.
+                        </>
+                      ) : lang === 'fr' ? (
+                        'Le préréglage riche en protéines (25 %) est désactivé lorsque la MRC est cochée. Discutez de votre répartition avec votre clinicien.'
+                      ) : (
+                        'The higher-protein preset (25%) is disabled when CKD is flagged. Please discuss your macro targets with your clinician.'
+                      )}
+                    </p>
+                  )}
                   {isBlank(targetKcalStr, macroProtPctStr, macroCarbPctStr, macroFatPctStr) ? (
                     renderHint(
                       tr(
@@ -1122,14 +1223,26 @@ export function CalculatorsView({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label htmlFor="wl-init" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Initial Weight (kg)', 'Poids initial (kg)', 'الوزن الأولي (كغ)')}</label>
-                      <input id="wl-init" type="number" step="0.1" value={initWeightStr} onChange={(e) => setInitWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <input id="wl-init" type="number" step="0.1" disabled={flagPregnantOrLactating} value={initWeightStr} onChange={(e) => setInitWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums disabled:cursor-not-allowed disabled:opacity-60" />
                     </div>
                     <div>
                       <label htmlFor="wl-curr" className="block text-xs font-semibold text-[var(--mz-muted)]">{tr('Current Weight (kg)', 'Poids actuel (kg)', 'الوزن الحالي (كغ)')}</label>
-                      <input id="wl-curr" type="number" step="0.1" value={currWeightStr} onChange={(e) => setCurrWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
+                      <input id="wl-curr" type="number" step="0.1" disabled={flagPregnantOrLactating} value={currWeightStr} onChange={(e) => setCurrWeightStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums disabled:cursor-not-allowed disabled:opacity-60" />
                     </div>
                   </div>
-                  {isBlank(initWeightStr, currWeightStr) ? (
+                  {flagPregnantOrLactating ? (
+                    <div
+                      role="alert"
+                      data-testid="pregnancy-wl-disabled-note"
+                      className="rounded-lg border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] p-4 text-sm font-medium text-[var(--mz-high-text)]"
+                    >
+                      {tr(
+                        'Weight-loss tracking is disabled when Pregnancy / Lactation is flagged. Please discuss weight changes with your clinician.',
+                        'Le suivi de perte de poids est désactivé lorsque Grossesse / Allaitement est coché. Discutez de votre évolution pondérale avec votre clinicien.',
+                        'تم تعطيل حاسبة فقدان الوزن عند تحديد الحمل / الرضاعة. يُرجى مناقشة تغيرات الوزن مع طبيبك.'
+                      )}
+                    </div>
+                  ) : isBlank(initWeightStr, currWeightStr) ? (
                     renderHint(
                       tr(
                         'Enter your initial and current weight to calculate the percentage change.',
