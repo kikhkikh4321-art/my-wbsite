@@ -1028,10 +1028,25 @@ export function MealDiaryView({
       {/* Editable Daily Targets Panel */}
       {showTargetsEdit && (
         <div className="no-print mz-card p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
-              {tr('Daily Nutrition Targets', 'Objectifs Nutritionnels Quotidiens', 'الأهداف الغذائية اليومية')}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-[var(--mz-ink-strong)]">
+                {tr('Daily Nutrition Targets', 'Objectifs Nutritionnels Quotidiens', 'الأهداف الغذائية اليومية')}{' '}
+                <span dir="ltr" className="inline-block font-mono text-sm font-semibold text-[var(--mz-primary)]">
+                  ({date})
+                </span>
+              </h2>
+              <p
+                data-testid="targets-edit-date-note"
+                className="mt-0.5 text-xs text-[var(--mz-muted)]"
+              >
+                {tr(
+                  'Target for this day only — other days keep their own target (default 2,000 kcal).',
+                  'Objectif pour ce jour uniquement — les autres jours conservent leur propre objectif (2 000 kcal par défaut).',
+                  'الهدف لهذا اليوم فقط — الأيام الأخرى تحتفظ بهدفها الخاص (الافتراضي 2000 سعرة).'
+                )}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -1123,6 +1138,24 @@ export function MealDiaryView({
                   {tr('Partial sum', 'Somme partielle', 'مجموع جزئي')}
                 </p>
               )}
+              <p
+                data-testid="diary-target-scope-note"
+                className="mt-2 max-w-[200px] text-[11px] leading-snug text-[var(--mz-subtle)]"
+              >
+                {lang === 'ar' ? (
+                  <>
+                    الهدف ليوم <span dir="ltr" className="inline-block font-mono">{date}</span> فقط — الأيام الأخرى تحتفظ بهدفها الخاص (الافتراضي 2000 سعرة).
+                  </>
+                ) : lang === 'fr' ? (
+                  <>
+                    Objectif pour le <span dir="ltr" className="inline-block font-mono">{date}</span> uniquement — les autres jours gardent leur propre objectif (2 000 kcal par défaut).
+                  </>
+                ) : (
+                  <>
+                    Target for <span dir="ltr" className="inline-block font-mono">{date}</span> only — other days keep their own target (default 2,000 kcal).
+                  </>
+                )}
+              </p>
             </div>
           </div>
 
