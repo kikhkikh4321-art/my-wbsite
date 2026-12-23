@@ -349,14 +349,14 @@ export function TopBarAndRibbon({
         </div>
 
         {/* Grouped Rail Navigation */}
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <nav className="flex-1 space-y-2.5 overflow-y-auto px-3 py-2.5">
           {sidebarCollapsed && onToggleSidebar && (
             <button
               type="button"
               onClick={onToggleSidebar}
               aria-label={tr('Expand sidebar', 'Déplier la barre latérale', 'توسيع الشريط الجانبي')}
               title={tr('Expand sidebar', 'Déplier la barre latérale', 'توسيع الشريط الجانبي')}
-              className="mx-auto flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              className="mx-auto flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
             >
               <PanelLeftOpen className="h-4 w-4 rtl:scale-x-[-1]" aria-hidden="true" />
             </button>
@@ -375,7 +375,7 @@ export function TopBarAndRibbon({
                     : tr('Log in', 'Connexion', 'تسجيل الدخول')
                   : undefined
               }
-              className={`flex min-h-[40px] w-full cursor-pointer items-center rounded-xl border border-[var(--border-hairline)] text-xs font-semibold ${
+              className={`flex min-h-[36px] w-full cursor-pointer items-center rounded-xl border border-[var(--border-hairline)] text-xs font-semibold ${
                 sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3 text-start'
               } ${
                 activeTab === 'account'
@@ -395,9 +395,9 @@ export function TopBarAndRibbon({
           )}
 
           {navGroups.map((group) => (
-            <div key={group.heading} className="space-y-1">
+            <div key={group.heading} className="space-y-0.5">
               {!sidebarCollapsed && (
-                <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+                <p className="px-3 pb-0.5 text-[10.5px] font-medium leading-tight tracking-wide text-[var(--text-muted)]">
                   {group.heading}
                 </p>
               )}
@@ -410,7 +410,7 @@ export function TopBarAndRibbon({
                     onClick={item.onClick}
                     aria-current={item.active ? 'page' : undefined}
                     title={sidebarCollapsed ? item.label : undefined}
-                    className={`group flex min-h-[40px] w-full cursor-pointer items-center rounded-xl text-[13px] font-medium ${
+                    className={`group flex min-h-[34px] w-full cursor-pointer items-center rounded-xl text-[13px] font-medium ${
                       sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3 text-start'
                     } ${
                       item.active
@@ -419,7 +419,7 @@ export function TopBarAndRibbon({
                     }`}
                   >
                     <Icon
-                      className={`h-[17px] w-[17px] shrink-0 ${
+                      className={`h-[16px] w-[16px] shrink-0 ${
                         item.active
                           ? 'text-[var(--accent-primary)]'
                           : item.accentAmber
@@ -444,9 +444,9 @@ export function TopBarAndRibbon({
             </div>
           ))}
 
-          <div className="space-y-1 border-t border-[var(--border-hairline)] pt-4">
+          <div className="space-y-0.5 border-t border-[var(--border-hairline)] pt-2.5">
             {!sidebarCollapsed && (
-              <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+              <p className="px-3 pb-0.5 text-[10.5px] font-medium leading-tight tracking-wide text-[var(--text-muted)]">
                 {tr('Legal & Contact', 'Mentions & Contact', 'القانونية والتواصل')}
               </p>
             )}
@@ -460,7 +460,7 @@ export function TopBarAndRibbon({
                   onClick={item.onClick}
                   aria-current={item.active ? 'page' : undefined}
                   title={sidebarCollapsed ? item.label : undefined}
-                  className={`group flex min-h-[40px] w-full cursor-pointer items-center rounded-xl text-[13px] font-medium ${
+                  className={`group flex min-h-[34px] w-full cursor-pointer items-center rounded-xl text-[13px] font-medium ${
                     sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3 text-start'
                   } ${
                     item.active
@@ -469,7 +469,7 @@ export function TopBarAndRibbon({
                   }`}
                 >
                   <Icon
-                    className={`h-[17px] w-[17px] shrink-0 ${
+                    className={`h-[16px] w-[16px] shrink-0 ${
                       item.active
                         ? 'text-[var(--accent-primary)]'
                         : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
@@ -487,12 +487,12 @@ export function TopBarAndRibbon({
 
         {/* Bottom Utility Area in Sidebar */}
         {onOpenExperiencePicker && (
-          <div className="shrink-0 space-y-2 border-t border-[var(--border-hairline)] p-3">
+          <div className="shrink-0 border-t border-[var(--border-hairline)] p-2.5">
             <button
               type="button"
               onClick={onOpenExperiencePicker}
               title={pickText(ONBOARDING_COPY.switcherTooltip, lang)}
-              className={`flex min-h-[40px] w-full cursor-pointer items-center rounded-xl text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] ${
+              className={`flex min-h-[34px] w-full cursor-pointer items-center rounded-xl text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] ${
                 sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3 text-start'
               }`}
             >
