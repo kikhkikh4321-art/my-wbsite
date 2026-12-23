@@ -105,12 +105,28 @@ export function PrivacyTermsView({
                     'شروط الاستخدام والحوكمة العلمية'
                   )}
             </h1>
-            <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
+            <p
+              data-testid="legal-last-updated"
+              className="text-xs font-medium text-[var(--mz-subtle)]"
+            >
               {tr(
-                'Transparent disclosure of how MIZANUTRA processes anthropometric calculator inputs, local browser preferences, meal diaries, and documented references.',
-                'Présentation transparente du traitement des calculs anthropométriques, préférences locales, journaux alimentaires et références documentées.',
-                'توضيح شفاف لكيفية معالجة مدخلات الحاسبات وتفضيلات المتصفح ومفكرة الوجبات والمراجع العلمية المذكورة المصدر.'
+                'Last updated: 23 December 2026',
+                'Dernière mise à jour : 23 décembre 2026',
+                'آخر تحديث: 23 ديسمبر 2026'
               )}
+            </p>
+            <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
+              {activeSubTab === 'privacy'
+                ? tr(
+                    'Transparent disclosure of how MIZANUTRA processes anthropometric calculator inputs, local browser preferences, meal diaries, and documented references.',
+                    'Présentation transparente du traitement des calculs anthropométriques, préférences locales, journaux alimentaires et références documentées.',
+                    'توضيح شفاف لكيفية معالجة مدخلات الحاسبات وتفضيلات المتصفح ومفكرة الوجبات والمراجع العلمية المذكورة المصدر.'
+                  )
+                : tr(
+                    'By accessing and using MIZANUTRA, you agree to use its nutrition tables, calculators, recipes, and guides strictly for educational reference, respecting the scope and source rules below.',
+                    'En accédant à MIZANUTRA et en l’utilisant, vous acceptez de consulter ses tables nutritionnelles, calculateurs, recettes et guides à titre strictement éducatif, dans le respect des règles ci-dessous.',
+                    'بدخولك إلى منصة MIZANUTRA واستخدامها، فإنك توافق على الاستفادة من جداولها الغذائية وحاسباتها ووصفاتها وأدلتها لأغراض التثقيف فقط، وفق الضوابط والمصادر الموضحة أدناه.'
+                  )}
             </p>
           </div>
 
