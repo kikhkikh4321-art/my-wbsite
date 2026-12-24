@@ -53,7 +53,7 @@ type CalcMeta = {
   id: CalculatorId;
   num: string;
   title: LocalizedText;
-  formula: string;
+  formula: LocalizedText;
   assumptions: LocalizedText;
   limitations: LocalizedText;
 };
@@ -63,7 +63,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'bmi',
     num: '01',
     title: { en: 'BMI Calculator', fr: 'Calculateur IMC', ar: 'حاسبة مؤشر كتلة الجسم (BMI)' },
-    formula: 'BMI = weight (kg) / [height (m)]²',
+    formula: {
+      en: 'BMI = weight (kg) / [height (m)]²',
+      fr: 'IMC = poids (kg) / [taille (m)]²',
+      ar: 'مؤشر كتلة الجسم = الوزن (كغ) ÷ [الطول (م)]²',
+    },
     assumptions: {
       en: 'Uses WHO adult anthropometric cutoffs (<18.5, 18.5–24.9, 25–29.9, ≥30 kg/m²).',
       fr: 'Utilise les seuils anthropométriques OMS pour l’adulte.',
@@ -79,7 +83,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'bmr',
     num: '02',
     title: { en: 'Basal Metabolic Rate (BMR)', fr: 'Métabolisme de Base (MB)', ar: 'حاسبة معدل الأيض الأساسي (BMR)' },
-    formula: 'Mifflin-St Jeor: (10 × kg) + (6.25 × cm) − (5 × age) + 5 (M) or − 161 (F)',
+    formula: {
+      en: 'Mifflin-St Jeor: (10 × kg) + (6.25 × cm) − (5 × age) + 5 (M) or − 161 (F)',
+      fr: 'Mifflin-St Jeor : (10 × kg) + (6,25 × cm) − (5 × âge) + 5 (H) ou − 161 (F)',
+      ar: 'ميفلين-سانت جور: (10 × كغ) + (6.25 × سم) − (5 × العمر) + 5 (ذكر) أو − 161 (أنثى)',
+    },
     assumptions: {
       en: 'Estimates resting fasting energy expenditure under thermoneutral conditions.',
       fr: 'Estime la dépense énergétique au repos à jeun et neutralité thermique.',
@@ -95,7 +103,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'tdee',
     num: '03',
     title: { en: 'Total Daily Energy Expenditure (TDEE)', fr: 'Dépense Énergétique Totale (TDEE)', ar: 'حاسبة إجمالي الطاقة اليومية (TDEE)' },
-    formula: 'TDEE = BMR (Mifflin-St Jeor) × Physical Activity Factor (1.20–1.90)',
+    formula: {
+      en: 'TDEE = BMR (Mifflin-St Jeor) × Physical Activity Factor (1.20–1.90)',
+      fr: 'TDEE = MB (Mifflin-St Jeor) × Facteur d’activité physique (1,20–1,90)',
+      ar: 'إجمالي الطاقة اليومية = الأيض الأساسي × معامل النشاط البدني (1.20–1.90)',
+    },
     assumptions: {
       en: 'Applies standard physical activity multipliers over resting energy expenditure.',
       fr: 'Applique un facteur d’activité physique standard sur le métabolisme de base.',
@@ -111,7 +123,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'calories',
     num: '04',
     title: { en: 'Calorie Requirements', fr: 'Besoins Caloriques Quotidiens', ar: 'حاسبة الاحتياج اليومي من السعرات' },
-    formula: 'Target Energy = TDEE + Goal Delta (−500 / −300 / 0 / +300 kcal/day)',
+    formula: {
+      en: 'Target Energy = TDEE + Goal Delta (−500 / −300 / 0 / +300 kcal/day)',
+      fr: 'Énergie cible = TDEE + Écart objectif (−500 / −300 / 0 / +300 kcal/j)',
+      ar: 'الطاقة المستهدفة = إجمالي الطاقة + فرق الهدف (−500 / −300 / 0 / +300 سعرة/يوم)',
+    },
     assumptions: {
       en: 'Uses a gradual ±300 to 500 kcal/day adjustment around estimated TDEE, with sex-specific safety floors (1200 kcal/day women, 1500 kcal/day men) for adults 18+.',
       fr: 'Applique un ajustement progressif de ±300 à 500 kcal/jour avec plancher clinique (1200 kcal femme, 1500 kcal homme) pour adultes 18+.',
@@ -127,7 +143,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'protein',
     num: '05',
     title: { en: 'Protein Requirements', fr: 'Besoins en Protéines', ar: 'حاسبة احتياج البروتين' },
-    formula: 'Protein (g/day) = Body Weight (kg) × Target Factor (0.8–2.0 g/kg)',
+    formula: {
+      en: 'Protein (g/day) = Body Weight (kg) × Target Factor (0.8–2.0 g/kg)',
+      fr: 'Protéines (g/j) = Poids corporel (kg) × Facteur cible (0,8–2,0 g/kg)',
+      ar: 'البروتين (غ/يوم) = الوزن (كغ) × المعامل المستهدف (0.8–2.0 غ/كغ)',
+    },
     assumptions: {
       en: 'EFSA/WHO adult baseline is 0.8–0.83 g/kg/day; active/older adults often target 1.0–1.4 g/kg/day.',
       fr: 'Base adulte EFSA/OMS : 0,8–0,83 g/kg/j ; sujets actifs ou âgés souvent 1,0–1,4 g/kg/j.',
@@ -143,7 +163,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'carbs',
     num: '06',
     title: { en: 'Carbohydrate Requirements', fr: 'Besoins en Glucides', ar: 'حاسبة احتياج الكربوهيدرات' },
-    formula: 'Carbs (g/day) = [Target Energy (kcal) × (% / 100)] / 4 kcal/g',
+    formula: {
+      en: 'Carbs (g/day) = [Target Energy (kcal) × (% / 100)] / 4 kcal/g',
+      fr: 'Glucides (g/j) = [Énergie cible (kcal) × (% / 100)] / 4 kcal/g',
+      ar: 'الكربوهيدرات (غ/يوم) = [الطاقة المستهدفة (سعرة) × (النسبة ÷ 100)] ÷ 4 سعرة/غ',
+    },
     assumptions: {
       en: 'EFSA reference intake spans 45–60% of total energy, prioritizing high-fiber whole grains and legumes.',
       fr: 'Plage de référence EFSA : 45–60 % de l’énergie, en privilégiant fibres et céréales complètes.',
@@ -159,7 +183,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'fat',
     num: '07',
     title: { en: 'Fat Requirements', fr: 'Besoins en Lipides', ar: 'حاسبة احتياج الدهون' },
-    formula: 'Fat (g/day) = [Target Energy (kcal) × (% / 100)] / 9 kcal/g · Sat Fat < 10% E',
+    formula: {
+      en: 'Fat (g/day) = [Target Energy (kcal) × (% / 100)] / 9 kcal/g · Sat Fat < 10% E',
+      fr: 'Lipides (g/j) = [Énergie cible (kcal) × (% / 100)] / 9 kcal/g · Saturés < 10 %',
+      ar: 'الدهون (غ/يوم) = [الطاقة المستهدفة (سعرة) × (النسبة ÷ 100)] ÷ 9 سعرة/غ · المشبعة أقل من 10%',
+    },
     assumptions: {
       en: 'EFSA reference span is 20–35% of energy; WHO advises keeping saturated fat under 10% of total energy.',
       fr: 'Plage EFSA : 20–35 % de l’énergie ; l’OMS recommande < 10 % d’acides gras saturés.',
@@ -175,7 +203,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'macros',
     num: '08',
     title: { en: 'Macronutrient Distribution', fr: 'Répartition des Macronutriments', ar: 'حاسبة توزيع المغذيات الكبرى' },
-    formula: 'Protein (4 kcal/g) + Carbs (4 kcal/g) + Fat (9 kcal/g) = 100% Energy',
+    formula: {
+      en: 'Protein (4 kcal/g) + Carbs (4 kcal/g) + Fat (9 kcal/g) = 100% Energy',
+      fr: 'Protéines (4 kcal/g) + Glucides (4 kcal/g) + Lipides (9 kcal/g) = 100 %',
+      ar: 'البروتين (4 سعرة/غ) + الكربوهيدرات (4 سعرة/غ) + الدهون (9 سعرة/غ) = 100%',
+    },
     assumptions: {
       en: 'Requires the three macronutrient percentages to sum to 100%.',
       fr: 'Exige que la somme des trois pourcentages égale 100 %.',
@@ -191,7 +223,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'water',
     num: '09',
     title: { en: 'Estimated Water Requirements', fr: 'Besoins Hydriques Estimés', ar: 'حاسبة الاحتياج التقديري للماء' },
-    formula: 'Water (mL/day) = (Weight kg × 32.5 mL) + (Exercise min / 30 × 350 mL)',
+    formula: {
+      en: 'Water (mL/day) = (Weight kg × 32.5 mL) + (Exercise min / 30 × 350 mL)',
+      fr: 'Eau (mL/j) = (Poids kg × 32,5 mL) + (Exercice min / 30 × 350 mL)',
+      ar: 'الماء (مل/يوم) = (الوزن كغ × 32.5 مل) + (النشاط د ÷ 30 × 350 مل)',
+    },
     assumptions: {
       en: 'Approximate heuristic (~30–35 mL/kg baseline + sweat estimate) in temperate climate, NOT a clinical hydration measurement.',
       fr: 'Heuristique approximative (~30–35 mL/kg + activité) en climat tempéré, et NON une mesure clinique exacte.',
@@ -207,7 +243,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'weight_loss',
     num: '10',
     title: { en: 'Percentage Weight Loss', fr: 'Pourcentage de Perte de Poids', ar: 'حاسبة نسبة فقدان الوزن' },
-    formula: 'Change (%) = [(Initial Weight − Current Weight) / Initial Weight] × 100',
+    formula: {
+      en: 'Change (%) = [(Initial Weight − Current Weight) / Initial Weight] × 100',
+      fr: 'Variation (%) = [(Poids initial − Poids actuel) / Poids initial] × 100',
+      ar: 'نسبة التغيّر (%) = [(الوزن الأولي − الوزن الحالي) ÷ الوزن الأولي] × 100',
+    },
     assumptions: {
       en: 'Compares documented baseline weight against current calibrated weight.',
       fr: 'Compare le poids initial documenté au poids actuel mesuré.',
@@ -223,7 +263,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'recipe_comp',
     num: '11',
     title: { en: 'Recipe Nutritional Composition', fr: 'Composition Nutritionnelle de Recette', ar: 'حاسبة تركيب الوصفات الغذائية' },
-    formula: 'Total = Σ (Ingredient g / 100 × Nutrient_100g) · Serving = Total / N',
+    formula: {
+      en: 'Total = Σ (Ingredient g / 100 × Nutrient_100g) · Serving = Total / N',
+      fr: 'Total = Σ (Ingrédient g / 100 × Nutriment_100g) · Portion = Total / N',
+      ar: 'الإجمالي = مجموع (غرام المكوّن ÷ 100 × القيمة لكل 100 غ) · الحصة = الإجمالي ÷ العدد',
+    },
     assumptions: {
       en: 'Sums raw or cooked ingredient composition and adjusts final weight by cooking method yield.',
       fr: 'Additionne la composition des ingrédients crus/cuits avec facteur de rendement.',
@@ -239,7 +283,11 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     id: 'portion',
     num: '12',
     title: { en: 'Food Portion Calculator', fr: 'Calculateur de Portion Alimentaire', ar: 'حاسبة الحصص الغذائية' },
-    formula: 'Portion Nutrient = (Per_100g_Value × Portion_Grams) / 100',
+    formula: {
+      en: 'Portion Nutrient = (Per_100g_Value × Portion_Grams) / 100',
+      fr: 'Nutriment portion = (Valeur_100g × Grammes_portion) / 100',
+      ar: 'قيمة الحصة = (القيمة لكل 100 غ × وزن الحصة بالغرام) ÷ 100',
+    },
     assumptions: {
       en: 'Scales any reference dish or raw/cooked food proportionally from its 100 g baseline.',
       fr: 'Adapte proportionnellement tout aliment ou plat à partir de sa référence pour 100 g.',
@@ -546,7 +594,11 @@ export function CalculatorsView({
         {/* Left Navigation List of all 12 Calculators */}
         <aside className="no-print lg:col-span-4">
           <div className="mz-card p-3">
-            <div className="space-y-1" role="tablist" aria-label="Nutrition calculators">
+            <div
+              className="space-y-1"
+              role="tablist"
+              aria-label={tr('Nutrition calculators', 'Calculateurs nutritionnels', 'حاسبات التغذية')}
+            >
               {CALCULATOR_CATALOG.map((c) => {
                 const active = activeId === c.id;
                 return (
@@ -583,7 +635,7 @@ export function CalculatorsView({
             <div className="border-b border-[var(--mz-border)] pb-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-mono text-xs text-[var(--mz-subtle)]">
-                  {meta.num} · {meta.formula}
+                  {meta.num} · {pickText(meta.formula, lang)}
                 </p>
                 <ScientificTooltip
                   term={pickText(meta.title, lang)}
@@ -628,7 +680,15 @@ export function CalculatorsView({
                     </div>
                     <div>
                       <label htmlFor="calc-age-bmi" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                        {tr('Age (years · ≥18)', 'Âge (ans · ≥18)', 'العمر (سنة · ≥18)')}
+                        {lang === 'ar' ? (
+                          <>
+                            العمر (سنة · <bdi dir="ltr">≥18</bdi>)
+                          </>
+                        ) : lang === 'fr' ? (
+                          'Âge (ans · ≥18)'
+                        ) : (
+                          'Age (years · ≥18)'
+                        )}
                       </label>
                       <input
                         id="calc-age-bmi"
@@ -656,7 +716,10 @@ export function CalculatorsView({
                         {lang === 'ar' ? 'النتيجة المقدرة' : lang === 'fr' ? 'Résultat estimé' : 'Estimated BMI'}
                       </p>
                       <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                        {bmiRes.data.bmi} <span className="text-sm font-normal text-[var(--mz-muted)]">kg/m²</span>
+                        {bmiRes.data.bmi}{' '}
+                        <span className="text-sm font-normal text-[var(--mz-muted)]">
+                          {lang === 'ar' ? 'كغ/م²' : 'kg/m²'}
+                        </span>
                       </p>
                       <p className="mt-2 text-sm font-medium text-[var(--mz-ink-strong)]">
                         {pickText(bmiRes.data.category, lang)}
@@ -672,7 +735,7 @@ export function CalculatorsView({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
                       <label htmlFor="bmr-weight" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                        {lang === 'ar' ? 'الوزن (كغ)' : 'Weight (kg)'}
+                        {tr('Weight (kg)', 'Poids (kg)', 'الوزن (كغ)')}
                       </label>
                       <input
                         id="bmr-weight"
@@ -684,7 +747,7 @@ export function CalculatorsView({
                     </div>
                     <div>
                       <label htmlFor="bmr-height" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                        {lang === 'ar' ? 'الطول (سم)' : 'Height (cm)'}
+                        {tr('Height (cm)', 'Taille (cm)', 'الطول (سم)')}
                       </label>
                       <input
                         id="bmr-height"
@@ -734,15 +797,25 @@ export function CalculatorsView({
                   ) : (
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
-                        <p className="text-xs font-semibold text-[var(--mz-muted)]">Mifflin-St Jeor (Primary)</p>
+                        <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                          {tr('Mifflin-St Jeor (Primary)', 'Mifflin-St Jeor (Principale)', 'Mifflin-St Jeor (الأساسية)')}
+                        </p>
                         <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                          {bmrRes.data.mifflinKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
+                          {bmrRes.data.mifflinKcal}{' '}
+                          <span className="text-sm font-normal text-[var(--mz-muted)]">
+                            {tr('kcal/day', 'kcal/j', 'سعرة/يوم')}
+                          </span>
                         </p>
                       </div>
                       <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
-                        <p className="text-xs font-semibold text-[var(--mz-muted)]">Revised Harris-Benedict</p>
+                        <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                          {tr('Revised Harris-Benedict', 'Harris-Benedict révisée', 'Harris-Benedict المعدّلة')}
+                        </p>
                         <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-ink-strong)]">
-                          {bmrRes.data.harrisBenedictKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
+                          {bmrRes.data.harrisBenedictKcal}{' '}
+                          <span className="text-sm font-normal text-[var(--mz-muted)]">
+                            {tr('kcal/day', 'kcal/j', 'سعرة/يوم')}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -797,10 +870,13 @@ export function CalculatorsView({
                   ) : (
                     <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
                       <p className="text-xs font-semibold text-[var(--mz-muted)]">
-                        BMR ({tdeeRes.data.bmrKcal} kcal) × {tdeeRes.data.multiplier}
+                        <bdi dir="ltr">BMR ({tdeeRes.data.bmrKcal} kcal) × {tdeeRes.data.multiplier}</bdi>
                       </p>
                       <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                        {tdeeRes.data.tdeeKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
+                        {tdeeRes.data.tdeeKcal}{' '}
+                        <span className="text-sm font-normal text-[var(--mz-muted)]">
+                          {tr('kcal/day', 'kcal/j', 'سعرة/يوم')}
+                        </span>
                       </p>
                       {onUseTdeeAsDiaryTarget && (
                         <button
@@ -829,7 +905,7 @@ export function CalculatorsView({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label htmlFor="cal-tdee" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                        {lang === 'ar' ? 'إجمالي الطاقة اليومية TDEE (سعرة)' : 'Estimated TDEE (kcal/day)'}
+                        {tr('Estimated TDEE (kcal/day)', 'Dépense estimée TDEE (kcal/j)', 'إجمالي الطاقة اليومية TDEE (سعرة)')}
                       </label>
                       <input id="cal-tdee" type="number" value={tdeeOverrideStr} onChange={(e) => setTdeeOverrideStr(e.target.value)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums" />
                     </div>
@@ -844,17 +920,21 @@ export function CalculatorsView({
                     </div>
                     <div>
                       <label htmlFor="cal-goal" className="block text-xs font-semibold text-[var(--mz-muted)]">
-                        {lang === 'ar' ? 'الهدف الغذائي' : lang === 'fr' ? 'Objectif' : 'Energy Goal'}
+                        {tr('Energy Goal', 'Objectif', 'الهدف الغذائي')}
                       </label>
                       <select id="cal-goal" value={goal} onChange={(e) => setGoal(e.target.value as CalorieGoal)} className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm">
                         <option value="loss_mild" disabled={flagPregnantOrLactating}>
-                          {lang === 'ar' ? 'عجز خفيف (-300 سعرة/يوم)' : 'Gradual Deficit (−300 kcal/day)'}
+                          {tr('Gradual Deficit (−300 kcal/day)', 'Déficit progressif (−300 kcal/j)', 'عجز خفيف (−300 سعرة/يوم)')}
                         </option>
                         <option value="loss_moderate" disabled={flagPregnantOrLactating}>
-                          {lang === 'ar' ? 'عجز متوسط (-500 سعرة/يوم)' : 'Moderate Deficit (−500 kcal/day)'}
+                          {tr('Moderate Deficit (−500 kcal/day)', 'Déficit modéré (−500 kcal/j)', 'عجز متوسط (−500 سعرة/يوم)')}
                         </option>
-                        <option value="maintain">{lang === 'ar' ? 'تثبيت الوزن (0)' : 'Weight Maintenance (0)'}</option>
-                        <option value="gain_lean">{lang === 'ar' ? 'زيادة تدريجية (+300 سعرة/يوم)' : 'Gradual Surplus (+300 kcal/day)'}</option>
+                        <option value="maintain">
+                          {tr('Weight Maintenance (0)', 'Maintien du poids (0)', 'تثبيت الوزن (0)')}
+                        </option>
+                        <option value="gain_lean">
+                          {tr('Gradual Surplus (+300 kcal/day)', 'Surplus progressif (+300 kcal/j)', 'زيادة تدريجية (+300 سعرة/يوم)')}
+                        </option>
                       </select>
                     </div>
                   </div>
@@ -897,10 +977,16 @@ export function CalculatorsView({
                     <div className="space-y-3">
                       <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
                         <p className="text-xs font-semibold text-[var(--mz-muted)]">
-                          Delta: {calRes.data.deltaKcal >= 0 ? `+${calRes.data.deltaKcal}` : calRes.data.deltaKcal} kcal/day · {tr(`Minimum floor: ${calRes.data.minSafeKcal} kcal`, `Plancher : ${calRes.data.minSafeKcal} kcal`, `الحد الأدنى الآمن: ${calRes.data.minSafeKcal} سعرة`)}
+                          {tr('Delta:', 'Écart :', 'الفرق:')}{' '}
+                          <bdi dir="ltr">{calRes.data.deltaKcal >= 0 ? `+${calRes.data.deltaKcal}` : calRes.data.deltaKcal}</bdi>{' '}
+                          {tr('kcal/day', 'kcal/j', 'سعرة/يوم')} ·{' '}
+                          {tr(`Minimum floor: ${calRes.data.minSafeKcal} kcal`, `Plancher : ${calRes.data.minSafeKcal} kcal`, `الحد الأدنى الآمن: ${calRes.data.minSafeKcal} سعرة`)}
                         </p>
                         <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                          {calRes.data.targetKcal} <span className="text-sm font-normal text-[var(--mz-muted)]">kcal/day</span>
+                          {calRes.data.targetKcal}{' '}
+                          <span className="text-sm font-normal text-[var(--mz-muted)]">
+                            {tr('kcal/day', 'kcal/j', 'سعرة/يوم')}
+                          </span>
                         </p>
                       </div>
                       {calRes.data.floorNotice && (
@@ -990,7 +1076,10 @@ export function CalculatorsView({
                     <div className="space-y-3">
                       <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
                         <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                          {protRes.data.gramsPerDay} <span className="text-sm font-normal text-[var(--mz-muted)]">g/day ({protRes.data.kcalFromProtein} kcal)</span>
+                          {protRes.data.gramsPerDay}{' '}
+                          <span className="text-sm font-normal text-[var(--mz-muted)]">
+                            {tr('g/day', 'g/j', 'غ/يوم')} (<bdi dir="ltr">{protRes.data.kcalFromProtein} {tr('kcal', 'kcal', 'سعرة')}</bdi>)
+                          </span>
                         </p>
                       </div>
                       {protRes.data.highIntakeWarning && (
@@ -1034,7 +1123,10 @@ export function CalculatorsView({
                   ) : (
                     <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
                       <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                        {carbRes.data.gramsPerDay} <span className="text-sm font-normal text-[var(--mz-muted)]">g/day ({carbRes.data.kcalFromCarbs} kcal)</span>
+                        {carbRes.data.gramsPerDay}{' '}
+                        <span className="text-sm font-normal text-[var(--mz-muted)]">
+                          {tr('g/day', 'g/j', 'غ/يوم')} (<bdi dir="ltr">{carbRes.data.kcalFromCarbs} {tr('kcal', 'kcal', 'سعرة')}</bdi>)
+                        </span>
                       </p>
                     </div>
                   )}
@@ -1067,10 +1159,14 @@ export function CalculatorsView({
                   ) : (
                     <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
                       <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                        {fatRes.data.gramsPerDay} <span className="text-sm font-normal text-[var(--mz-muted)]">g/day ({fatRes.data.kcalFromFat} kcal)</span>
+                        {fatRes.data.gramsPerDay}{' '}
+                        <span className="text-sm font-normal text-[var(--mz-muted)]">
+                          {tr('g/day', 'g/j', 'غ/يوم')} (<bdi dir="ltr">{fatRes.data.kcalFromFat} {tr('kcal', 'kcal', 'سعرة')}</bdi>)
+                        </span>
                       </p>
                       <p className="mt-2 font-mono text-xs text-[var(--mz-muted)]">
-                        {tr('WHO Saturated Fat Upper Cap (<10% E):', 'Plafond OMS graisses saturées (<10 % E) :', 'سقف الدهون المشبعة (OMS < 10%):')} &lt; {fatRes.data.maxSatFatGrams} g/day
+                        {tr('WHO Saturated Fat Upper Cap (<10% E):', 'Plafond OMS graisses saturées (<10 % E) :', 'سقف الدهون المشبعة (منظمة الصحة العالمية أقل من 10%):')}{' '}
+                        <bdi dir="ltr">&lt; {fatRes.data.maxSatFatGrams} {tr('g/day', 'g/j', 'غ/يوم')}</bdi>
                       </p>
                     </div>
                   )}
@@ -1205,7 +1301,10 @@ export function CalculatorsView({
                     <div className="space-y-3">
                       <div className="rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-5">
                         <p className="font-mono text-3xl font-bold tabular-nums text-[var(--mz-primary)]">
-                          {waterRes.data.totalLiters} <span className="text-sm font-normal text-[var(--mz-muted)]">L/day ({waterRes.data.totalMl} mL)</span>
+                          {waterRes.data.totalLiters}{' '}
+                          <span className="text-sm font-normal text-[var(--mz-muted)]">
+                            {tr('L/day', 'L/j', 'لتر/يوم')} (<bdi dir="ltr">{waterRes.data.totalMl} mL</bdi>)
+                          </span>
                         </p>
                         <p className="mt-1 font-mono text-xs text-[var(--mz-muted)]">
                           {tr('Baseline:', 'Base :', 'الأساس:')} {waterRes.data.baseMl} mL + {tr('Activity:', 'Activité :', 'النشاط:')} {waterRes.data.activityMl} mL

@@ -209,7 +209,17 @@ export function SiteFooter({
                   onClick={() => onNavigate('privacy', { legalTab: 'privacy' })}
                   className="inline-flex cursor-pointer items-center gap-2 hover:text-[var(--mz-primary)] hover:underline"
                 >
-                  <span>{tr('Privacy Policy (Law 18-07)', 'Confidentialité (Loi 18-07)', 'سياسة الخصوصية (قانون 18-07)')}</span>
+                  <span>
+                    {lang === 'ar' ? (
+                      <>
+                        سياسة الخصوصية (قانون <bdi dir="ltr">18-07</bdi>)
+                      </>
+                    ) : lang === 'fr' ? (
+                      'Confidentialité (Loi 18-07)'
+                    ) : (
+                      'Privacy Policy (Law 18-07)'
+                    )}
+                  </span>
                 </button>
               </li>
               <li>
@@ -268,7 +278,11 @@ export function SiteFooter({
               </p>
               <div
                 role="group"
-                aria-label="Footer language selector"
+                aria-label={tr(
+                  'Footer language selector',
+                  'Sélecteur de langue du pied de page',
+                  'تبديل اللغة في التذييل'
+                )}
                 className="inline-flex items-center rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5"
               >
                 {(['en', 'fr', 'ar'] as Language[]).map((code) => {
@@ -327,11 +341,7 @@ export function SiteFooter({
           <p className="font-medium text-[var(--text-primary)]">
             MIZANUTRA · {t.brandTagline}
           </p>
-          <p>
-            {lang === 'ar'
-              ? 'بمبادرة من عدي عبدالقادر معتصم'
-              : 'Initiated by Addi Abdelkader Mouatassim'}
-          </p>
+          <p>{t.founderSignature}</p>
         </div>
       </div>
     </footer>

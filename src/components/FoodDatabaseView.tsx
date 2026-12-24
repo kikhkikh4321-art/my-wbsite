@@ -270,7 +270,7 @@ export function FoodDatabaseView({
                 datasetTab === 'extended' ? 'opacity-60' : ''
               }`}
               role="group"
-              aria-label="Raw or cooked filter"
+              aria-label={tr('Raw or cooked filter', 'Filtre cru ou cuit', 'تصفية نيء أو مطبوخ')}
               aria-disabled={datasetTab === 'extended'}
               title={
                 datasetTab === 'extended'
@@ -697,7 +697,7 @@ export function FoodDatabaseView({
                 <button
                   type="button"
                   onClick={() => setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'))}
-                  aria-label="Toggle sort direction"
+                  aria-label={tr('Toggle sort direction', 'Inverser l’ordre de tri', 'عكس اتجاه الترتيب')}
                   className="cursor-pointer rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-2.5 py-2 font-mono text-xs font-semibold text-[var(--mz-ink-strong)] hover:border-[var(--mz-primary)]"
                 >
                   {sortDir === 'desc' ? '↓' : '↑'}
@@ -787,7 +787,7 @@ export function FoodDatabaseView({
                     <th className="px-3 py-3.5 text-end">
                       <span>Na</span>
                       <ScientificTooltip
-                        term="Sodium (Na)"
+                        term={tr('Sodium (Na)', 'Sodium (Na)', 'الصوديوم (Na)')}
                         explanation={tr(
                           'WHO daily limit: 2,000 mg. Standard serving tiers: Low <=140 mg, Moderate 141–500 mg, High >500 mg per serving.',
                           'Limite OMS : 2 000 mg/j. Seuils par portion : Bas ≤140 mg, Modéré 141–500 mg, Élevé >500 mg par portion.',
@@ -798,7 +798,7 @@ export function FoodDatabaseView({
                     <th className="px-3 py-3.5 text-end">
                       <span>K</span>
                       <ScientificTooltip
-                        term="Potassium (K)"
+                        term={tr('Potassium (K)', 'Potassium (K)', 'البوتاسيوم (K)')}
                         explanation={tr(
                           'Boiling/soaking leaches soluble potassium. Serving tiers: Low <=200 mg, Moderate 201–400 mg, High >400 mg per serving.',
                           'Le trempage et la cuisson à l’eau réduisent le potassium soluble. Seuils par portion : Bas ≤200 mg, Modéré 201–400 mg, Élevé >400 mg par portion.',
@@ -809,7 +809,7 @@ export function FoodDatabaseView({
                     <th className="px-3 py-3.5 text-end">
                       <span>P</span>
                       <ScientificTooltip
-                        term="Phosphorus (P)"
+                        term={tr('Phosphorus (P)', 'Phosphore (P)', 'الفوسفور (P)')}
                         explanation={tr(
                           'Standard serving thresholds: Low <=100 mg, Moderate 101–200 mg, High >200 mg per serving.',
                           'Seuils par portion standard : Bas ≤100 mg, Modéré 101–200 mg, Élevé >200 mg par portion.',
@@ -866,7 +866,30 @@ export function FoodDatabaseView({
                             {item.brand && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span>{item.brand}</span>
+                                <span>
+                                  {lang === 'en'
+                                    ? item.brand
+                                    : (
+                                        {
+                                          'Standard Reference Dairy (UHT 1.5%)': {
+                                            fr: 'Lait de référence standard (UHT 1,5 %)',
+                                            ar: 'حليب مرجعي قياسي (1.5%)',
+                                          },
+                                          'Standard Plain Fermented Yogurt': {
+                                            fr: 'Yaourt nature fermenté standard',
+                                            ar: 'ياغورت طبيعي مخمر قياسي',
+                                          },
+                                          'Documented Standard 28% Tomato Concentrate (Salted)': {
+                                            fr: 'Concentré de tomate standard 28 % (salé)',
+                                            ar: 'معجون طماطم قياسي 28% (مملح)',
+                                          },
+                                          'Documented Mediterranean Canned Sardines': {
+                                            fr: 'Sardines méditerranéennes en conserve',
+                                            ar: 'سردين متوسطي معلب موثّق',
+                                          },
+                                        } as Record<string, { fr: string; ar: string }>
+                                      )[item.brand]?.[lang] ?? item.brand}
+                                </span>
                               </>
                             )}
                           </div>

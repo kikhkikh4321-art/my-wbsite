@@ -79,8 +79,10 @@ export function EnergyRing({
         <span className="font-mono text-2xl font-bold leading-none tabular-nums text-[var(--text-primary)]" dir="ltr">
           {consumed === null ? '—' : Math.round(val).toLocaleString(lang === 'ar' ? 'ar-DZ' : lang === 'fr' ? 'fr-FR' : 'en-US')}
         </span>
-        <span className="mt-1 text-[11px] font-medium text-[var(--text-muted)]" dir="ltr">
-          / {safeTarget.toLocaleString()} kcal
+        <span className="mt-1 text-[11px] font-medium text-[var(--text-muted)]" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+          {lang === 'ar'
+            ? `من ${safeTarget.toLocaleString('en-US')} سعرة`
+            : `/ ${safeTarget.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')} kcal`}
         </span>
         {rawPct !== null && (
           <span
@@ -278,12 +280,14 @@ export function HydrationTrackerCard({
               ? tr('Smart Iftar · Evening Hydration', 'Iftar intelligent · Hydratation', 'الإفطار الذكي · توزيع السوائل')
               : tr('Hydration · Saved locally', 'Hydratation · Enregistrée localement', 'الترطيب · محفوظ محلياً')}
           </p>
-          <div className="flex flex-wrap items-baseline gap-2" dir="ltr">
+          <div className="flex flex-wrap items-baseline gap-2" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             <span className="font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-              {(intakeMl / 1000).toFixed(2)} L
+              {(intakeMl / 1000).toFixed(2)} {lang === 'ar' ? 'لتر' : 'L'}
             </span>
             <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-              / {(goalMl / 1000).toFixed(2)} L ({pct}%)
+              {lang === 'ar'
+                ? `من ${(goalMl / 1000).toFixed(2)} لتر (${pct}%)`
+                : `/ ${(goalMl / 1000).toFixed(2)} L (${pct}%)`}
             </span>
           </div>
           <p className="text-xs text-[var(--text-muted)]">
@@ -352,7 +356,11 @@ export function HydrationTrackerCard({
               <Minus className="h-3 w-3" aria-hidden="true" />
             </button>
             <span className="px-1.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
-              {tr('Goal', 'Cible', 'الهدف')} {goalMl} ml
+              {lang === 'ar' ? (
+                <bdi dir="rtl">الهدف {goalMl} مل</bdi>
+              ) : (
+                `${tr('Goal', 'Cible', 'الهدف')} ${goalMl} ml`
+              )}
             </span>
             <button
               type="button"
@@ -383,7 +391,7 @@ export function HydrationTrackerCard({
           onClick={() => commitIntake(intakeMl + 500)}
           className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary-border)] whitespace-nowrap"
         >
-          <span dir="ltr">+500 ml</span>
+          {lang === 'ar' ? <bdi dir="rtl">+500 مل</bdi> : <span dir="ltr">+500 ml</span>}
         </button>
 
         <button

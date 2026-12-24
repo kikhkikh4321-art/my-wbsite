@@ -522,9 +522,11 @@ export interface ToastMessage {
 export function ToastNotification({
   toast,
   onDismiss,
+  lang = 'en',
 }: {
   toast: ToastMessage | null;
   onDismiss: () => void;
+  lang?: Language;
 }) {
   if (!toast) return null;
 
@@ -552,7 +554,9 @@ export function ToastNotification({
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss notification"
+        aria-label={
+          lang === 'ar' ? 'إغلاق الإشعار' : lang === 'fr' ? 'Fermer la notification' : 'Dismiss notification'
+        }
         className="ms-1 cursor-pointer rounded-md p-1 text-[var(--mz-subtle)] hover:bg-[var(--mz-surface-subtle)] hover:text-[var(--mz-ink-strong)]"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -593,9 +597,20 @@ export function BackToTopButton({ label }: { label: string }) {
 /* -------------------------------------------------------------------------- */
 /* 7. Clean Loading Skeleton Block                                            */
 /* -------------------------------------------------------------------------- */
-export function CatalogSkeleton({ rows = 3 }: { rows?: number }) {
+export function CatalogSkeleton({ rows = 3, lang = 'en' }: { rows?: number; lang?: Language }) {
   return (
-    <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading scientific data">
+    <div
+      className="space-y-4"
+      role="status"
+      aria-busy="true"
+      aria-label={
+        lang === 'ar'
+          ? 'جارٍ تحميل البيانات العلمية'
+          : lang === 'fr'
+          ? 'Chargement des données scientifiques'
+          : 'Loading scientific data'
+      }
+    >
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}

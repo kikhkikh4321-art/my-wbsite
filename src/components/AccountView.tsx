@@ -435,7 +435,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
       )}
 
       {isPasswordRecovery ? (
-        <form onSubmit={handleSetNewPassword} className="mz-card space-y-4 p-6 sm:p-8">
+        <form onSubmit={handleSetNewPassword} noValidate className="mz-card space-y-4 p-6 sm:p-8">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--mz-ink-strong)]">
             <KeyRound className="h-4 w-4 text-[var(--mz-primary)]" aria-hidden="true" />
             <span>
@@ -644,7 +644,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
           </div>
 
           {mode === 'login' && (
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} noValidate className="space-y-4">
               <div className="space-y-1.5">
                 <label htmlFor="auth-login-email" className="block text-xs font-semibold text-[var(--mz-ink-strong)]">
                   {tr('Email address', 'Adresse e-mail', 'البريد الإلكتروني')}
@@ -836,7 +836,7 @@ export function AccountView({ lang, onNavigate, onNotify }: AccountViewProps) {
           )}
 
           {mode === 'forgot' && (
-            <form onSubmit={handleForgotPassword} className="space-y-4">
+            <form onSubmit={handleForgotPassword} noValidate className="space-y-4">
               <p className="text-xs leading-relaxed text-[var(--mz-muted)]">
                 {tr(
                   'Enter the email address for your account and we will send you a link to set a new password.',

@@ -1131,7 +1131,7 @@ export function MealDiaryView({
               >
                 {remainingCalories === null
                   ? '—'
-                  : `${Math.abs(remainingCalories).toLocaleString()} kcal`}
+                  : `${Math.abs(remainingCalories).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')} ${lang === 'ar' ? 'سعرة' : 'kcal'}`}
               </p>
               {caloriesPartial && entries.length > 0 && (
                 <p className="mt-0.5 text-[11px] text-[var(--status-warning)]">
@@ -1144,7 +1144,7 @@ export function MealDiaryView({
               >
                 {lang === 'ar' ? (
                   <>
-                    الهدف ليوم <span dir="ltr" className="inline-block font-mono">{date}</span> فقط — الأيام الأخرى تحتفظ بهدفها الخاص (الافتراضي 2000 سعرة).
+                    الهدف ليوم <bdi dir="ltr" className="font-mono">{date}</bdi> فقط — الأيام الأخرى تحتفظ بهدفها الخاص (الافتراضي 2000 سعرة).
                   </>
                 ) : lang === 'fr' ? (
                   <>
@@ -1379,7 +1379,15 @@ export function MealDiaryView({
         <section className="mz-card p-5 space-y-4 lg:col-span-7">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--mz-border)] pb-3">
             <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
-              {tr(`Entries for ${date}`, `Repas du ${date}`, `وجبات يوم ${date}`)}
+              {lang === 'ar' ? (
+                <>
+                  وجبات يوم <bdi dir="ltr" className="font-mono">{date}</bdi>
+                </>
+              ) : lang === 'fr' ? (
+                `Repas du ${date}`
+              ) : (
+                `Entries for ${date}`
+              )}
             </h2>
             <span className="font-mono text-xs text-[var(--mz-subtle)]">
               {entries.length} {tr('items', 'éléments', 'عناصر')}

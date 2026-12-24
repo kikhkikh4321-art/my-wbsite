@@ -189,9 +189,11 @@ export function LibraryAndCmsView({
     if (!isAdmin) return;
     if (!formTitle.trim() || !formSummary.trim() || !formBody.trim()) {
       setFormError(
-        lang === 'ar'
-          ? 'يرجى تعبئة العنوان والملخص ونص المقال.'
-          : 'Title, summary, and article body are required.'
+        tr(
+          'Title, summary, and article body are required.',
+          'Le titre, le résumé et le corps de l’article sont obligatoires.',
+          'يرجى تعبئة العنوان والملخص ونص المقال.'
+        )
       );
       return;
     }
@@ -215,7 +217,9 @@ export function LibraryAndCmsView({
               topic: localizedTopic,
               category: formCategory,
               evidenceTier: formTier,
-              author: formAuthor.trim() || 'Editorial Contributor',
+              author:
+                formAuthor.trim() ||
+                tr('Editorial Contributor', 'Contributeur éditorial', 'مساهم تحريري'),
               status: formStatus,
               summary: localizedSummary,
               body: localizedBody,
@@ -235,7 +239,9 @@ export function LibraryAndCmsView({
         topic: localizedTopic,
         category: formCategory,
         evidenceTier: formTier,
-        author: formAuthor.trim() || 'Editorial Contributor',
+        author:
+          formAuthor.trim() ||
+          tr('Editorial Contributor', 'Contributeur éditorial', 'مساهم تحريري'),
         publishedDate: new Date().toISOString().slice(0, 10),
         readTimeMin,
         status: formStatus,
@@ -283,9 +289,11 @@ export function LibraryAndCmsView({
           </h1>
           <p className="mt-1 text-sm text-[var(--mz-muted)]">
             {subMode === 'library'
-              ? lang === 'ar'
-                ? 'مصادر دولية مرجعية (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA) مع التفريق الصريح بين الدليل العلمي والمحتوى التعليمي والرأي التحريري.'
-                : 'Traceable institutional sources (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA FDC), explicitly distinguishing scientific evidence from educational synthesis and editorial perspectives.'
+              ? tr(
+                  'Traceable institutional sources (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA FDC), explicitly distinguishing scientific evidence from educational synthesis and editorial perspectives.',
+                  'Sources institutionnelles traçables (OMS, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA FDC), distinguant explicitement les preuves scientifiques, la synthèse éducative et le point de vue éditorial.',
+                  'مصادر دولية مرجعية (WHO, FAO/INFOODS, KDIGO, ADA, EFSA, ESPEN, USDA) مع التفريق الصريح بين الدليل العلمي والمحتوى التعليمي والرأي التحريري.'
+                )
               : lang === 'ar'
               ? 'دروس تغذية قصيرة وعملية.'
               : lang === 'fr'
@@ -325,25 +333,31 @@ export function LibraryAndCmsView({
         <div>
           <h2 className="text-xs font-semibold text-[var(--mz-primary)]">{t.scientificEvidenceLabel}</h2>
           <p className="mt-1 text-xs leading-relaxed text-[var(--mz-muted)]">
-            {lang === 'ar'
-              ? 'إرشادات سريرية محكمة ومعايير مخبرية صادرة عن منظمات صحية وعلمية معتمدة.'
-              : 'Peer-reviewed consensus guidelines, reference intake panels, and analytical food composition standards.'}
+            {tr(
+              'Peer-reviewed consensus guidelines, reference intake panels, and analytical food composition standards.',
+              'Recommandations de consensus évaluées par les pairs, valeurs de référence et normes analytiques de composition.',
+              'إرشادات سريرية محكمة ومعايير مخبرية صادرة عن منظمات صحية وعلمية معتمدة.'
+            )}
           </p>
         </div>
         <div>
           <h2 className="text-xs font-semibold text-[var(--mz-info-text)]">{t.educationalContentLabel}</h2>
           <p className="mt-1 text-xs leading-relaxed text-[var(--mz-muted)]">
-            {lang === 'ar'
-              ? 'دروس وتطبيقات تعليمية مبسطة للطلبة والممارسين لتفسير القيم الغذائية وطرق الطهي.'
-              : 'Structured student lessons and clinical training explanations translating equations into kitchen practice.'}
+            {tr(
+              'Structured student lessons and clinical training explanations translating equations into kitchen practice.',
+              'Cours structurés et explications pratiques traduisant les équations nutritionnelles en cuisine.',
+              'دروس وتطبيقات تعليمية مبسطة للطلبة والممارسين لتفسير القيم الغذائية وطرق الطهي.'
+            )}
           </p>
         </div>
         <div>
           <h2 className="text-xs font-semibold text-[var(--mz-accent-text)]">{t.editorialPerspectiveLabel}</h2>
           <p className="mt-1 text-xs leading-relaxed text-[var(--mz-muted)]">
-            {lang === 'ar'
-              ? 'تأملات تغذوية وثقافية حول تنسيق المائدة الجزائرية دون فرض قواعد مطلقة.'
-              : 'Culinary-cultural dietary commentary on structuring traditional meals; explicitly distinct from clinical trials.'}
+            {tr(
+              'Culinary-cultural dietary commentary on structuring traditional meals; explicitly distinct from clinical trials.',
+              'Commentaire culinaire et culturel sur l’équilibre des repas traditionnels, distinct des essais cliniques.',
+              'تأملات تغذوية وثقافية حول تنسيق المائدة الجزائرية دون فرض قواعد مطلقة.'
+            )}
           </p>
         </div>
       </section>
@@ -361,7 +375,7 @@ export function LibraryAndCmsView({
                 type="text"
                 value={libQuery}
                 onChange={(e) => setLibQuery(e.target.value)}
-                placeholder="WHO, KDIGO, Sodium..."
+                placeholder={tr('WHO, KDIGO, Sodium…', 'OMS, KDIGO, Sodium…', 'WHO، KDIGO، صوديوم…')}
                 className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
               />
             </div>
@@ -396,9 +410,25 @@ export function LibraryAndCmsView({
                 className="mt-1.5 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm"
               >
                 <option value="all">{tr('All Nutrients', 'Tous les nutriments', 'كل العناصر')}</option>
-                {allNutrients.map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
+                {allNutrients.map((n) => {
+                  const nutrientLabels: Record<string, { fr: string; ar: string }> = {
+                    Carbohydrates: { fr: 'Glucides', ar: 'الكربوهيدرات' },
+                    Energy: { fr: 'Énergie', ar: 'الطاقة' },
+                    Fat: { fr: 'Lipides', ar: 'الدهون' },
+                    Fiber: { fr: 'Fibres', ar: 'الألياف' },
+                    Phosphorus: { fr: 'Phosphore', ar: 'الفوسفور' },
+                    Potassium: { fr: 'Potassium', ar: 'البوتاسيوم' },
+                    Protein: { fr: 'Protéines', ar: 'البروتين' },
+                    'Saturated Fat': { fr: 'Acides gras saturés', ar: 'الدهون المشبعة' },
+                    Sodium: { fr: 'Sodium', ar: 'الصوديوم' },
+                    Sugar: { fr: 'Sucres', ar: 'السكريات' },
+                    Water: { fr: 'Eau', ar: 'الماء' },
+                  };
+                  const label = lang === 'en' ? n : nutrientLabels[n]?.[lang] ?? n;
+                  return (
+                    <option key={n} value={n}>{label}</option>
+                  );
+                })}
               </select>
             </div>
 
@@ -562,7 +592,11 @@ export function LibraryAndCmsView({
               )}
 
               <select
-                aria-label="Filter by evidence tier"
+                aria-label={tr(
+                  'Filter by evidence tier',
+                  'Filtrer par niveau de preuve',
+                  'تصفية حسب مستوى الدليل'
+                )}
                 value={tierFilter}
                 onChange={(e) => setTierFilter(e.target.value as EvidenceTier | 'all')}
                 className="rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface)] px-3 py-1.5 text-xs font-medium"
@@ -754,7 +788,7 @@ export function LibraryAndCmsView({
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
                         <span data-testid="article-detail-read-time">
                           {categoryLabel(activeArticle.category)} · {tierLabel(activeArticle.evidenceTier)} ·{' '}
-                          {activeArticle.publishedDate} ·{' '}
+                          <bdi dir="ltr">{activeArticle.publishedDate}</bdi> ·{' '}
                           {formatArticleReadTime(
                             estimateArticleReadTimeMin(pickText(activeArticle.body, lang)),
                             lang

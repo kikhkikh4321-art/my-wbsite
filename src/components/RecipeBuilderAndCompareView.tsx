@@ -978,7 +978,17 @@ export function RecipeBuilderAndCompareView({
                   <h2 className="font-display text-xl font-semibold text-[var(--mz-ink-strong)]">
                     {lang === 'ar' ? 'مقارنة بيانية' : lang === 'fr' ? 'Comparaison Graphique' : 'Visual Nutrient Comparison'}
                   </h2>
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chart metric selector">
+                  <div
+                    className="flex flex-wrap gap-1.5"
+                    role="group"
+                    aria-label={
+                      lang === 'ar'
+                        ? 'اختيار مؤشر الرسم البياني'
+                        : lang === 'fr'
+                        ? 'Sélecteur d’indicateur du graphique'
+                        : 'Chart metric selector'
+                    }
+                  >
                     {COMPARE_METRICS.map((m) => (
                       <button
                         key={m.key}

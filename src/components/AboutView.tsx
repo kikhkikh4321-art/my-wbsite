@@ -340,9 +340,11 @@ export function AboutView({
                 {tr('Platform Initiation', 'Initiative du Projet', 'مبادرة المنصة')}
               </p>
               <p className="mt-1 font-display text-lg font-semibold text-[var(--mz-ink-strong)]">
-                {lang === 'ar'
-                  ? 'بمبادرة من عدي عبدالقادر معتصم'
-                  : 'Initiated by Addi Abdelkader Mouatassim'}
+                {tr(
+                  'Initiated by Addi Abdelkader Mouatassim',
+                  'Initié par Addi Abdelkader Mouatassim',
+                  'بمبادرة من عدي عبدالقادر معتصم'
+                )}
               </p>
             </div>
           </div>
@@ -500,7 +502,7 @@ export function AboutView({
                     }
                   }}
                   aria-invalid={formErrorCode === 'invalid_email'}
-                  placeholder="name@example.com"
+                  placeholder={tr('name@example.com', 'nom@exemple.com', 'name@example.com')}
                   className="mt-1 w-full rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-sm text-[var(--mz-ink-strong)]"
                 />
               </div>

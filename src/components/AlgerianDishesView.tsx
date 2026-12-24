@@ -658,7 +658,11 @@ export function AlgerianDishesView({
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
-              aria-label="Dish category filter"
+              aria-label={tr(
+                'Dish category filter',
+                'Filtrer par catégorie de plat',
+                'تصفية حسب فئة الطبق'
+              )}
             >
               {DISH_GROUPS.map((grp) => {
                 const active = selectedGroup === grp.id;
@@ -702,7 +706,11 @@ export function AlgerianDishesView({
             <div
               className="inline-flex rounded-lg border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-0.5"
               role="group"
-              aria-label="Nutrient display basis"
+              aria-label={tr(
+                'Nutrient display basis',
+                'Base d’affichage nutritionnel',
+                'أساس عرض القيم الغذائية'
+              )}
             >
               <button
                 type="button"

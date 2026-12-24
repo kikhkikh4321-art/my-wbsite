@@ -420,11 +420,7 @@ export function OnboardingView({
           <p className="font-medium text-[var(--mz-ink-strong)]">
             {t.brandName} · {t.brandTagline}
           </p>
-          <p>
-            {isRtl
-              ? 'بمبادرة من عدي عبدالقادر معتصم'
-              : 'Initiated by Addi Abdelkader Mouatassim'}
-          </p>
+          <p>{t.founderSignature}</p>
         </div>
       </footer>
     </div>

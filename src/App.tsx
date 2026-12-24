@@ -545,7 +545,7 @@ export default function App() {
   if (showOnboarding) {
     return (
       <AuthProvider>
-      <Suspense fallback={<div className="mx-auto max-w-4xl p-6"><CatalogSkeleton rows={4} /></div>}>
+      <Suspense fallback={<div className="mx-auto max-w-4xl p-6"><CatalogSkeleton rows={4} lang={lang} /></div>}>
         <OnboardingView
           lang={lang}
           onChangeLang={setLang}
@@ -625,7 +625,7 @@ export default function App() {
           </button>
         </div>
 
-        <Suspense fallback={<CatalogSkeleton rows={4} />}>
+        <Suspense fallback={<CatalogSkeleton rows={4} lang={lang} />}>
           {activeTab === 'dishes' && (
             <AlgerianDishesView
               lang={lang}
@@ -997,7 +997,7 @@ export default function App() {
       />
       <BackToTopButton label={t.backToTop} />
       <OfflineIndicator lang={lang} />
-      <ToastNotification toast={toast} onDismiss={() => setToast(null)} />
+      <ToastNotification toast={toast} onDismiss={() => setToast(null)} lang={lang} />
 
       {searchModalOpen && (
         <Suspense fallback={null}>

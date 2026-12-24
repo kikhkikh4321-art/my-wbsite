@@ -85,10 +85,14 @@ export function PrivacyTermsView({
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--accent-primary)]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
-                {tr(
-                  'Data Governance · Algerian Law No. 18-07 Compliance',
-                  'Gouvernance des Données · Conformité Loi Algérienne 18-07',
-                  'حوكمة المعطيات · المطابقة للقانون الجزائري رقم 18-07'
+                {lang === 'ar' ? (
+                  <>
+                    حوكمة المعطيات · المطابقة للقانون الجزائري رقم <bdi dir="ltr">18-07</bdi>
+                  </>
+                ) : lang === 'fr' ? (
+                  'Gouvernance des Données · Conformité Loi Algérienne 18-07'
+                ) : (
+                  'Data Governance · Algerian Law No. 18-07 Compliance'
                 )}
               </span>
             </p>
@@ -173,18 +177,26 @@ export function PrivacyTermsView({
             <h2 className="flex items-center gap-2 font-display text-xl font-bold text-[var(--mz-ink-strong)]">
               <FileText className="h-5 w-5 text-[var(--mz-primary)]" aria-hidden="true" />
               <span>
-                {tr(
-                  '1. Algerian Law No. 18-07 (Protection of Natural Persons)',
-                  '1. Conformité à la Loi Algérienne n° 18-07 du 10 juin 2018',
-                  '1. المطابقة للقانون الجزائري رقم 18-07 المؤرخ في 10 جوان 2018'
+                {lang === 'ar' ? (
+                  <>
+                    1. المطابقة للقانون الجزائري رقم <bdi dir="ltr">18-07</bdi> المؤرخ في 10 جوان 2018
+                  </>
+                ) : lang === 'fr' ? (
+                  '1. Conformité à la Loi Algérienne n° 18-07 du 10 juin 2018'
+                ) : (
+                  '1. Algerian Law No. 18-07 (Protection of Natural Persons)'
                 )}
               </span>
             </h2>
             <p className="text-sm leading-relaxed text-[var(--mz-muted)]">
-              {tr(
-                'In alignment with Algerian Law No. 18-07 on the protection of natural persons in the processing of personal data (ANPDP framework), any personal or nutrition-related data processed by MIZANUTRA adheres strictly to informed consent, purpose limitation, strict data minimization, and security safeguards.',
-                'Conformément à la loi algérienne n° 18-07 relative à la protection des personnes physiques dans le traitement des données à caractère personnel (ANPDP), MIZANUTRA applique les principes de consentement explicite, finalité déterminée, minimisation des données et confidentialité.',
-                'انسجاماً مع أحكام القانون الجزائري رقم 18-07 المتعلق بحماية الأشخاص الطبيعيين في مجال معالجة المعطيات ذات الطابع الشخصي، تلتزم منصة ميزانوترا بمبادئ الموافقة الصريحة وتحديد الغرض وتقليص المعطيات وتأمينها.'
+              {lang === 'ar' ? (
+                <>
+                  انسجاماً مع أحكام القانون الجزائري رقم <bdi dir="ltr">18-07</bdi> المتعلق بحماية الأشخاص الطبيعيين في مجال معالجة المعطيات ذات الطابع الشخصي، تلتزم منصة ميزانوترا بمبادئ الموافقة الصريحة وتحديد الغرض وتقليص المعطيات وتأمينها.
+                </>
+              ) : lang === 'fr' ? (
+                'Conformément à la loi algérienne n° 18-07 relative à la protection des personnes physiques dans le traitement des données à caractère personnel (ANPDP), MIZANUTRA applique les principes de consentement explicite, finalité déterminée, minimisation des données et confidentialité.'
+              ) : (
+                'In alignment with Algerian Law No. 18-07 on the protection of natural persons in the processing of personal data (ANPDP framework), any personal or nutrition-related data processed by MIZANUTRA adheres strictly to informed consent, purpose limitation, strict data minimization, and security safeguards.'
               )}
             </p>
 

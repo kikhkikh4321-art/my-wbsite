@@ -573,7 +573,7 @@ export function TopBarAndRibbon({
 
             <div
               role="group"
-              aria-label="Language switcher"
+              aria-label={tr('Language switcher', 'Sélecteur de langue', 'تبديل اللغة')}
               className="inline-flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5"
             >
               {(['en', 'fr', 'ar'] as Language[]).map((code) => {
@@ -620,7 +620,11 @@ export function TopBarAndRibbon({
 
             <button
               type="button"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={
+                mobileMenuOpen
+                  ? tr('Close navigation menu', 'Fermer le menu de navigation', 'إغلاق قائمة التنقل')
+                  : tr('Open navigation menu', 'Ouvrir le menu de navigation', 'فتح قائمة التنقل')
+              }
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((v) => !v)}
               className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] lg:hidden"

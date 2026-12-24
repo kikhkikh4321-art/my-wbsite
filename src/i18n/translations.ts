@@ -117,8 +117,8 @@ export const UI_TEXT: Record<Language, TranslationKeys> = {
   },
   fr: {
     brandName: 'MIZANUTRA',
-    brandTagline: 'Where Food Meets Science.',
-    founderSignature: 'Initiated by Addi Abdelkader Mouatassim',
+    brandTagline: 'Là où l’alimentation rencontre la science.',
+    founderSignature: 'Initié par Addi Abdelkader Mouatassim',
     navDishes: 'Plats Algériens',
     navDatabase: 'Table Alimentaire',
     navCalculators: 'Calculateurs',
