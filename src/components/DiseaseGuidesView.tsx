@@ -479,6 +479,242 @@ export function DiseaseGuidesView({
           )}
         </section>
 
+        {/* ADA Diabetes Plate Method (Type 2 Diabetes only) */}
+        {selectedGuide.id === 'type-2-diabetes' && (
+          <section
+            data-testid="diabetes-plate-method"
+            className="mz-card p-6 space-y-4"
+          >
+            <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+              <div className="min-w-0 flex-1 space-y-3">
+                <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+                  {tr(
+                    'Build your plate (ADA Diabetes Plate Method)',
+                    'Composez votre assiette (Méthode de l’assiette diabétique ADA)',
+                    'كوّن طبقك (طريقة طبق السكري من \u2066ADA\u2069)'
+                  )}
+                </h2>
+                <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+                  <li className="flex items-start gap-2.5">
+                    <span
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-primary)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {lang === 'ar' ? (
+                        <>
+                          استخدم طبقاً بقطر حوالي <bdi dir="ltr" className="font-semibold">23 cm</bdi> (<bdi dir="ltr">9</bdi> بوصات).
+                        </>
+                      ) : lang === 'fr' ? (
+                        'Utilisez une assiette d’environ 23 cm (9 pouces) de diamètre.'
+                      ) : (
+                        'Use a plate about 23 cm (9 inches) across.'
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {lang === 'ar' ? (
+                        <>
+                          املأ <bdi dir="ltr" className="font-semibold">1/2</bdi> الطبق بالخضار غير النشوية (مثل الكوسا، الورقيات الخضراء، اللفت، قلب الخرشوف).
+                        </>
+                      ) : lang === 'fr' ? (
+                        'Remplissez 1/2 de légumes non féculents (ex. courgettes, légumes-feuilles, navets, cœurs d’artichaut).'
+                      ) : (
+                        'Fill 1/2 with non-starchy vegetables (e.g. zucchini, leafy greens, turnips, artichoke hearts).'
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {lang === 'ar' ? (
+                        <>
+                          املأ <bdi dir="ltr" className="font-semibold">1/4</bdi> الطبق بالبروتين قليل الدهن (مثل السردين المشوي، صدر الدجاج منزوع الجلد، الزبادي الطبيعي أو اللبن).
+                        </>
+                      ) : lang === 'fr' ? (
+                        'Remplissez 1/4 de protéines maigres (ex. sardines grillées, blanc de poulet sans peau, yaourt nature ou Lben).'
+                      ) : (
+                        'Fill 1/4 with lean protein (e.g. grilled sardines, skinless chicken breast, plain yogurt or Lben).'
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {lang === 'ar' ? (
+                        <>
+                          املأ <bdi dir="ltr" className="font-semibold">1/4</bdi> الطبق بالكربوهيدرات عالية الجودة (مثل كسرة الشعير، الكسكس الكامل، العدس، الحمص، الفاصوليا، الفاكهة) — هذا الربع هو الجزء الأكثر تأثيراً على سكر الدم، لذا احرص على إبقائه في حدود ربع الطبق.
+                        </>
+                      ) : lang === 'fr' ? (
+                        'Remplissez 1/4 de glucides de qualité (ex. kesra d’orge, couscous complet, lentilles, pois chiches, haricots, fruits) — ce quart est la portion qui influence le plus la glycémie, limitez-la donc à un quart.'
+                      ) : (
+                        'Fill 1/4 with quality carbohydrate foods (e.g. barley kesra, whole-wheat couscous, lentils, chickpeas, beans, fruit) — this quarter is the portion that most affects blood glucose, so keep it to one quarter.'
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-subtle)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {tr(
+                        'Drink water or an unsweetened drink (e.g. unsweetened green mint tea).',
+                        'Buvez de l’eau ou une boisson non sucrée (ex. thé vert à la menthe sans sucre).',
+                        'اشرب الماء أو مشروباً غير محلى (مثل الشاي الأخضر بالنعناع بدون سكر).'
+                      )}
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Minimal visual plate diagram */}
+              <div className="mx-auto shrink-0 md:mx-0">
+                <svg
+                  viewBox="0 0 180 180"
+                  className="h-40 w-40 sm:h-44 sm:w-44"
+                  role="img"
+                  aria-label={tr(
+                    '23 cm plate divided into 1/2 non-starchy vegetables, 1/4 lean protein, and 1/4 quality carbohydrates',
+                    'Assiette de 23 cm divisée en 1/2 légumes non féculents, 1/4 protéines maigres et 1/4 glucides de qualité',
+                    'طبق بقطر 23 cm مقسّم إلى 1/2 خضار غير نشوية و1/4 بروتين قليل الدهن و1/4 كربوهيدرات عالية الجودة'
+                  )}
+                >
+                  {/* Outer rim */}
+                  <circle
+                    cx="90"
+                    cy="90"
+                    r="84"
+                    fill="var(--mz-surface-subtle)"
+                    stroke="var(--mz-border)"
+                    strokeWidth="2"
+                  />
+                  {/* Left half: 1/2 Non-starchy vegetables */}
+                  <path
+                    d="M 90 12 A 78 78 0 0 0 90 168 Z"
+                    fill="var(--mz-good-bg)"
+                    stroke="var(--mz-border)"
+                    strokeWidth="1.5"
+                  />
+                  {/* Top-right quarter: 1/4 Lean protein */}
+                  <path
+                    d="M 90 90 L 90 12 A 78 78 0 0 1 168 90 Z"
+                    fill="var(--mz-info-bg)"
+                    stroke="var(--mz-border)"
+                    strokeWidth="1.5"
+                  />
+                  {/* Bottom-right quarter: 1/4 Quality carbs */}
+                  <path
+                    d="M 90 90 L 168 90 A 78 78 0 0 1 90 168 Z"
+                    fill="var(--mz-mod-bg)"
+                    stroke="var(--mz-border)"
+                    strokeWidth="1.5"
+                  />
+                  {/* Labels */}
+                  <text
+                    x="51"
+                    y="87"
+                    textAnchor="middle"
+                    direction="ltr"
+                    fill="var(--mz-good-text)"
+                    className="font-mono text-[14px] font-bold"
+                  >
+                    1/2
+                  </text>
+                  <text
+                    x="51"
+                    y="104"
+                    textAnchor="middle"
+                    fill="var(--mz-good-text)"
+                    className="font-sans text-[10px] font-semibold"
+                  >
+                    {tr('Veggies', 'Légumes', 'خضار')}
+                  </text>
+                  <text
+                    x="123"
+                    y="57"
+                    textAnchor="middle"
+                    direction="ltr"
+                    fill="var(--mz-info-text)"
+                    className="font-mono text-[13px] font-bold"
+                  >
+                    1/4
+                  </text>
+                  <text
+                    x="123"
+                    y="72"
+                    textAnchor="middle"
+                    fill="var(--mz-info-text)"
+                    className="font-sans text-[9.5px] font-semibold"
+                  >
+                    {tr('Protein', 'Protéines', 'بروتين')}
+                  </text>
+                  <text
+                    x="123"
+                    y="118"
+                    textAnchor="middle"
+                    direction="ltr"
+                    fill="var(--mz-mod-text)"
+                    className="font-mono text-[13px] font-bold"
+                  >
+                    1/4
+                  </text>
+                  <text
+                    x="123"
+                    y="133"
+                    textAnchor="middle"
+                    fill="var(--mz-mod-text)"
+                    className="font-sans text-[9.5px] font-semibold"
+                  >
+                    {tr('Carbs', 'Glucides', 'كربوهيدرات')}
+                  </text>
+                </svg>
+                <p className="mt-1.5 text-center font-mono text-[11px] font-medium text-[var(--mz-muted)]">
+                  <bdi dir="ltr">23 cm</bdi>
+                </p>
+              </div>
+            </div>
+
+            <p className="border-t border-[var(--mz-border)] pt-3 text-xs leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'There is no single carbohydrate target for everyone. Your personal target depends on your medication, activity, and glucose goals — set it with your physician or dietitian. This plate is a visual starting point, not a prescription.',
+                'Il n’existe pas d’objectif glucidique unique valable pour tous. Votre objectif personnel dépend de votre traitement, de votre activité physique et de vos objectifs glycémiques — définissez-le avec votre médecin ou diététicien. Cette assiette est un repère visuel de départ, pas une prescription.',
+                'لا يوجد هدف واحد للكربوهيدرات يناسب الجميع. يعتمد هدفك الشخصي على دوائك ونشاطك البدني وأهداف سكر الدم لديك — حدّده مع طبيبك أو أخصائي التغذية. هذا الطبق نقطة بداية بصرية وليس وصفة طبية.'
+              )}
+            </p>
+
+            <div>
+              <a
+                href="https://diabetes.org/sites/default/files/2025-07/Nutrition_DFH_Diabetes-Plate-Flyer.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="diabetes-plate-source-link"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--mz-primary)] hover:underline"
+              >
+                <span>
+                  {tr(
+                    'ADA Diabetes Plate',
+                    'Assiette diabétique ADA',
+                    'طبق السكري من \u2066ADA\u2069'
+                  )}
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
+          </section>
+        )}
+
         {/* Filter & Search Bar inside Guide */}
         <section className="no-print mz-card p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
