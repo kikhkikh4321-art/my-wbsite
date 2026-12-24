@@ -28,7 +28,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     body: {
       en: 'In Algerian kitchens, staple grains and legumes undergo massive hydration shifts. Dry durum semolina carries 72.8 g of carbohydrate per 100 g, whereas steamed couscous holds ~73% water and drops to 23.2 g carbohydrate per 100 g. Conversely, grilled chicken breast loses ~25% water, concentrating protein from 22.5 g/100 g raw to 31.0 g/100 g cooked. Students and practitioners must always verify whether a food table entry represents as-purchased raw weight or as-consumed cooked weight before calculating macronutrients or renal minerals.',
       fr: 'Dans la cuisine algérienne, céréales et légumineuses subissent d’importantes variations d’hydratation. La semoule sèche contient 72,8 g de glucides pour 100 g, contre 23,2 g une fois cuite à la vapeur (~73 % d’eau). À l’inverse, le blanc de poulet grillé perd ~25 % d’eau, concentrant les protéines de 22,5 g à 31,0 g/100 g. Il faut toujours vérifier l’état cru ou cuit avant tout calcul diététique.',
-      ar: 'في المطبخ الجزائري، تتغير رطوبة الحبوب والبقوليات بشكل كبير أثناء الطهي. يحتوي 100 غ من السميد الجاف على 72.8 غ كربوهيدرات، بينما ينخفض في الكسكس المفوّر إلى 23.2 غ لكل 100 غ بسبب امتصاص الماء (~73% رطوبة). وعلى العكس، يفقد صدر الدجاج المشوي ~25% من مائه فيرتفع تركيز البروتين من 22.5 غ إلى 31.0 غ لكل 100 غ. لذا يجب دائماً التحقق من حالة الغذاء (نيء أم مطبوخ) قبل حساب المغذيات.',
+      ar: 'في المطبخ الجزائري، تتغير رطوبة الحبوب والبقوليات بشكل كبير أثناء الطهي. يحتوي 100 غ من السميد الجاف على 72.8 غ كربوهيدرات، بينما ينخفض في الكسكس المفوّر إلى 23.2 غ لكل 100 غ بسبب امتصاص الماء (\u2066~73%\u2069 رطوبة). وعلى العكس، يفقد صدر الدجاج المشوي \u2066~25%\u2069 من مائه فيرتفع تركيز البروتين من 22.5 غ إلى 31.0 غ لكل 100 غ. لذا يجب دائماً التحقق من حالة الغذاء (نيء أم مطبوخ) قبل حساب المغذيات.',
     },
     references: [
       {
@@ -61,7 +61,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     summary: {
       en: 'Practical culinary strategies aligned with WHO <2,000 mg/day sodium guidance: replacing bouillon cubes with spice aromatics, blanching olives, and relying on fresh tomatoes.',
       fr: 'Stratégies culinaires pratiques alignées sur le seuil OMS <2 000 mg/j de sodium : remplacement des cubes de bouillon, blanchiment des olives et tomates fraîches.',
-      ar: 'استراتيجيات مطبخية عملية متوافقة مع توصية منظمة الصحة العالمية (<2000 ملغ صوديوم/يوم): استبدال مكعبات المرق بالتوابل، وسلق الزيتون، واستعمال الطماطم الطازجة.',
+      ar: 'استراتيجيات مطبخية عملية متوافقة مع توصية منظمة الصحة العالمية (\u2066<2000\u2069 ملغ صوديوم/يوم): استبدال مكعبات المرق بالتوابل، وسلق الزيتون، واستعمال الطماطم الطازجة.',
     },
     body: {
       en: 'Across Chorba Frik, Tajine Zitoune, and Chakhchoukha, the dominant sodium drivers are rarely the raw vegetables or meats—they are commercial stock cubes, brined olives, salted tomato concentrates, and early-stage salting during prolonged reduction. Double-blanching green olives in boiling water for Tajine Zitoune substantially lowers surface brine sodium, while building flavor with cinnamon, caraway, garlic, cilantro, and fresh lemon juice allows households to cut added salt without compromising culinary identity.',
@@ -104,7 +104,7 @@ export const INITIAL_ARTICLES: EducationalArticle[] = [
     body: {
       en: 'Traditional Algerian staples such as Loubia and Harira rely heavily on white beans, lentils, and chickpeas. While raw dry legumes appear very high in potassium and phosphorus per 100 g, clinical interpretation requires two nuances: first, soaking and discarding cooking water reduces soluble potassium; second, intestinal absorption of plant phytate phosphorus (~20–40%) is markedly lower than inorganic phosphate additives (>90%) found in processed cheeses and commercial deli meats. Individual serum potassium, eGFR, and dietitian monitoring remain decisive.',
       fr: 'Les plats algériens comme la Loubia et la Harira reposent sur les haricots blancs, lentilles et pois chiches. Si les valeurs sèches paraissent très élevées, deux nuances cliniques s’imposent : le trempage et la cuisson à l’eau jetée réduisent le potassium, et le phosphore végétal (phytates) est bien moins absorbé (~20–40 %) que les additifs phosphatés industriels (>90 %). Les bilans sanguins individuels restent déterminants.',
-      ar: 'تعتمد أطباق مثل اللوبيا والحريرة على الفاصولياء والعدس والحمص. ورغم ارتفاع أرقام البوتاسيوم والفوسفور في البقوليات الجافة، إلا أن التقييم السريري يراعي أمرين: أولاً أن النقع والتخلص من ماء السلق يخفض البوتاسيوم؛ وثانياً أن امتصاص الفوسفور النباتي (20–40%) أقل بكثير من مضافات الفوسفات الصناعية (>90%) في الأجبان المصنعة. تبقى التحاليل الفردية وتوجيه الطبيب هما الأساس.',
+      ar: 'تعتمد أطباق مثل اللوبيا والحريرة على الفاصولياء والعدس والحمص. ورغم ارتفاع أرقام البوتاسيوم والفوسفور في البقوليات الجافة، إلا أن التقييم السريري يراعي أمرين: أولاً أن النقع والتخلص من ماء السلق يخفض البوتاسيوم؛ وثانياً أن امتصاص الفوسفور النباتي (\u206620–40%\u2069) أقل بكثير من مضافات الفوسفات الصناعية (\u2066>90%\u2069) في الأجبان المصنعة. تبقى التحاليل الفردية وتوجيه الطبيب هما الأساس.',
     },
     references: [
       {

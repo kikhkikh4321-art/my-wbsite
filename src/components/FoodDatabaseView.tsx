@@ -584,7 +584,7 @@ export function FoodDatabaseView({
             ['all', tr('All Foods', 'Tous', 'كل الأغذية')],
             ['low_sodium', tr('Low sodium', 'Pauvre en sodium', 'منخفض الصوديوم')],
             ['low_renal', tr('Low potassium & phosphorus', 'Faible en potassium et phosphore', 'منخفض البوتاسيوم والفوسفور')],
-            ['high_fiber', tr('High fiber (>=5g/100g)', 'Riche en fibres (>=5g/100g)', 'غني بالألياف (>=5 غ/100 غ)')],
+            ['high_fiber', tr('High fiber (≥5 g/100 g)', 'Riche en fibres (≥5 g/100 g)', 'غني بالألياف (\u2066≥5\u2069 غ/100 غ)')],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -730,8 +730,9 @@ export function FoodDatabaseView({
                 {getClinicalMineralLabel('high', lang)}
               </span>
             </p>
-            <span className="tabular-nums">
-              {filteredFoods.length} {tr('entries', 'entrées', 'سجلات')}
+            <span className="inline-flex items-center gap-0.5 tabular-nums">
+              <bdi dir="ltr">{filteredFoods.length}</bdi>{' '}
+              <span>{tr('entries', 'entrées', 'سجلات')}</span>
             </span>
           </div>
 
@@ -791,7 +792,7 @@ export function FoodDatabaseView({
                         explanation={tr(
                           'WHO daily limit: 2,000 mg. Standard serving tiers: Low <=140 mg, Moderate 141–500 mg, High >500 mg per serving.',
                           'Limite OMS : 2 000 mg/j. Seuils par portion : Bas ≤140 mg, Modéré 141–500 mg, Élevé >500 mg par portion.',
-                          'الحد اليومي لمنظمة الصحة العالمية: 2000 مغ. المستويات للحصة: منخفض ≤140 مغ، متوسط 141–500 مغ، مرتفع >500 مغ لكل حصة.'
+                          'الحد اليومي لمنظمة الصحة العالمية: 2000 مغ. المستويات للحصة: منخفض \u2066≤140\u2069 مغ، متوسط \u2066141–500\u2069 مغ، مرتفع \u2066>500\u2069 مغ لكل حصة.'
                         )}
                       />
                     </th>
@@ -802,7 +803,7 @@ export function FoodDatabaseView({
                         explanation={tr(
                           'Boiling/soaking leaches soluble potassium. Serving tiers: Low <=200 mg, Moderate 201–400 mg, High >400 mg per serving.',
                           'Le trempage et la cuisson à l’eau réduisent le potassium soluble. Seuils par portion : Bas ≤200 mg, Modéré 201–400 mg, Élevé >400 mg par portion.',
-                          'النقع والسلق يقللان البوتاسيوم الذائب. مستويات الحصة: منخفض ≤200 مغ، متوسط 201–400 مغ، مرتفع >400 مغ لكل حصة.'
+                          'النقع والسلق يقللان البوتاسيوم الذائب. مستويات الحصة: منخفض \u2066≤200\u2069 مغ، متوسط \u2066201–400\u2069 مغ، مرتفع \u2066>400\u2069 مغ لكل حصة.'
                         )}
                       />
                     </th>
@@ -813,7 +814,7 @@ export function FoodDatabaseView({
                         explanation={tr(
                           'Standard serving thresholds: Low <=100 mg, Moderate 101–200 mg, High >200 mg per serving.',
                           'Seuils par portion standard : Bas ≤100 mg, Modéré 101–200 mg, Élevé >200 mg par portion.',
-                          'عتبات الحصة القياسية: منخفض ≤100 مغ، متوسط 101–200 مغ، مرتفع >200 مغ لكل حصة.'
+                          'عتبات الحصة القياسية: منخفض \u2066≤100\u2069 مغ، متوسط \u2066101–200\u2069 مغ، مرتفع \u2066>200\u2069 مغ لكل حصة.'
                         )}
                       />
                     </th>

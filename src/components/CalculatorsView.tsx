@@ -96,7 +96,7 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     limitations: {
       en: 'Predictive equations vary ±10–15% from indirect calorimetry; altered in thyroid disorders, acute illness, or extreme body composition.',
       fr: 'Écart de ±10–15 % par rapport à la calorimétrie indirecte ; influencé par la masse maigre ou l’état clinique.',
-      ar: 'تختلف المعادلات التقديرية بنسبة ±10–15% عن القياس المخبري؛ وتتأثر بالحالات المرضية وتكوين الجسم.',
+      ar: 'تختلف المعادلات التقديرية بنسبة \u2066±10–15%\u2069 عن القياس المخبري؛ وتتأثر بالحالات المرضية وتكوين الجسم.',
     },
   },
   {
@@ -171,12 +171,12 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     assumptions: {
       en: 'EFSA reference intake spans 45–60% of total energy, prioritizing high-fiber whole grains and legumes.',
       fr: 'Plage de référence EFSA : 45–60 % de l’énergie, en privilégiant fibres et céréales complètes.',
-      ar: 'المرجع الأوروبي يتراوح بين 45–60% من الطاقة، مع تفضيل الحبوب الكاملة والبقوليات.',
+      ar: 'المرجع الأوروبي يتراوح بين \u206645–60%\u2069 من الطاقة، مع تفضيل الحبوب الكاملة والبقوليات.',
     },
     limitations: {
       en: 'People with diabetes may individualize distribution (e.g., 35–50%) based on glycemic monitoring and medication.',
       fr: 'Les personnes diabétiques individualisent souvent la répartition selon leur glycémie et traitement.',
-      ar: 'قد يخصص مرضى السكري النسبة (مثلاً 35–50%) حسب قراءات السكر والأدوية.',
+      ar: 'قد يخصص مرضى السكري النسبة (مثلاً \u206635–50%\u2069) حسب قراءات السكر والأدوية.',
     },
   },
   {
@@ -191,7 +191,7 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     assumptions: {
       en: 'EFSA reference span is 20–35% of energy; WHO advises keeping saturated fat under 10% of total energy.',
       fr: 'Plage EFSA : 20–35 % de l’énergie ; l’OMS recommande < 10 % d’acides gras saturés.',
-      ar: 'المجال المرجعي 20–35% من الطاقة، مع توصية منظمة الصحة العالمية بأقل من 10% دهون مشبعة.',
+      ar: 'المجال المرجعي \u206620–35%\u2069 من الطاقة، مع توصية منظمة الصحة العالمية بأقل من \u206610%\u2069 دهون مشبعة.',
     },
     limitations: {
       en: 'Fat quality (extra virgin olive oil, nuts, fish vs. butter/smen) matters as much as total grams.',
@@ -256,7 +256,7 @@ const CALCULATOR_CATALOG: CalcMeta[] = [
     limitations: {
       en: 'Rapid unintentional weight loss (>5% in 1 month or >10% in 6 months) is a malnutrition screening flag requiring medical evaluation.',
       fr: 'Une perte involontaire rapide (>5 % en 1 mois ou >10 % en 6 mois) nécessite une évaluation clinique.',
-      ar: 'الفقدان السريع غير المقصود (>5% في شهر أو >10% في 6 أشهر) يستدعي تقييماً طبياً.',
+      ar: 'الفقدان السريع غير المقصود (\u2066>5%\u2069 في شهر أو \u2066>10%\u2069 في 6 أشهر) يستدعي تقييماً طبياً.',
     },
   },
   {
@@ -1165,7 +1165,7 @@ export function CalculatorsView({
                         </span>
                       </p>
                       <p className="mt-2 font-mono text-xs text-[var(--mz-muted)]">
-                        {tr('WHO Saturated Fat Upper Cap (<10% E):', 'Plafond OMS graisses saturées (<10 % E) :', 'سقف الدهون المشبعة (منظمة الصحة العالمية أقل من 10%):')}{' '}
+                        {tr('WHO Saturated Fat Upper Cap (<10% E):', 'Plafond OMS graisses saturées (<10 % E) :', 'سقف الدهون المشبعة (منظمة الصحة العالمية أقل من \u206610%\u2069):')}{' '}
                         <bdi dir="ltr">&lt; {fatRes.data.maxSatFatGrams} {tr('g/day', 'g/j', 'غ/يوم')}</bdi>
                       </p>
                     </div>

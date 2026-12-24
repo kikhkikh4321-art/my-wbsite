@@ -77,13 +77,13 @@ export function calculateBMI(
   const bmi = Number((weightKg / (heightM * heightM)).toFixed(1));
   let category: LocalizedText;
   if (bmi < 18.5) {
-    category = { en: 'Underweight (< 18.5 kg/m²)', fr: 'Insuffisance pondérale (< 18,5 kg/m²)', ar: 'نقص الوزن (< 18.5 كغ/م²)' };
+    category = { en: 'Underweight (< 18.5 kg/m²)', fr: 'Insuffisance pondérale (< 18,5 kg/m²)', ar: 'نقص الوزن (\u2066< 18.5\u2069 كغ/م²)' };
   } else if (bmi < 25) {
     category = { en: 'Normal range (18.5–24.9 kg/m²)', fr: 'Corpulence normale (18,5–24,9 kg/m²)', ar: 'الوزن الطبيعي (18.5–24.9 كغ/م²)' };
   } else if (bmi < 30) {
     category = { en: 'Overweight (25.0–29.9 kg/m²)', fr: 'Surpoids (25,0–29,9 kg/m²)', ar: 'زيادة الوزن (25.0–29.9 كغ/م²)' };
   } else {
-    category = { en: 'Obesity range (≥ 30.0 kg/m²)', fr: 'Obésité (≥ 30,0 kg/m²)', ar: 'السمنة (≥ 30.0 كغ/م²)' };
+    category = { en: 'Obesity range (≥ 30.0 kg/m²)', fr: 'Obésité (≥ 30,0 kg/m²)', ar: 'السمنة (\u2066≥ 30.0\u2069 كغ/م²)' };
   }
   return { ok: true, data: { bmi, category } };
 }
@@ -278,7 +278,7 @@ export function calculateProteinRequirement(
       ? {
           en: `High protein target (${factorGPerKg} g/kg > 2.0 g/kg/day): ensure adequate hydration and clinical clearance, especially if any renal or hepatic impairment is present.`,
           fr: `Apport protéique élevé (${factorGPerKg} g/kg > 2,0 g/kg/j) : nécessite une hydratation suffisante et l’exclusion préalable d’une atteinte rénale ou hépatique.`,
-          ar: `هدف بروتين مرتفع (${factorGPerKg} غ/كغ > 2.0 غ/كغ/يوم): يتطلب شرب كمية كافية من الماء والتأكد طبياً من سلامة وظائف الكلى والكبد.`,
+          ar: `هدف بروتين مرتفع (\u2066${factorGPerKg} غ/كغ > 2.0\u2069 غ/كغ/يوم): يتطلب شرب كمية كافية من الماء والتأكد طبياً من سلامة وظائف الكلى والكبد.`,
         }
       : undefined;
 
@@ -331,7 +331,7 @@ export function calculateCarbRequirement(
       error: {
         en: 'Carbohydrate share must be between 15% and 75%.',
         fr: 'La part glucidique doit être entre 15 % et 75 %.',
-        ar: 'يجب أن تكون نسبة الكربوهيدرات بين 15% و 75%.',
+        ar: 'يجب أن تكون نسبة الكربوهيدرات بين \u206615%\u2069 و \u206675%\u2069.',
       },
     };
   }
@@ -361,7 +361,7 @@ export function calculateFatRequirement(
       error: {
         en: 'Fat share must be between 15% and 50%.',
         fr: 'La part lipidique doit être entre 15 % et 50 %.',
-        ar: 'يجب أن تكون نسبة الدهون بين 15% و 50%.',
+        ar: 'يجب أن تكون نسبة الدهون بين \u206615%\u2069 و \u206650%\u2069.',
       },
     };
   }
@@ -419,7 +419,7 @@ export function calculateMacroDistribution(
       error: {
         en: `Macronutrient percentages must sum to 100% (currently ${sum}%).`,
         fr: `La somme des macronutriments doit égaler 100 % (actuellement ${sum} %).`,
-        ar: `يجب أن يساوي مجموع نسب المغذيات 100% (المجموع الحالي ${sum}%).`,
+        ar: `يجب أن يساوي مجموع نسب المغذيات \u2066100%\u2069 (المجموع الحالي \u2066${sum}%\u2069).`,
       },
     };
   }
@@ -483,7 +483,7 @@ export function calculateWaterRequirement(
       heuristicNote: {
         en: 'Approximate heuristic (~30–35 mL/kg baseline + sweat replacement). Includes water from soups, fruits, and beverages; not valid for fluid-restricted conditions.',
         fr: 'Heuristique approximative (~30–35 mL/kg de base + exercice). Inclut l’eau des soupes, fruits et boissons ; non applicable en restriction hydrique.',
-        ar: 'تقدير تقريبي (~30–35 مل/كغ كقاعدة + تعويض النشاط). يشمل السوائل من الشربة والفواكه والمشروبات؛ ولا يصلح لمن لديهم تقييد للسوائل.',
+        ar: 'تقدير تقريبي (\u2066~30–35\u2069 مل/كغ كقاعدة + تعويض النشاط). يشمل السوائل من الشربة والفواكه والمشروبات؛ ولا يصلح لمن لديهم تقييد للسوائل.',
       },
     },
   };
@@ -525,31 +525,31 @@ export function calculateWeightLossPercentage(
     clinicalContext = {
       en: '≥ 10% weight reduction: clinically significant metabolic shift; evaluate nutrition adequacy and unintentional loss if rapid.',
       fr: '≥ 10 % de perte : changement métabolique majeur ; vérifier l’adéquation nutritionnelle et exclure une perte involontaire.',
-      ar: 'نقص ≥ 10%: تغيّر استقلابي ملموس؛ يُنصح بمراقبة الكفاية الغذائية والتحقق من عدم كونه فقداناً غير مقصود.',
+      ar: 'نقص \u2066≥ 10%\u2069: تغيّر استقلابي ملموس؛ يُنصح بمراقبة الكفاية الغذائية والتحقق من عدم كونه فقداناً غير مقصود.',
     };
   } else if (percentChange >= 5) {
     clinicalContext = {
       en: '5–9.9% weight reduction: clinically meaningful threshold associated with blood pressure and glycemic improvement.',
       fr: '5–9,9 % de perte : seuil cliniquement significatif associé à une amélioration glycémique et tensionnelle.',
-      ar: 'نقص 5–9.9%: عتبة سريرية مهمة ترتبط بتحسّن السكر وضغط الدم.',
+      ar: 'نقص \u20665–9.9%\u2069: عتبة سريرية مهمة ترتبط بتحسّن السكر وضغط الدم.',
     };
   } else if (percentChange > 0) {
     clinicalContext = {
       en: 'Modest weight reduction (< 5%). Gradual progress supports lean mass preservation.',
       fr: 'Perte modeste (< 5 %). Une progression graduelle préserve la masse maigre.',
-      ar: 'نقص طفيف (< 5%). التدرج يساعد على الحفاظ على الكتلة العضلية.',
+      ar: 'نقص طفيف (\u2066< 5%\u2069). التدرج يساعد على الحفاظ على الكتلة العضلية.',
     };
   } else if (percentChange === 0) {
     clinicalContext = {
       en: 'Weight stable (0% change).',
       fr: 'Poids stable (0 % de variation).',
-      ar: 'ثبات في الوزن (0% تغير).',
+      ar: 'ثبات في الوزن (\u20660%\u2069 تغير).',
     };
   } else {
     clinicalContext = {
       en: `Weight gain of ${Math.abs(percentChange)}% relative to baseline.`,
       fr: `Prise de poids de ${Math.abs(percentChange)} % par rapport au poids initial.`,
-      ar: `زيادة في الوزن بنسبة ${Math.abs(percentChange)}% مقارنة بالوزن الأولي.`,
+      ar: `زيادة في الوزن بنسبة \u2066${Math.abs(percentChange)}%\u2069 مقارنة بالوزن الأولي.`,
     };
   }
   return { ok: true, data: { changeKg, percentChange, clinicalContext } };

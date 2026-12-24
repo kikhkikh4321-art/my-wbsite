@@ -28,7 +28,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     summary: {
       en: 'Recommends reducing sodium intake to <2,000 mg/day (<5 g salt/day) in adults to lower blood pressure and risk of cardiovascular disease, stroke, and coronary heart disease.',
       fr: 'Recommande de réduire l’apport en sodium à <2 000 mg/jour (<5 g de sel/jour) chez l’adulte pour abaisser la pression artérielle et le risque cardiovasculaire.',
-      ar: 'توصي بخفض تناول الصوديوم إلى أقل من 2000 ملغ/يوم (<5 غ ملح/يوم) لدى البالغين لخفض ضغط الدم وتقليل مخاطر أمراض القلب والسكتة الدماغية.',
+      ar: 'توصي بخفض تناول الصوديوم إلى أقل من 2000 ملغ/يوم (\u2066<5\u2069 غ ملح/يوم) لدى البالغين لخفض ضغط الدم وتقليل مخاطر أمراض القلب والسكتة الدماغية.',
     },
     scientificRelevance: {
       en: 'Benchmark threshold used across Algerian broth, olive-brine, and canned food sodium considerations.',
@@ -129,12 +129,12 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     clinicalTopic: {
       en: 'Dietary protein, sodium (<2 g/day), and individualized potassium/phosphorus management in CKD',
       fr: 'Gestion des protéines, du sodium (<2 g/j) et du potassium/phosphore en MRC',
-      ar: 'إدارة البروتين والصوديوم (<2 غ/يوم) والبوتاسيوم والفوسفور في أمراض الكلى',
+      ar: 'إدارة البروتين والصوديوم (\u2066<2\u2069 غ/يوم) والبوتاسيوم والفوسفور في أمراض الكلى',
     },
     summary: {
       en: 'Emphasizes individualized Medical Nutrition Therapy, sodium restriction (<2 g/day), avoidance of phosphate additives, and plant-inclusive dietary patterns tailored to serum potassium and eGFR.',
       fr: 'Souligne la nutrition médicale personnalisée, la restriction sodée (<2 g/j), l’évitement des additifs phosphatés et l’adaptation selon la kaliémie.',
-      ar: 'يؤكد على التغذية العلاجية الفردية، وتحديد الصوديوم (<2 غ/يوم)، وتجنب مضافات الفوسفات، وتخصيص البوتاسيوم حسب التحاليل ومعدل الترشيح.',
+      ar: 'يؤكد على التغذية العلاجية الفردية، وتحديد الصوديوم (\u2066<2\u2069 غ/يوم)، وتجنب مضافات الفوسفات، وتخصيص البوتاسيوم حسب التحاليل ومعدل الترشيح.',
     },
     scientificRelevance: {
       en: 'Grounds why traditional Algerian dishes are annotated with context and preparation tips rather than simplistic safe/unsafe labels.',
@@ -239,7 +239,7 @@ export const SCIENTIFIC_LIBRARY: ScientificReference[] = [
     summary: {
       en: 'Highlights that predictive BMR/TDEE equations estimate population averages with ±10–15% individual variance and must not replace clinical assessment or indirect calorimetry.',
       fr: 'Rappelle que les équations prédictives estiment des moyennes avec une variance individuelle de ±10–15 % et ne remplacent pas l’évaluation clinique.',
-      ar: 'يوضح أن معادلات تقدير الأيض والطاقة تعطي متوسطات بهامش خطأ ±10–15% ولا تُغني عن التقييم السريري الفردي.',
+      ar: 'يوضح أن معادلات تقدير الأيض والطاقة تعطي متوسطات بهامش خطأ \u2066±10–15%\u2069 ولا تُغني عن التقييم السريري الفردي.',
     },
     scientificRelevance: {
       en: 'Supports the explicit limitation disclosures on every calculator across MIZANUTRA.',

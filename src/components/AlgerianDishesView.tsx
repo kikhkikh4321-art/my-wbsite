@@ -687,8 +687,9 @@ export function AlgerianDishesView({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--mz-border)] pb-4">
-          <span className="text-xs font-medium text-[var(--mz-subtle)] tabular-nums">
-            {visibleDishes.length} {tr('shown', 'affichés', 'ظاهر')}
+          <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--mz-subtle)] tabular-nums">
+            <bdi dir="ltr">{visibleDishes.length}</bdi>{' '}
+            <span>{tr('shown', 'affichés', 'ظاهر')}</span>
           </span>
           <div className="flex flex-wrap items-center gap-3">
             {compareIds.length > 0 && (
@@ -762,7 +763,7 @@ export function AlgerianDishesView({
             {tr(
               '(Na: ≤140 / 141–500 / >500 mg · K: ≤200 / 201–400 / >400 mg · P: ≤100 / 101–200 / >200 mg per serving)',
               '(Na : ≤140 / 141–500 / >500 mg · K : ≤200 / 201–400 / >400 mg · P : ≤100 / 101–200 / >200 mg par portion)',
-              '(Na: ≤140 / 141–500 / >500 مغ · K: ≤200 / 201–400 / >400 مغ · P: ≤100 / 101–200 / >200 مغ لكل حصة)'
+              '(Na: \u2066≤140\u2069 / \u2066141–500\u2069 / \u2066>500\u2069 مغ · K: \u2066≤200\u2069 / \u2066201–400\u2069 / \u2066>400\u2069 مغ · P: \u2066≤100\u2069 / \u2066101–200\u2069 / \u2066>200\u2069 مغ لكل حصة)'
             )}
           </span>
         </p>
@@ -944,7 +945,8 @@ export function AlgerianDishesView({
                             )}
                             {naWhoPct !== null && (
                               <>
-                                {' '}≈ {naWhoPct}%{' '}
+                                {' '}
+                                <bdi dir="ltr" className="mx-1 inline-block">≈ {naWhoPct}%</bdi>{' '}
                                 {tr(
                                   `of WHO daily limit (${dish.servingSizeG} g)`,
                                   `de la limite OMS (${dish.servingSizeG} g)`,
@@ -1411,7 +1413,7 @@ export function AlgerianDishesView({
                           explanation={tr(
                             'GL per serving = (GI × available carbohydrates per serving in g) ÷ 100. Low ≤10, Moderate 11–19, High ≥20. Never inferred without a cited GI.',
                             'CG par portion = (IG × glucides disponibles par portion en g) ÷ 100. Basse ≤10, Modérée 11–19, Élevée ≥20.',
-                            'الحمل السكري للحصة = (المؤشر السكري × الكربوهيدرات المتاحة بالغرام) ÷ 100. منخفض ≤10، متوسط 11–19، مرتفع ≥20.'
+                            'الحمل السكري للحصة = (المؤشر السكري × الكربوهيدرات المتاحة بالغرام) ÷ 100. منخفض \u2066≤10\u2069، متوسط \u206611–19\u2069، مرتفع \u2066≥20\u2069.'
                           )}
                         />
                       </div>
@@ -1623,7 +1625,8 @@ export function AlgerianDishesView({
                                         </span>
                                         {whoNaPct !== null && (
                                           <div className="mt-0.5 font-sans text-[11px] font-normal text-[var(--mz-muted)]">
-                                            ≈ {whoNaPct}% {tr(
+                                            <bdi dir="ltr" className="me-1 inline-block">≈ {whoNaPct}%</bdi>{' '}
+                                            {tr(
                                               `of WHO daily limit (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString()} mg)`,
                                               `de la limite OMS (${WHO_SODIUM_DAILY_LIMIT_MG.toLocaleString('fr-FR')} mg/j)`,
                                               `من الحد اليومي لمنظمة الصحة العالمية (${WHO_SODIUM_DAILY_LIMIT_MG} مغ)`

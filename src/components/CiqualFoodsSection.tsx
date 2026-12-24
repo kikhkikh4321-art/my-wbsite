@@ -344,9 +344,12 @@ export function CiqualFoodsSection({
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
-            <span data-testid={`ciqual-count-${tier}`} className="tabular-nums">
-              {filteredEntries.length} {tr('entries', 'entrées', 'سجلات')} ·{' '}
-              {tr('Page', 'Page', 'صفحة')} {safePage} / {totalPages}
+            <span data-testid={`ciqual-count-${tier}`} className="inline-flex flex-wrap items-center gap-0.5 tabular-nums">
+              <bdi dir="ltr">{filteredEntries.length}</bdi>{' '}
+              <span>{tr('entries', 'entrées', 'سجلات')}</span>{' '}
+              <span aria-hidden="true">·</span>{' '}
+              <span>{tr('Page', 'Page', 'صفحة')}</span>{' '}
+              <bdi dir="ltr">{safePage} / {totalPages}</bdi>
               {loadingChunks && (
                 <span className="ms-2 inline-flex items-center gap-1 text-[var(--mz-primary)]">
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />

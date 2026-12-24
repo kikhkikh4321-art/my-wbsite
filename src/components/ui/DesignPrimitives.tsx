@@ -47,7 +47,7 @@ export function EnergyRing({
           : tr(
               `${Math.round(val)} of ${safeTarget} kcal (${rawPct}%)`,
               `${Math.round(val)} sur ${safeTarget} kcal (${rawPct} %)`,
-              `${Math.round(val)} من ${safeTarget} سعرة (${rawPct}%)`
+              `${Math.round(val)} من ${safeTarget} سعرة \u2066(${rawPct}%)\u2069`
             )
       }
     >
@@ -285,9 +285,16 @@ export function HydrationTrackerCard({
               {(intakeMl / 1000).toFixed(2)} {lang === 'ar' ? 'لتر' : 'L'}
             </span>
             <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-              {lang === 'ar'
-                ? `من ${(goalMl / 1000).toFixed(2)} لتر (${pct}%)`
-                : `/ ${(goalMl / 1000).toFixed(2)} L (${pct}%)`}
+              {lang === 'ar' ? (
+                <span className="inline-flex items-center gap-1">
+                  <span>من</span>
+                  <bdi dir="ltr">{(goalMl / 1000).toFixed(2)}</bdi>
+                  <span>لتر</span>
+                  <bdi dir="ltr">({pct}%)</bdi>
+                </span>
+              ) : (
+                `/ ${(goalMl / 1000).toFixed(2)} L (${pct}%)`
+              )}
             </span>
           </div>
           <p className="text-xs text-[var(--text-muted)]">
@@ -357,7 +364,11 @@ export function HydrationTrackerCard({
             </button>
             <span className="px-1.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
               {lang === 'ar' ? (
-                <bdi dir="rtl">الهدف {goalMl} مل</bdi>
+                <span className="inline-flex items-center gap-1">
+                  <span>الهدف</span>
+                  <bdi dir="ltr">{goalMl}</bdi>
+                  <span>مل</span>
+                </span>
               ) : (
                 `${tr('Goal', 'Cible', 'الهدف')} ${goalMl} ml`
               )}
@@ -391,7 +402,14 @@ export function HydrationTrackerCard({
           onClick={() => commitIntake(intakeMl + 500)}
           className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary-border)] whitespace-nowrap"
         >
-          {lang === 'ar' ? <bdi dir="rtl">+500 مل</bdi> : <span dir="ltr">+500 ml</span>}
+          {lang === 'ar' ? (
+            <span className="inline-flex items-center gap-1" dir="ltr">
+              <span>+500</span>
+              <span dir="rtl">مل</span>
+            </span>
+          ) : (
+            <span dir="ltr">+500 ml</span>
+          )}
         </button>
 
         <button

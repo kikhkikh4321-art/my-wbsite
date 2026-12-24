@@ -1144,7 +1144,7 @@ export function MealDiaryView({
               >
                 {lang === 'ar' ? (
                   <>
-                    الهدف ليوم <bdi dir="ltr" className="font-mono">{date}</bdi> فقط — الأيام الأخرى تحتفظ بهدفها الخاص (الافتراضي 2000 سعرة).
+                    الهدف ليوم{' '}<bdi dir="ltr" className="mx-1 inline-block font-mono">{date}</bdi>{' '}فقط — الأيام الأخرى تحتفظ بهدفها الخاص (الافتراضي <bdi dir="ltr" className="mx-0.5 inline-block">2000</bdi> سعرة).
                   </>
                 ) : lang === 'fr' ? (
                   <>
@@ -1380,9 +1380,10 @@ export function MealDiaryView({
           <div className="flex items-center justify-between gap-2 border-b border-[var(--mz-border)] pb-3">
             <h2 className="font-display text-lg font-bold text-[var(--mz-ink-strong)]">
               {lang === 'ar' ? (
-                <>
-                  وجبات يوم <bdi dir="ltr" className="font-mono">{date}</bdi>
-                </>
+                <span className="inline-flex items-center gap-1.5">
+                  <span>وجبات يوم</span>
+                  <bdi dir="ltr" className="font-mono">{date}</bdi>
+                </span>
               ) : lang === 'fr' ? (
                 `Repas du ${date}`
               ) : (

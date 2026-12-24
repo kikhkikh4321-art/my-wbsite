@@ -212,7 +212,7 @@ export function SiteFooter({
                   <span>
                     {lang === 'ar' ? (
                       <>
-                        سياسة الخصوصية (قانون <bdi dir="ltr">18-07</bdi>)
+                        سياسة الخصوصية (قانون{'\u00A0'}<bdi dir="ltr">18-07</bdi>)
                       </>
                     ) : lang === 'fr' ? (
                       'Confidentialité (Loi 18-07)'
