@@ -1052,73 +1052,77 @@ export function RecipeBuilderAndCompareView({
               </section>
 
               {/* Side-by-Side Tabular Matrix */}
-              <section className="overflow-x-auto mz-card">
-                <table className="mz-table w-full text-start text-sm">
-                  <thead className="border-b border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-xs font-semibold text-[var(--mz-muted)]">
-                    <tr>
-                      <th className="px-4 py-3">
-                        {compareBasis === 'per100g' ? `${t.per100g}` : `${t.perServing}`}
-                      </th>
-                      {activeComparedItems.map((it) => (
-                        <th key={it.compareKey} className="px-4 py-3 text-right">
-                          <div className="font-semibold text-[var(--mz-ink-strong)]">{it.name}</div>
-                          <div className="font-normal text-[var(--mz-subtle)]">{it.sub}</div>
-                          {it.proxyFor && (
-                            <div
-                              className="mt-0.5 inline-flex items-center gap-1 font-sans text-[11px] font-semibold text-[var(--mz-mod-text)]"
-                              title={it.proxyFor}
-                            >
-                              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                              <span>{tr('Proxy value', 'Valeur proxy', 'قيمة تقريبية')}</span>
-                            </div>
-                          )}
+              <section className="mz-card">
+                <div className="w-full overflow-x-auto">
+                  <table className="mz-table w-full text-start text-sm">
+                    <thead className="border-b border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] text-xs font-semibold text-[var(--mz-muted)]">
+                      <tr>
+                        <th className="sticky left-0 z-20 min-w-[132px] border-r border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-4 py-3 text-left max-[480px]:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.18)]">
+                          {compareBasis === 'per100g' ? `${t.per100g}` : `${t.perServing}`}
                         </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--mz-border)] font-mono tabular-nums text-xs sm:text-sm">
-                    {([
-                      [tr('Energy (kcal)', 'Énergie (kcal)', 'الطاقة (kcal)'), 'energyKcal', 0],
-                      [tr('Protein (g)', 'Protéines (g)', 'البروتين (g)'), 'proteinG', 1],
-                      [tr('Carbohydrates (g)', 'Glucides (g)', 'الكربوهيدرات (g)'), 'carbsG', 1],
-                      [tr('Fiber (g)', 'Fibres (g)', 'الألياف (g)'), 'fiberG', 1],
-                      [tr('Sugar (g)', 'Sucres (g)', 'السكريات (g)'), 'sugarG', 1],
-                      [tr('Total Fat (g)', 'Lipides (g)', 'الدهون (g)'), 'totalFatG', 1],
-                      [tr('Saturated Fat (g)', 'Graisses saturées (g)', 'الدهون المشبعة (g)'), 'saturatedFatG', 1],
-                      [tr('Sodium (mg)', 'Sodium (mg)', 'الصوديوم (mg)'), 'sodiumMg', 0],
-                      [tr('Potassium (mg)', 'Potassium (mg)', 'البوتاسيوم (mg)'), 'potassiumMg', 0],
-                      [tr('Phosphorus (mg)', 'Phosphore (mg)', 'الفوسفور (mg)'), 'phosphorusMg', 0],
-                      [tr('Calcium (mg)', 'Calcium (mg)', 'الكالسيوم (mg)'), 'calciumMg', 0],
-                      [tr('Iron (mg)', 'Fer (mg)', 'الحديد (mg)'), 'ironMg', 2],
-                    ] as const).map(([label, key, dec]) => {
-                      const k = key as NutrientKey;
-                      const d = dec as number;
-                      return (
-                        <tr key={k} className="hover:bg-[var(--mz-surface-hover)]">
-                          <td className="px-4 py-2.5 font-sans font-medium text-[var(--mz-ink-strong)]">{label}</td>
-                          {activeComparedItems.map((it) => {
-                            const val = getCompareValue(it.per100g, it.servingG, k, d);
-                            const trust =
-                              k === 'potassiumMg' || k === 'phosphorusMg'
-                                ? getMineralTrust(it)[k]
-                                : null;
-                            const showTrust = trust === 'estimated' || trust === 'calculated';
-                            return (
-                              <td key={it.compareKey} className="px-4 py-2.5 text-right">
-                                <span>{formatNutrientValue(val, d, lang)}</span>
-                                {showTrust && trust && (
-                                  <span className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
-                                    {getMineralTrustTag(trust, lang)}
-                                  </span>
-                                )}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                        {activeComparedItems.map((it) => (
+                          <th key={it.compareKey} className="min-w-[140px] px-4 py-3 text-right align-top">
+                            <div className="font-semibold text-[var(--mz-ink-strong)]">{it.name}</div>
+                            <div className="font-normal text-[var(--mz-subtle)]">{it.sub}</div>
+                            {it.proxyFor && (
+                              <div
+                                className="mt-0.5 inline-flex items-center gap-1 font-sans text-[11px] font-semibold text-[var(--mz-mod-text)]"
+                                title={it.proxyFor}
+                              >
+                                <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <span>{tr('Proxy value', 'Valeur proxy', 'قيمة تقريبية')}</span>
+                              </div>
+                            )}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--mz-border)] font-mono tabular-nums text-xs sm:text-sm">
+                      {([
+                        [tr('Energy (kcal)', 'Énergie (kcal)', 'الطاقة (kcal)'), 'energyKcal', 0],
+                        [tr('Protein (g)', 'Protéines (g)', 'البروتين (g)'), 'proteinG', 1],
+                        [tr('Carbohydrates (g)', 'Glucides (g)', 'الكربوهيدرات (g)'), 'carbsG', 1],
+                        [tr('Fiber (g)', 'Fibres (g)', 'الألياف (g)'), 'fiberG', 1],
+                        [tr('Sugar (g)', 'Sucres (g)', 'السكريات (g)'), 'sugarG', 1],
+                        [tr('Total Fat (g)', 'Lipides (g)', 'الدهون (g)'), 'totalFatG', 1],
+                        [tr('Saturated Fat (g)', 'Graisses saturées (g)', 'الدهون المشبعة (g)'), 'saturatedFatG', 1],
+                        [tr('Sodium (mg)', 'Sodium (mg)', 'الصوديوم (mg)'), 'sodiumMg', 0],
+                        [tr('Potassium (mg)', 'Potassium (mg)', 'البوتاسيوم (mg)'), 'potassiumMg', 0],
+                        [tr('Phosphorus (mg)', 'Phosphore (mg)', 'الفوسفور (mg)'), 'phosphorusMg', 0],
+                        [tr('Calcium (mg)', 'Calcium (mg)', 'الكالسيوم (mg)'), 'calciumMg', 0],
+                        [tr('Iron (mg)', 'Fer (mg)', 'الحديد (mg)'), 'ironMg', 2],
+                      ] as const).map(([label, key, dec]) => {
+                        const k = key as NutrientKey;
+                        const d = dec as number;
+                        return (
+                          <tr key={k} className="group hover:bg-[var(--mz-surface-hover)]">
+                            <td className="sticky left-0 z-10 min-w-[132px] border-r border-[var(--mz-border)] bg-[var(--mz-surface)] px-4 py-2.5 font-sans font-medium text-[var(--mz-ink-strong)] group-hover:bg-[var(--mz-surface-hover)] max-[480px]:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.18)]">
+                              {label}
+                            </td>
+                            {activeComparedItems.map((it) => {
+                              const val = getCompareValue(it.per100g, it.servingG, k, d);
+                              const trust =
+                                k === 'potassiumMg' || k === 'phosphorusMg'
+                                  ? getMineralTrust(it)[k]
+                                  : null;
+                              const showTrust = trust === 'estimated' || trust === 'calculated';
+                              return (
+                                <td key={it.compareKey} className="min-w-[140px] whitespace-nowrap px-4 py-2.5 text-right">
+                                  <span>{formatNutrientValue(val, d, lang)}</span>
+                                  {showTrust && trust && (
+                                    <span className="ms-1 font-sans text-[10px] font-semibold text-[var(--mz-mod-text)] underline decoration-dotted underline-offset-2">
+                                      {getMineralTrustTag(trust, lang)}
+                                    </span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             </>
           )}
