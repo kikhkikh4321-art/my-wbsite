@@ -715,6 +715,132 @@ export function DiseaseGuidesView({
           </section>
         )}
 
+        {/* WHO Two Daily Numbers (Hypertension only) */}
+        {selectedGuide.id === 'hypertension' && (
+          <section
+            data-testid="hypertension-who-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {tr(
+                'Your two daily numbers (WHO)',
+                'Vos deux repères quotidiens (OMS / WHO)',
+                'رقماك اليوميان (منظمة الصحة العالمية \u2066WHO\u2069)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Sodium', 'Sodium', 'الصوديوم')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '< 2 000 mg' : '< 2,000 mg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (نحو <bdi dir="ltr">5 g</bdi> ملح)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (~5 g de sel)'
+                  ) : (
+                    'per day (~5 g salt)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Potassium', 'Potassium', 'البوتاسيوم')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '≥ 3 510 mg' : '≥ 3,510 mg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً من الطعام (<bdi dir="ltr">WHO 2012</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour via l’alimentation (WHO 2012)'
+                  ) : (
+                    'per day from food (WHO 2012)'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الصوديوم: أقل من <bdi dir="ltr" className="font-semibold">2,000 mg</bdi> يومياً — أي نحو <bdi dir="ltr" className="font-semibold">5 g</bdi> من الملح إجمالاً (حوالي ملعقة صغيرة ممسوحة) عبر جميع الأطعمة والخبز والطبخ طوال اليوم، وليس في كل وجبة.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Sodium : moins de 2 000 mg par jour — soit environ 5 g de sel au total (environ 1 cuillère à café rase) sur TOUS les aliments, le pain et la cuisson réunis, et non par repas.'
+                  ) : (
+                    'Sodium: less than 2,000 mg per day — that is about 5 g of salt total, roughly 1 level teaspoon across ALL food, bread, and cooking, not per meal.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      البوتاسيوم: ما لا يقل عن <bdi dir="ltr" className="font-semibold">3,510 mg</bdi> يومياً من الطعام (<bdi dir="ltr">WHO 2012</bdi>) — مثل العدس، الفاصوليا البيضاء (اللوبيا)، الحمص، البطاطا غير المملحة، الطماطم، الزبادي الطبيعي/اللبن، الجوز غير المملح.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Potassium : au moins 3 510 mg par jour via l’alimentation (WHO 2012) — ex. lentilles, haricots blancs (Loubia), pois chiches, pommes de terre non salées, tomates, yaourt nature/Lben, noix non salées.'
+                  ) : (
+                    'Potassium: at least 3,510 mg per day from food (WHO 2012) — e.g. lentils, white beans (Loubia), chickpeas, unsalted potatoes, tomatoes, plain yogurt/Lben, unsalted walnuts.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-subtle)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {tr(
+                    'Most sodium hides in bread, bouillon cubes, brined olives and cheeses, processed meats, and restaurant food — not only in the salt you add.',
+                    'La majeure partie du sodium se cache dans le pain, les cubes bouillon, les olives et fromages en saumure, la charcuterie et les plats de restaurant — pas seulement dans le sel que vous ajoutez.',
+                    'يختبئ معظم الصوديوم في الخبز، مكعبات المرق، الزيتون والأجبان المملحة، اللحوم المصنعة، وأطعمة المطاعم — وليس فقط في الملح الذي تضيفه بنفسك.'
+                  )}
+                </span>
+              </li>
+            </ul>
+
+            <div
+              role="note"
+              data-testid="hypertension-potassium-safety"
+              className="flex items-start gap-2.5 rounded-xl border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--mz-mod-text)]"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {lang === 'ar' ? (
+                  <>
+                    إذا كنت مصاباً بمرض في الكلى أو تتناول مثبطات الإنزيم المحول للأنجيوتنسين (<bdi dir="ltr">ACE</bdi>) أو حاصرات مستقبلات الأنجيوتنسين (<bdi dir="ltr">ARBs</bdi>) أو مكملات البوتاسيوم، فلا ترفع استهلاك البوتاسيوم ولا تستخدم بدائل الملح المعتمدة على البوتاسيوم دون استشارة طبيبك أولاً.
+                  </>
+                ) : lang === 'fr' ? (
+                  'Si vous souffrez d’une maladie rénale ou prenez des inhibiteurs de l’ECA (IEC), des ARA2 (sartans) ou des suppléments de potassium, n’augmentez pas le potassium et n’utilisez pas de sels substituts au potassium sans l’avis préalable de votre médecin.'
+                ) : (
+                  'If you have kidney disease or take ACE inhibitors, ARBs, or potassium supplements, do not increase potassium or use potassium-based salt substitutes without asking your physician first.'
+                )}
+              </span>
+            </div>
+          </section>
+        )}
+
         {/* Filter & Search Bar inside Guide */}
         <section className="no-print mz-card p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
