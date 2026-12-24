@@ -118,9 +118,18 @@ export function FoodDatabaseView({
     onSelectFoodDetail?.(item);
   };
 
+  const parsedMin = minThreshold.trim() !== '' ? Number(minThreshold) : null;
+  const parsedMax = maxThreshold.trim() !== '' ? Number(maxThreshold) : null;
+  const isRangeInvalid =
+    parsedMin !== null &&
+    parsedMax !== null &&
+    Number.isFinite(parsedMin) &&
+    Number.isFinite(parsedMax) &&
+    parsedMin > parsedMax;
+
   const filteredFoods = useMemo(() => {
-    const minVal = minThreshold.trim() !== '' ? Number(minThreshold) : null;
-    const maxVal = maxThreshold.trim() !== '' ? Number(maxThreshold) : null;
+    const minVal = !isRangeInvalid ? parsedMin : null;
+    const maxVal = !isRangeInvalid ? parsedMax : null;
 
     return foods
       .filter((item) => {
@@ -165,7 +174,7 @@ export function FoodDatabaseView({
         if (vb === null) return -1;
         return sortDir === 'desc' ? vb - va : va - vb;
       });
-  }, [foods, query, category, stateFilter, clinicalFilter, selectedNutrient, minThreshold, maxThreshold, sortDir]);
+  }, [foods, query, category, stateFilter, clinicalFilter, selectedNutrient, parsedMin, parsedMax, isRangeInvalid, sortDir]);
 
   const activeNutrientMeta = NUTRIENT_OPTIONS.find((n) => n.key === selectedNutrient)!;
 
@@ -241,8 +250,8 @@ export function FoodDatabaseView({
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 border-b border-[var(--mz-border)] pb-5 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--mz-ink-strong)] sm:text-4xl">
+        <div className="min-w-0">
+          <h1 className="break-words font-display text-2xl font-bold leading-tight tracking-tight text-[var(--mz-ink-strong)] sm:text-3xl lg:text-4xl">
             {tr(
               'General Food Composition & Encyclopedia Database',
               'Table de Composition Alimentaire & Encyclopédie',
@@ -673,7 +682,12 @@ export function FoodDatabaseView({
                 value={minThreshold}
                 onChange={(e) => setMinThreshold(e.target.value)}
                 placeholder="0"
-                className="mt-1.5 w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums text-[var(--mz-ink-strong)] placeholder:text-[var(--mz-subtle)] focus:border-[var(--mz-primary)] focus:bg-[var(--mz-surface)] focus:outline-none"
+                aria-invalid={isRangeInvalid}
+                className={`mt-1.5 w-full rounded-xl border bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums text-[var(--mz-ink-strong)] placeholder:text-[var(--mz-subtle)] focus:bg-[var(--mz-surface)] focus:outline-none ${
+                  isRangeInvalid
+                    ? 'border-[var(--mz-high-border)] focus:border-[var(--mz-high-border)]'
+                    : 'border-[var(--mz-border)] focus:border-[var(--mz-primary)]'
+                }`}
               />
             </div>
 
@@ -692,7 +706,12 @@ export function FoodDatabaseView({
                   value={maxThreshold}
                   onChange={(e) => setMaxThreshold(e.target.value)}
                   placeholder="∞"
-                  className="w-full rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums text-[var(--mz-ink-strong)] placeholder:text-[var(--mz-subtle)] focus:border-[var(--mz-primary)] focus:bg-[var(--mz-surface)] focus:outline-none"
+                  aria-invalid={isRangeInvalid}
+                  className={`w-full rounded-xl border bg-[var(--mz-surface-subtle)] px-3 py-2 font-mono text-sm tabular-nums text-[var(--mz-ink-strong)] placeholder:text-[var(--mz-subtle)] focus:bg-[var(--mz-surface)] focus:outline-none ${
+                    isRangeInvalid
+                      ? 'border-[var(--mz-high-border)] focus:border-[var(--mz-high-border)]'
+                      : 'border-[var(--mz-border)] focus:border-[var(--mz-primary)]'
+                  }`}
                 />
                 <button
                   type="button"
@@ -707,6 +726,23 @@ export function FoodDatabaseView({
               </>
             )}
           </section>
+
+          {plainSourceFilter !== 'ciqual' && isRangeInvalid && (
+            <div
+              role="alert"
+              data-testid="nutrient-range-error"
+              className="flex items-start gap-2 rounded-xl border border-[var(--mz-high-border)] bg-[var(--mz-high-bg)] px-4 py-3 text-xs font-medium text-[var(--mz-high-text)]"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {tr(
+                  'Minimum value cannot be greater than maximum value. Range filter was not applied.',
+                  'La valeur minimale ne peut pas être supérieure à la valeur maximale. Le filtre de plage n’a pas été appliqué.',
+                  'لا يمكن أن يكون الحد الأدنى أكبر من الحد الأقصى. لم يُطبَّق مرشح النطاق.'
+                )}
+              </span>
+            </div>
+          )}
 
           {plainSourceFilter !== 'ciqual' && (
             <>
@@ -730,9 +766,8 @@ export function FoodDatabaseView({
                 {getClinicalMineralLabel('high', lang)}
               </span>
             </p>
-            <span className="inline-flex items-center gap-0.5 tabular-nums">
-              <bdi dir="ltr">{filteredFoods.length}</bdi>{' '}
-              <span>{tr('entries', 'entrées', 'سجلات')}</span>
+            <span data-testid="food-db-count" className="tabular-nums">
+              <bdi dir="ltr">{filteredFoods.length}</bdi> {tr('entries', 'entrées', 'سجلات')}
             </span>
           </div>
 

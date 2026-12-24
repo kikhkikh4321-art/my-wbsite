@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookmarkPlus, ChevronLeft, ChevronRight, ExternalLink, Loader2 } from 'lucide-react';
 import {
   CIQUAL_CATEGORY_LABELS,
@@ -60,6 +60,7 @@ export function CiqualFoodsSection({
   const [loadedRecords, setLoadedRecords] = useState<Record<string, CiqualFoodRecord>>({});
   const [loadingChunks, setLoadingChunks] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<CiqualFoodRecord | null>(null);
+  const loadedChunkKeysRef = useRef<Set<string>>(new Set());
 
   // Reset category/page/selection when switching between Core and Extended tiers
   useEffect(() => {
@@ -121,34 +122,45 @@ export function CiqualFoodsSection({
 
   // Lazy-load ONLY the category JSON chunks required for the currently visible page
   useEffect(() => {
-    if (pageEntries.length === 0) return;
+    if (pageEntries.length === 0) {
+      setLoadingChunks(false);
+      return;
+    }
     const neededKeys = new Set<string>();
     for (const entry of pageEntries) {
-      if (!loadedRecords[entry.id]) {
-        neededKeys.add(`${entry.t}:${entry.cat}`);
+      const chunkKey = `${entry.t}:${entry.cat}`;
+      if (!loadedChunkKeysRef.current.has(chunkKey)) {
+        neededKeys.add(chunkKey);
       }
     }
-    if (neededKeys.size === 0) return;
+    if (neededKeys.size === 0) {
+      setLoadingChunks(false);
+      return;
+    }
 
     let active = true;
     setLoadingChunks(true);
     Promise.all(
       Array.from(neededKeys).map((k) => {
         const [t, cat] = k.split(':') as [CiqualTier, CiqualAppCategory];
-        return loadCiqualCategoryChunk(t, cat);
+        return loadCiqualCategoryChunk(t, cat).then((list) => ({ k, list }));
       })
     )
       .then((results) => {
         if (!active) return;
         setLoadedRecords((prev) => {
           const next = { ...prev };
-          for (const list of results) {
+          for (const { k, list } of results) {
+            loadedChunkKeysRef.current.add(k);
             for (const rec of list) {
               next[rec.id] = rec;
             }
           }
           return next;
         });
+      })
+      .catch(() => {
+        // clear loading indicator even if a chunk fails to load
       })
       .finally(() => {
         if (active) setLoadingChunks(false);
@@ -157,7 +169,7 @@ export function CiqualFoodsSection({
     return () => {
       active = false;
     };
-  }, [pageEntries, loadedRecords]);
+  }, [pageEntries]);
 
   const categoryCounts = useMemo(() => {
     const map: Record<string, number> = {};
@@ -207,8 +219,8 @@ export function CiqualFoodsSection({
   return (
     <section data-testid={`ciqual-section-${tier}`} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--mz-border)] pb-3">
-        <div>
-          <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+        <div className="min-w-0">
+          <h2 className="break-words font-display text-xl font-bold text-[var(--mz-ink-strong)]">
             {tier === 'core'
               ? tr(
                   'Ciqual 2025 — Plain Foods (Core)',
@@ -344,12 +356,8 @@ export function CiqualFoodsSection({
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
-            <span data-testid={`ciqual-count-${tier}`} className="inline-flex flex-wrap items-center gap-0.5 tabular-nums">
-              <bdi dir="ltr">{filteredEntries.length}</bdi>{' '}
-              <span>{tr('entries', 'entrées', 'سجلات')}</span>{' '}
-              <span aria-hidden="true">·</span>{' '}
-              <span>{tr('Page', 'Page', 'صفحة')}</span>{' '}
-              <bdi dir="ltr">{safePage} / {totalPages}</bdi>
+            <span data-testid={`ciqual-count-${tier}`} className="tabular-nums">
+              <bdi dir="ltr">{filteredEntries.length}</bdi> {tr('entries', 'entrées', 'سجلات')} · {tr('Page', 'Page', 'صفحة')} <bdi dir="ltr">{safePage} / {totalPages}</bdi>
               {loadingChunks && (
                 <span className="ms-2 inline-flex items-center gap-1 text-[var(--mz-primary)]">
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
