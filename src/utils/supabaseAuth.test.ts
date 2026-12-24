@@ -169,6 +169,94 @@ test('planDiaryImport separates non-conflicting uploads from differing server ro
   assert.equal(exported.diaryEntries[0].date, '2026-12-01');
 });
 
+test('areDiaryPayloadsEqual ignores jsonb key order, record IDs, timestamps, and entry order', () => {
+  const localRecord = {
+    date: '2026-12-24',
+    entries: [
+      {
+        id: 'diary-local-1',
+        mealSlot: 'lunch',
+        itemKind: 'dish',
+        itemId: 'chorba-frik',
+        label: { en: 'Chorba Frik', fr: 'Chorba Frik', ar: 'شربة فريك' },
+        grams: 350,
+        unitLabel: undefined,
+      },
+    ],
+    targets: { calories: 2000, proteinG: 80, carbsG: 250, fatG: 65, sodiumMg: 2000 },
+    updatedAt: '2026-12-24T10:00:00.000Z',
+  } as DailyDiaryRecord;
+
+  // Simulates Postgres jsonb reordering keys alphabetically, server ID, and different updatedAt
+  const remoteJsonbRecord = {
+    date: '2026-12-24',
+    updatedAt: '2026-12-24T10:00:05.123Z',
+    updated_at: '2026-12-24T10:00:05.123Z',
+    targets: { carbsG: 250, fatG: 65, proteinG: 80, sodiumMg: 2000, calories: 2000 },
+    entries: [
+      {
+        grams: 350,
+        id: 'server-uuid-999',
+        itemId: 'chorba-frik',
+        itemKind: 'dish',
+        label: { ar: 'شربة فريك', fr: 'Chorba Frik', en: 'Chorba Frik' },
+        mealSlot: 'lunch',
+      },
+    ],
+  } as unknown as DailyDiaryRecord;
+
+  assert.equal(areDiaryPayloadsEqual(localRecord, remoteJsonbRecord), true);
+
+  // Entry order alone is not a conflict
+  const secondEntry = {
+    id: 'b',
+    mealSlot: 'dinner' as const,
+    itemKind: 'food' as const,
+    itemId: 'dates-deglet-nour',
+    label: { en: 'Dates', fr: 'Dattes', ar: 'تمر' },
+    grams: 40,
+  };
+  assert.equal(
+    areDiaryPayloadsEqual(
+      { ...localRecord, entries: [...localRecord.entries, secondEntry] },
+      { ...remoteJsonbRecord, entries: [{ ...secondEntry, id: 'server-b' }, ...remoteJsonbRecord.entries] }
+    ),
+    true
+  );
+
+  // Both empty records match
+  assert.equal(
+    areDiaryPayloadsEqual(
+      { date: '2026-12-24', entries: [], targets: localRecord.targets, updatedAt: '2026-12-24T10:00:00Z' },
+      { date: '2026-12-24', entries: [], targets: remoteJsonbRecord.targets, updatedAt: '2026-12-24T11:00:00Z' }
+    ),
+    true
+  );
+
+  // Genuine differences still trigger conflicts
+  assert.equal(
+    areDiaryPayloadsEqual(localRecord, {
+      ...remoteJsonbRecord,
+      entries: [{ ...remoteJsonbRecord.entries[0], grams: 400 }],
+    }),
+    false
+  );
+  assert.equal(
+    areDiaryPayloadsEqual(localRecord, {
+      ...remoteJsonbRecord,
+      targets: { ...remoteJsonbRecord.targets!, calories: 1800 },
+    }),
+    false
+  );
+  assert.equal(
+    areDiaryPayloadsEqual(
+      { ...localRecord, hydration: 1000 } as unknown as DailyDiaryRecord,
+      { ...remoteJsonbRecord, hydration: 1500 } as unknown as DailyDiaryRecord
+    ),
+    false
+  );
+});
+
 test('routing parses and builds /account route cleanly', () => {
   assert.deepEqual(parseRouteFromPathname('/account'), { tab: 'account' });
   assert.equal(buildPathForRoute({ tab: 'account' }), '/account');

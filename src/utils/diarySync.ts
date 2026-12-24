@@ -119,13 +119,89 @@ export function markDiaryImportPrompted(userId: string): void {
   }
 }
 
+function canonicalizeValue(value: unknown): unknown {
+  if (value === undefined) return null;
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(canonicalizeValue);
+  const record = value as Record<string, unknown>;
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(record).sort()) {
+    if (record[key] !== undefined) {
+      sorted[key] = canonicalizeValue(record[key]);
+    }
+  }
+  return sorted;
+}
+
+function normalizeEntryForCompare(entry: DailyDiaryRecord['entries'][number]): string {
+  const raw = entry as Record<string, unknown>;
+  const label = raw.label;
+  const normalizedLabel =
+    label && typeof label === 'object'
+      ? {
+          ar: typeof (label as Record<string, unknown>).ar === 'string' ? (label as Record<string, unknown>).ar : '',
+          en: typeof (label as Record<string, unknown>).en === 'string' ? (label as Record<string, unknown>).en : '',
+          fr: typeof (label as Record<string, unknown>).fr === 'string' ? (label as Record<string, unknown>).fr : '',
+        }
+      : typeof label === 'string'
+      ? label
+      : '';
+
+  const normalizedQuantity =
+    raw.quantity !== undefined && raw.quantity !== null && Number.isFinite(Number(raw.quantity))
+      ? Number(raw.quantity)
+      : null;
+
+  const normalizedUnitLabel =
+    typeof raw.unitLabel === 'string' && raw.unitLabel.length > 0 ? raw.unitLabel : null;
+
+  // Intentionally excludes sync/record metadata such as id, updatedAt, updated_at, createdAt.
+  return JSON.stringify([
+    String(entry.mealSlot ?? ''),
+    String(entry.itemKind ?? ''),
+    String(entry.itemId ?? ''),
+    normalizedLabel,
+    Number.isFinite(Number(entry.grams)) ? Number(entry.grams) : 0,
+    normalizedQuantity,
+    normalizedUnitLabel,
+  ]);
+}
+
+function normalizeTargetsForCompare(targets: DailyDiaryRecord['targets']): string {
+  if (!targets) return 'null';
+  const raw = targets as Record<string, unknown>;
+  return JSON.stringify([
+    raw.calories !== undefined && raw.calories !== null ? Number(raw.calories) : null,
+    raw.proteinG !== undefined && raw.proteinG !== null ? Number(raw.proteinG) : null,
+    raw.carbsG !== undefined && raw.carbsG !== null ? Number(raw.carbsG) : null,
+    raw.fatG !== undefined && raw.fatG !== null ? Number(raw.fatG) : null,
+    raw.sodiumMg !== undefined && raw.sodiumMg !== null ? Number(raw.sodiumMg) : null,
+  ]);
+}
+
+function normalizeHydrationForCompare(record: DailyDiaryRecord): string {
+  const raw = record as Record<string, unknown>;
+  const hydration = raw.hydration !== undefined ? raw.hydration : raw.hydrationMl;
+  return JSON.stringify(canonicalizeValue(hydration ?? null));
+}
+
 /**
- * Pure comparison helper: checks whether two diary records carry identical entries and targets.
+ * Pure comparison helper: checks whether two diary records carry identical content
+ * (sorted entries, targets, and optional hydration), ignoring sync metadata, record IDs,
+ * and JSON key ordering (such as Postgres jsonb key reordering).
  */
 export function areDiaryPayloadsEqual(a: DailyDiaryRecord, b: DailyDiaryRecord): boolean {
+  const entriesA = (a.entries ?? []).map(normalizeEntryForCompare).sort();
+  const entriesB = (b.entries ?? []).map(normalizeEntryForCompare).sort();
+
+  if (entriesA.length !== entriesB.length) return false;
+  for (let i = 0; i < entriesA.length; i += 1) {
+    if (entriesA[i] !== entriesB[i]) return false;
+  }
+
   return (
-    JSON.stringify(a.entries) === JSON.stringify(b.entries) &&
-    JSON.stringify(a.targets ?? null) === JSON.stringify(b.targets ?? null)
+    normalizeTargetsForCompare(a.targets) === normalizeTargetsForCompare(b.targets) &&
+    normalizeHydrationForCompare(a) === normalizeHydrationForCompare(b)
   );
 }
 
