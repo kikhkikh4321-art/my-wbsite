@@ -408,6 +408,20 @@ export function DiseaseGuidesView({
             <p className="max-w-3xl text-sm leading-relaxed text-[var(--mz-muted)]">
               {pickText(selectedGuide.summary, lang)}
             </p>
+            <p
+              data-testid="condition-author-date"
+              className="text-xs leading-relaxed text-[var(--mz-subtle)]"
+            >
+              {lang === 'ar' ? (
+                <>
+                  أُعدّ بواسطة فريق <bdi dir="ltr">MIZANUTRA</bdi> · آخر تحديث: <bdi dir="ltr">24</bdi> ديسمبر <bdi dir="ltr">2026</bdi> · لم يُراجع بعد من قبل أخصائي مسمى
+                </>
+              ) : lang === 'fr' ? (
+                "Compilé par l'équipe MIZANUTRA · Dernière mise à jour : 24 décembre 2026 · Pas encore revu par un spécialiste nommé"
+              ) : (
+                'Compiled by MIZANUTRA team · Last updated 24 December 2026 · Not yet reviewed by a named specialist'
+              )}
+            </p>
           </div>
 
           {/* Compact Counts Strip */}
