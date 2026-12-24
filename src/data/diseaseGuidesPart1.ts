@@ -1735,16 +1735,23 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
       fr: 'Consultez en urgence en cas de douleur thoracique, essoufflement, sueurs froides ou malaise, et consultez votre médecin pour des triglycérides > 5 g/L.',
       ar: 'اطلب الإسعاف فوراً عند ألم أو ضغط الصدر، ضيق التنفس المفاجئ، أو التعرق البارد، وراجع الطبيب إذا كانت الدهون الثلاثية > 500 مغ/دل.',
     },
+    sourcesIntroNote: {
+      en: 'The overall dietary pattern and food choices follow ESC/EAS 2019; saturated-fat and trans-fat limits follow WHO 2023. Individual food choices in this guide have not yet been individually reviewed against these guidelines.',
+      fr: 'Le modèle alimentaire global et les choix d’aliments suivent les recommandations ESC/EAS 2019 ; les limites en acides gras saturés et trans suivent l’OMS (WHO) 2023. Les choix alimentaires individuels de ce guide n’ont pas encore été examinés individuellement au regard de ces recommandations.',
+      ar: 'يتبع النمط الغذائي العام واختيارات الأطعمة إرشادات \u2066ESC/EAS\u2069 لعام \u20662019\u2069؛ وتتبع حدود الدهون المشبعة والمتحولة إرشادات منظمة الصحة العالمية (\u2066WHO\u2069) لعام \u20662023\u2069. لم تتم بعدُ مراجعة اختيارات الأطعمة الفردية في هذا الدليل بشكل منفصل مقارنةً بهذه الإرشادات.',
+    },
     sources: [
       {
         organization: 'European Society of Cardiology / European Atherosclerosis Society (ESC/EAS)',
-        topic: 'Guidelines for the Management of Dyslipidemias & Lifestyle Nutrition',
-        verified: false,
+        topic: '2019 ESC/EAS Guidelines for the management of dyslipidaemias: lipid modification to reduce cardiovascular risk (European Heart Journal, 2020)',
+        url: 'https://doi.org/10.1093/eurheartj/ehz455',
+        verified: true,
       },
       {
         organization: 'World Health Organization (WHO)',
-        topic: 'Saturated Fatty Acid and Trans-Fatty Acid Intake Guidelines',
-        verified: false,
+        topic: 'Saturated fatty acid and trans-fatty acid intake for adults and children: WHO guideline (2023)',
+        url: 'https://www.who.int/publications/i/item/9789240073630',
+        verified: true,
       },
     ],
     evidenceStatus: 'draft_pending_clinical_review',

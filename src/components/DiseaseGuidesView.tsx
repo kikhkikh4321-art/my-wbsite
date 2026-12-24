@@ -1158,6 +1158,14 @@ export function DiseaseGuidesView({
               {tr('Named Clinical Guideline Sources', 'Sources & Recommandations Citées', 'المصادر والإرشادات السريرية المرجعية')}
             </h2>
           </div>
+          {selectedGuide.sourcesIntroNote && (
+            <p
+              data-testid="condition-sources-intro-note"
+              className="text-xs leading-relaxed text-[var(--mz-muted)]"
+            >
+              {pickText(selectedGuide.sourcesIntroNote, lang)}
+            </p>
+          )}
           <ul className="space-y-2 text-xs text-[var(--mz-muted)]">
             {selectedGuide.sources.map((src, idx) => (
               <li
