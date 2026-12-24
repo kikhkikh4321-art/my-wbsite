@@ -789,9 +789,9 @@ export function DiseaseGuidesView({
                 data-testid={`condition-source-${idx}`}
                 className="flex flex-wrap items-baseline gap-1.5"
               >
-                <span className="font-semibold text-[var(--mz-ink-strong)]">{src.organization}</span>
+                <bdi dir="ltr" className="font-semibold text-[var(--mz-ink-strong)]">{src.organization}</bdi>
                 <span aria-hidden="true">—</span>
-                <span>{src.title ? `${src.title} (${src.topic})` : src.topic}</span>
+                <bdi dir="ltr">{src.title ? `${src.title} (${src.topic})` : src.topic}</bdi>
                 {src.url && (
                   <a
                     href={src.url}
@@ -799,7 +799,7 @@ export function DiseaseGuidesView({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-0.5 font-semibold text-[var(--mz-primary)] hover:underline"
                   >
-                    <span>{tr('Reference', 'Lien', 'المرجع')}</span>
+                    <span>{tr('Official Source', 'Source officielle', 'المصدر الرسمي')}</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                   </a>
                 )}
@@ -826,6 +826,14 @@ export function DiseaseGuidesView({
               </li>
             ))}
           </ul>
+          {selectedGuide.sourcesNote && (
+            <p
+              data-testid="condition-sources-note"
+              className="border-t border-[var(--mz-border)] pt-3 text-xs leading-relaxed text-[var(--mz-muted)]"
+            >
+              {pickText(selectedGuide.sourcesNote, lang)}
+            </p>
+          )}
         </section>
 
         <MedicalDisclaimerBanner lang={lang} />

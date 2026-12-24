@@ -574,15 +574,22 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
     sources: [
       {
         organization: 'American Diabetes Association (ADA)',
-        topic: 'Standards of Care in Diabetes — Nutrition Therapy & Carbohydrate Quality',
-        verified: false,
+        topic: 'Standards of Care in Diabetes—2025, Section 5: Facilitating Positive Health Behaviors and Well-being to Improve Health Outcomes',
+        url: 'https://doi.org/10.2337/dc25-S005',
+        verified: true,
       },
       {
         organization: 'International Diabetes Federation & DAR Alliance (IDF-DAR)',
-        topic: 'Diabetes and Ramadan Practical Guidelines',
-        verified: false,
+        topic: 'Diabetes and Ramadan: Practical Guidelines 2021 (Diabetes Research and Clinical Practice, 2022)',
+        url: 'https://doi.org/10.1016/j.diabres.2021.109185',
+        verified: true,
       },
     ],
+    sourcesNote: {
+      en: 'The nutrition pattern and food lists above are compiled from ADA Standards of Care 2025; the Ramadan fasting section follows IDF-DAR 2021.',
+      fr: 'Le modèle nutritionnel et les listes d’aliments ci-dessus sont compilés à partir des ADA Standards of Care 2025 ; la section sur le jeûne du Ramadan suit les recommandations IDF-DAR 2021.',
+      ar: 'تم إعداد النمط الغذائي وقوائم الأطعمة أعلاه استناداً إلى معايير الرعاية الخاصة بـ \u2066ADA\u2069 لعام \u20662025\u2069؛ ويتبع قسم صيام رمضان إرشادات \u2066IDF-DAR\u2069 لعام \u20662021\u2069.',
+    },
     evidenceStatus: 'draft_pending_clinical_review',
     review: null,
   },

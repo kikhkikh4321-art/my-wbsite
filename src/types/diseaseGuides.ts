@@ -105,6 +105,7 @@ export interface DiseaseGuide {
   ramadanNotApplicable?: LocalizedText;
   whenToSeeADoctor: LocalizedText;
   sources: DiseaseGuideSource[];
+  sourcesNote?: LocalizedText;
   evidenceStatus: DiseaseGuideEvidenceStatus;
   review?: DiseaseGuideReview | null;
   archived?: boolean;
