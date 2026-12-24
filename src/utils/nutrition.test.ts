@@ -489,11 +489,20 @@ test('Encyclopedia stats reconcile preserved, added, verified lab, calculated/es
   assert.ok(stats.researchNeededCount >= 9);
 });
 
-test('Scientific library records include valid institutional URLs and real sources', () => {
+test('Scientific library records include valid specific document URLs or pending citation flag', () => {
   assert.ok(SCIENTIFIC_LIBRARY.length >= 8);
   for (const ref of SCIENTIFIC_LIBRARY) {
-    assert.ok(ref.officialUrl.startsWith('https://'));
+    assert.ok(ref.authors.trim().length > 0);
+    assert.ok(ref.organization.trim().length > 0);
+    assert.ok(ref.title.trim().length > 0);
     assert.ok(ref.publicationYear >= 2010);
+    if (ref.officialUrl) {
+      assert.ok(ref.officialUrl.startsWith('https://'));
+      const parsed = new URL(ref.officialUrl);
+      assert.ok(parsed.pathname.length > 1, `Expected non-root path for ${ref.id}: ${ref.officialUrl}`);
+    } else {
+      assert.equal(ref.citationDetailsPending, true, `Expected citationDetailsPending for ${ref.id} without URL`);
+    }
   }
 });
 

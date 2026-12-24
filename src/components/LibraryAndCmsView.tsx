@@ -437,50 +437,104 @@ export function LibraryAndCmsView({
           </section>
 
           <div className="space-y-4">
-            {filteredRefs.map((ref) => (
-              <article key={ref.id} className="mz-card p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[var(--mz-primary)]">{tierLabel(ref.evidenceTier)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{ref.organization}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">{ref.publicationYear}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{ref.journalOrSeries}</span>
+            {filteredRefs.map((ref) => {
+              const detailsParts = [
+                ref.volume ? (ref.volume.startsWith('e') ? ref.volume : `Vol. ${ref.volume}`) : null,
+                ref.issue ? `Issue ${ref.issue}` : null,
+                ref.pages ? (ref.pages.includes('pp.') ? ref.pages : `pp. ${ref.pages}`) : null,
+                ref.isbn ? `ISBN ${ref.isbn}` : null,
+              ].filter(Boolean);
+              const doiUrl = ref.doi ? `https://doi.org/${ref.doi}` : null;
+              return (
+                <article key={ref.id} data-testid={`library-card-${ref.id}`} className="mz-card p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mz-subtle)]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-[var(--mz-primary)]">{tierLabel(ref.evidenceTier)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{ref.organization}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums">{ref.publicationYear}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{ref.journalOrSeries}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {ref.citationDetailsPending && (
+                        <span
+                          data-testid={`library-citation-pending-${ref.id}`}
+                          className="inline-flex rounded-md border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--mz-mod-text)]"
+                        >
+                          {tr(
+                            'Citation details pending',
+                            'Détails de citation en attente',
+                            'تفاصيل الاقتباس قيد الاستكمال'
+                          )}
+                        </span>
+                      )}
+                      {ref.officialUrl && (
+                        <a
+                          data-testid={`library-source-link-${ref.id}`}
+                          href={ref.officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-[var(--mz-info-text)] hover:underline"
+                        >
+                          <span>{tr('Official Source', 'Source officielle', 'المصدر الرسمي')}</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <a
-                    href={ref.officialUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--mz-info-text)] hover:underline"
+
+                  <h2 className="mt-2 font-display text-xl font-semibold text-[var(--mz-ink-strong)]">{ref.title}</h2>
+                  <p className="mt-1 text-xs text-[var(--mz-muted)]">
+                    {ref.authors} · {pickText(ref.population, lang)} · {pickText(ref.clinicalTopic, lang)}
+                  </p>
+
+                  <div
+                    data-testid={`library-citation-${ref.id}`}
+                    className="mt-3 rounded-md border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--mz-ink-strong)]"
                   >
-                    <span>{tr('Official Source', 'Source officielle', 'المصدر الرسمي')}</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-
-                <h2 className="mt-2 font-display text-xl font-semibold text-[var(--mz-ink-strong)]">{ref.title}</h2>
-                <p className="mt-1 text-xs text-[var(--mz-muted)]">
-                  {ref.authors} · {pickText(ref.population, lang)} · {pickText(ref.clinicalTopic, lang)}
-                </p>
-
-                <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[var(--mz-border)] pt-4 text-sm leading-relaxed text-[var(--mz-muted)] md:grid-cols-2">
-                  <div>
-                    <h3 className="text-xs font-semibold text-[var(--mz-ink-strong)]">
-                      {tr('Summary', 'Résumé', 'الملخص')}
-                    </h3>
-                    <p className="mt-1">{pickText(ref.summary, lang)}</p>
+                    <p className="font-semibold text-[var(--mz-muted)]">
+                      {tr('Citation', 'Citation', 'الاقتباس')}
+                    </p>
+                    <p dir="ltr" className="mt-0.5 text-left">
+                      {ref.authors} ({ref.publicationYear}). <span className="italic">{ref.title}</span>.{' '}
+                      {ref.organization}. {ref.journalOrSeries}
+                      {detailsParts.length > 0 ? `, ${detailsParts.join(', ')}` : ''}.
+                      {ref.doi && doiUrl && (
+                        <>
+                          {' '}
+                          DOI:{' '}
+                          <a
+                            href={doiUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono text-[var(--mz-info-text)] hover:underline"
+                          >
+                            {ref.doi}
+                          </a>
+                        </>
+                      )}
+                    </p>
                   </div>
-                  <div>
-                    <h3 className="text-xs font-semibold text-[var(--mz-ink-strong)]">
-                      {tr('Scientific Relevance', 'Pertinence scientifique', 'الأهمية العلمية في المنصة')}
-                    </h3>
-                    <p className="mt-1">{pickText(ref.scientificRelevance, lang)}</p>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[var(--mz-border)] pt-4 text-sm leading-relaxed text-[var(--mz-muted)] md:grid-cols-2">
+                    <div>
+                      <h3 className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+                        {tr('Summary', 'Résumé', 'الملخص')}
+                      </h3>
+                      <p className="mt-1">{pickText(ref.summary, lang)}</p>
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-semibold text-[var(--mz-ink-strong)]">
+                        {tr('Scientific Relevance', 'Pertinence scientifique', 'الأهمية العلمية في المنصة')}
+                      </h3>
+                      <p className="mt-1">{pickText(ref.scientificRelevance, lang)}</p>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       )}

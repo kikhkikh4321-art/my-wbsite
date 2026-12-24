@@ -252,8 +252,13 @@ export type ScientificReference = {
   authors: string;
   publicationYear: number;
   journalOrSeries: string;
-  officialUrl: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  isbn?: string;
+  officialUrl?: string;
   doi?: string;
+  citationDetailsPending?: boolean;
   evidenceTier: EvidenceTier;
   researchType: ResearchType;
   diseases: DiseaseGuideId[];
