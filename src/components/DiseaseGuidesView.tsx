@@ -855,6 +855,132 @@ export function DiseaseGuidesView({
           </section>
         )}
 
+        {/* WHO 2023 Two Fat Limits (Dyslipidemia only) */}
+        {selectedGuide.id === 'cardiovascular-dyslipidemia' && (
+          <section
+            data-testid="dyslipidemia-fat-limits"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  حدّاك اليوميان للدهون (منظمة الصحة العالمية <bdi dir="ltr">WHO 2023</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos deux limites en graisses (OMS / WHO 2023)'
+              ) : (
+                'Your two fat limits (WHO 2023)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Saturated fat', 'Graisses saturées', 'الدهون المشبعة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '≤ 10 %' : '≤ 10%'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      من الطاقة اليومية (نحو <bdi dir="ltr">22 g</bdi> لنظام <bdi dir="ltr">2,000 kcal</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'de l’énergie quotidienne (~22 g pour 2 000 kcal)'
+                  ) : (
+                    'of daily energy (~22 g on 2,000 kcal)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Trans fat', 'Acides gras trans', 'الدهون المتحولة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-high-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '≤ 1 %' : '≤ 1%'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      من الطاقة اليومية (نحو <bdi dir="ltr">2 g</bdi> لنظام <bdi dir="ltr">2,000 kcal</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'de l’énergie quotidienne (~2 g pour 2 000 kcal)'
+                  ) : (
+                    'of daily energy (~2 g on 2,000 kcal)'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الدهون المشبعة: لا تتجاوز <bdi dir="ltr" className="font-semibold">10%</bdi> من طاقتك اليومية (<bdi dir="ltr">WHO 2023</bdi>) — أي نحو <bdi dir="ltr" className="font-semibold">22 g</bdi> يومياً في نظام من <bdi dir="ltr" className="font-semibold">2,000 kcal</bdi>. أهم مصادرها هنا: السمن، الزبدة، اللحوم الدسمة، المرقاز، الأجبان كاملة الدسم، والمقليات.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Graisses saturées : pas plus de 10 % de votre énergie quotidienne (WHO 2023) — environ 22 g par jour pour un apport de 2 000 kcal. Principales sources ici : smen, beurre, viandes grasses, Merguez, fromages entiers, fritures.'
+                  ) : (
+                    'Saturated fat: no more than 10% of your daily energy (WHO 2023) — about 22 g per day on a 2,000 kcal diet. Main sources here: smen, butter, fatty meats, Merguez, full-fat cheeses, deep-fried foods.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-high-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الدهون المتحولة: لا تتجاوز <bdi dir="ltr" className="font-semibold">1%</bdi> من طاقتك اليومية (<bdi dir="ltr">WHO 2023</bdi>) — أي نحو <bdi dir="ltr" className="font-semibold">2 g</bdi> يومياً في نظام من <bdi dir="ltr" className="font-semibold">2,000 kcal</bdi>. تجنّب الزيوت المهدرجة جزئياً وتحقق من ملصقات الأغذية المعلبة.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Acides gras trans : pas plus de 1 % de votre énergie quotidienne (WHO 2023) — environ 2 g par jour pour un apport de 2 000 kcal. Évitez les huiles partiellement hydrogénées ; vérifiez les étiquettes des produits emballés.'
+                  ) : (
+                    'Trans fat: no more than 1% of your daily energy (WHO 2023) — about 2 g per day on a 2,000 kcal diet. Avoid partially hydrogenated oils; check packaged-food labels.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {tr(
+                    "Replace, don't just remove: cook with olive oil instead of smen/butter, choose grilled sardines and sea bream, a small handful of unsalted walnuts or almonds, and soluble-fiber barley (Kesra Chaïr, Tchicha) and legumes (lentils, Loubia, chickpeas).",
+                    'Remplacer plutôt que seulement supprimer : cuisinez à l’huile d’olive au lieu du smen ou du beurre, choisissez des sardines grillées et de la dorade, une petite poignée de noix ou d’amandes non salées, ainsi que de l’orge riche en fibres solubles (Kesra Chaïr, Tchicha) et des légumineuses (lentilles, Loubia, pois chiches).',
+                    'استبدل ولا تكتفِ بالحذف: اطبخ بزيت الزيتون بدل السمن أو الزبدة، واختر السردين المشوي والدوراد (الدنيس)، وحفنة صغيرة من الجوز أو اللوز غير المملح، والشعير الغني بالألياف القابلة للذوبان (كسرة الشعير، تشيشة) والبقوليات (العدس، اللوبيا، الحمص).'
+                  )}
+                </span>
+              </li>
+            </ul>
+
+            <p
+              data-testid="dyslipidemia-ldl-closing"
+              className="border-t border-[var(--mz-border)] pt-3 text-xs leading-relaxed text-[var(--mz-muted)]"
+            >
+              {lang === 'ar' ? (
+                <>
+                  لا يوجد هدف واحد لكوليسترول <bdi dir="ltr">LDL</bdi> يناسب الجميع. يعتمد هدفك على مجمل خطرك القلبي الوعائي، والسكري، والتاريخ العائلي — حدّده مع طبيبك. هذه الحدود للدهون نقطة بداية وليست وصفة طبية.
+                </>
+              ) : lang === 'fr' ? (
+                'Il n’existe pas d’objectif unique de cholestérol LDL valable pour tous. Votre objectif dépend de votre risque cardiovasculaire global, du diabète et de vos antécédents familiaux — définissez-le avec votre médecin. Ces limites en graisses sont un point de départ, pas une prescription.'
+              ) : (
+                'There is no single LDL cholesterol target for everyone. Your target depends on your overall cardiovascular risk, diabetes, and family history — set it with your physician. These fat limits are a starting point, not a prescription.'
+              )}
+            </p>
+          </section>
+        )}
+
         {/* Filter & Search Bar inside Guide */}
         <section className="no-print mz-card p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
