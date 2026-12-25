@@ -981,6 +981,119 @@ export function DiseaseGuidesView({
           </section>
         )}
 
+        {/* KDIGO 2024 Kidney Numbers (CKD non-dialysis only, shown on both stage tabs) */}
+        {selectedGuide.id === 'ckd-non-dialysis' && (
+          <section
+            data-testid="ckd-kidney-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أرقامك الكلوية (<bdi dir="ltr">KDIGO 2024</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos repères rénaux (KDIGO 2024)'
+              ) : (
+                'Your kidney numbers (KDIGO 2024)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Sodium', 'Sodium', 'الصوديوم')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '< 2 000 mg' : '< 2,000 mg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (أقل من <bdi dir="ltr">5 g</bdi> ملح إجمالاً)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (< 5 g de sel au total)'
+                  ) : (
+                    'per day (under 5 g salt total)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Protein (CKD stages 3–5)', 'Protéines (stades 3–5)', 'البروتين (المراحل 3–5)')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '~0,8 g/kg' : '~0.8 g/kg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً · تجنّب فوق <bdi dir="ltr">1.3 g/kg</bdi>
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour · éviter > 1,3 g/kg/jour'
+                  ) : (
+                    'per day · avoid > 1.3 g/kg/day'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الصوديوم: أقل من <bdi dir="ltr" className="font-semibold">2,000 mg</bdi> يومياً (أقل من <bdi dir="ltr" className="font-semibold">5 g</bdi> ملح إجمالاً، عبر جميع الأطعمة والخبز والطبخ — وليس في كل وجبة). انتبه للخبز، مكعبات المرق، الزيتون والأجبان المملحة، اللحوم المصنعة وأطعمة المطاعم.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Sodium : moins de 2 000 mg par jour (moins de 5 g de sel au total, sur tous les aliments, le pain et la cuisson — pas par repas). Surveillez le pain, les cubes bouillon, les olives et fromages en saumure, les viandes transformées et les plats de restaurant.'
+                  ) : (
+                    'Sodium: less than 2,000 mg per day (under 5 g salt total, across all food, bread and cooking — not per meal). Watch bread, bouillon cubes, brined olives and cheeses, processed meats and restaurant food.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      البروتين: نحو <bdi dir="ltr" className="font-semibold">0.8 g</bdi> لكل كغ من وزن الجسم يومياً في المراحل <bdi dir="ltr">3–5</bdi> من مرض الكلى المزمن (مثلاً نحو <bdi dir="ltr" className="font-semibold">56 g</bdi>/يوم لوزن <bdi dir="ltr" className="font-semibold">70 kg</bdi>). تجنّب الأنظمة عالية البروتين فوق <bdi dir="ltr" className="font-semibold">1.3 g/kg</bdi>/يوم. لا تبدأ نظاماً منخفض البروتين بمفردك — فذلك يتطلب متابعة طبيب الكلى أو أخصائي تغذية كلوية، خاصة مع السكري.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Protéines : environ 0,8 g par kg de poids corporel par jour aux stades 3–5 de la MRC (par exemple environ 56 g/jour pour 70 kg). Évitez les régimes hyperprotéinés au-dessus de 1,3 g/kg/jour. N’entreprenez pas un régime hypoprotéiné seul — cela nécessite un néphrologue ou un diététicien rénal, surtout en cas de diabète.'
+                  ) : (
+                    'Protein: about 0.8 g per kg body weight per day in CKD stages 3-5 (for example, about 56 g/day at 70 kg). Avoid high-protein diets above 1.3 g/kg/day. Do not start a lower-protein diet on your own — it needs a nephrologist or renal dietitian, especially with diabetes.'
+                  )}
+                </span>
+              </li>
+            </ul>
+
+            <div
+              role="note"
+              data-testid="ckd-minerals-fluid-note"
+              className="flex items-start gap-2.5 rounded-xl border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--mz-mod-text)]"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {tr(
+                  'Potassium, phosphorus and fluid: there is no single safe number for everyone. Your limit depends on your stage, blood results and medication — set it with your nephrologist. Never use potassium-based salt substitutes without asking first.',
+                  'Potassium, phosphore et liquides : il n’existe pas de chiffre unique valable pour tous. Votre limite dépend de votre stade, de vos analyses sanguines et de votre traitement — fixez-la avec votre néphrologue. N’utilisez jamais de substituts de sel au potassium sans avis médical préalable.',
+                  'البوتاسيوم والفوسفور والسوائل: لا يوجد رقم آمن واحد يناسب الجميع. يعتمد حدّك على مرحلتك ونتائج تحاليل الدم وأدويتك — حدّده مع طبيب الكلى. لا تستخدم أبداً بدائل الملح المعتمدة على البوتاسيوم دون استشارة مسبقة.'
+                )}
+              </span>
+            </div>
+          </section>
+        )}
+
         {/* Filter & Search Bar inside Guide */}
         <section className="no-print mz-card p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
