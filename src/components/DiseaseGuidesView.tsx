@@ -1094,6 +1094,387 @@ export function DiseaseGuidesView({
           </section>
         )}
 
+        {/* KDOQI 2020 Dialysis Numbers (hemodialysis only) */}
+        {selectedGuide.id === 'hemodialysis' && (
+          <section
+            data-testid="hemodialysis-kdoqi-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أرقامك في الغسيل الكلوي (<bdi dir="ltr">KDOQI 2020</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos repères sous dialyse (KDOQI 2020)'
+              ) : (
+                'Your dialysis numbers (KDOQI 2020)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Protein', 'Protéines', 'البروتين')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '1,0–1,2 g/kg' : '1.0–1.2 g/kg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (<bdi dir="ltr">70–84 g</bdi>/يوم لوزن <bdi dir="ltr">70 kg</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (70–84 g/jour pour 70 kg)'
+                  ) : (
+                    'per day (70–84 g/day at 70 kg)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Energy', 'Énergie', 'الطاقة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">25–35 kcal/kg</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr(
+                    'per day · adjusted by your dialysis team',
+                    'par jour · ajustée par votre équipe de dialyse',
+                    'يومياً · يضبطها فريق الغسيل الكلوي'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      البروتين: <bdi dir="ltr" className="font-semibold">1.0-1.2 g</bdi> لكل كغ من وزن الجسم يومياً (مثلاً <bdi dir="ltr" className="font-semibold">70-84 g</bdi>/يوم لوزن <bdi dir="ltr" className="font-semibold">70 kg</bdi>) — يزيل الغسيل الكلوي البروتين، لذا تحتاج إلى كمية أكبر مما قبل الغسيل، لا أقل. أضف البروتين في كل وجبة: البيض أو السمك أو الدجاج أو اللحم أو الألبان حسب ما يسمح به فريقك.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Protéines : 1,0–1,2 g par kg de poids corporel par jour (par exemple 70–84 g/jour pour 70 kg) — la dialyse élimine des protéines, vous en avez donc besoin de PLUS qu’avant la dialyse, pas moins. Incluez des protéines à chaque repas : œufs, poisson, poulet, viande ou produits laitiers selon l’autorisation de votre équipe.'
+                  ) : (
+                    'Protein: 1.0-1.2 g per kg body weight per day (for example 70-84 g/day at 70 kg) — dialysis removes protein, so you need MORE than before dialysis, not less. Include protein at every meal: eggs, fish, chicken, meat or dairy as your team allows.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الطاقة: نحو <bdi dir="ltr" className="font-semibold">25-35 kcal</bdi> لكل كغ يومياً، يضبطها فريق الغسيل الكلوي.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Énergie : environ 25–35 kcal par kg et par jour, ajustée par votre équipe de dialyse.'
+                  ) : (
+                    'Energy: about 25-35 kcal per kg per day, adjusted by your dialysis team.'
+                  )}
+                </span>
+              </li>
+            </ul>
+
+            <div
+              role="note"
+              data-testid="hemodialysis-minerals-fluid-note"
+              className="flex items-start gap-2.5 rounded-xl border border-[var(--mz-mod-border)] bg-[var(--mz-mod-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--mz-mod-text)]"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {tr(
+                  'Sodium, potassium, phosphorus and fluid: no single safe number for everyone. Your limits depend on your blood results, urine output and dialysis schedule — your dialysis team\'s allowance overrides generic advice. Never use potassium-based salt substitutes without asking first.',
+                  'Sodium, potassium, phosphore et liquides : aucun chiffre unique valable pour tous. Vos limites dépendent de vos résultats sanguins, de votre diurèse et de votre rythme de dialyse — la prescription de votre équipe prime sur tout conseil générique. N’utilisez jamais de substituts de sel au potassium sans avis médical préalable.',
+                  'الصوديوم والبوتاسيوم والفوسفور والسوائل: لا يوجد رقم آمن واحد يناسب الجميع. تعتمد حدودك على نتائج تحاليل الدم وكمية البول وجدول جلسات الغسيل — وتوجيهات فريق الغسيل الكلوي تتقدم على أي نصيحة عامة. لا تستخدم أبداً بدائل الملح المعتمدة على البوتاسيوم دون استشارة مسبقة.'
+                )}
+              </span>
+            </div>
+          </section>
+        )}
+
+        {/* WHO Daily Numbers (obesity-overweight only) */}
+        {selectedGuide.id === 'obesity-overweight' && (
+          <section
+            data-testid="obesity-who-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أرقامك اليومية (<bdi dir="ltr">WHO</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos repères quotidiens (OMS)'
+              ) : (
+                'Your daily numbers (WHO)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Fruit & vegetables', 'Fruits et légumes', 'الفواكه والخضروات')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">≥ 400 g</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (<bdi dir="ltr">5</bdi> حصص)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (5 portions)'
+                  ) : (
+                    'per day (5 portions)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Free sugars', 'Sucres libres', 'السكريات الحرة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '< 10 %' : '< 10%'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      نحو <bdi dir="ltr">50 g</bdi> · والأفضل <bdi dir="ltr">{'< 5%'}</bdi>
+                    </>
+                  ) : lang === 'fr' ? (
+                    '~50 g · idéalement < 5 %'
+                  ) : (
+                    '~50 g · ideally < 5%'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Move', 'Bouger', 'الحركة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">150–300 min</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      أسبوعياً · + يومين (<bdi dir="ltr">2</bdi>) تقوية
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par semaine · + 2 j renforcement'
+                  ) : (
+                    'per week · + 2 strength days'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الفواكه والخضروات: ما لا يقل عن <bdi dir="ltr" className="font-semibold">400 g</bdi> يومياً (<bdi dir="ltr">5</bdi> حصص)، دون احتساب البطاطا.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Fruits et légumes : au moins 400 g par jour (5 portions), sans compter les pommes de terre.'
+                  ) : (
+                    'Fruit and vegetables: at least 400 g per day (5 portions), not counting potatoes.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      السكريات الحرة: أقل من <bdi dir="ltr" className="font-semibold">10%</bdi> من الطاقة اليومية (نحو <bdi dir="ltr" className="font-semibold">50 g</bdi> في نظام <bdi dir="ltr">2,000 kcal</bdi>)، ويفضّل أقل من <bdi dir="ltr" className="font-semibold">5%</bdi>. المشروبات السكرية والحلويات هي أول ما يُنصح بتقليصه.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Sucres libres : moins de 10 % de l’énergie quotidienne (environ 50 g pour 2 000 kcal), idéalement moins de 5 %. Les boissons sucrées et les sucreries sont les premières à réduire.'
+                  ) : (
+                    'Free sugars: less than 10% of daily energy (about 50 g on 2,000 kcal), ideally under 5%. Sugary drinks and sweets are the first thing to cut.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الحركة: <bdi dir="ltr" className="font-semibold">150-300</bdi> دقيقة من النشاط المعتدل أسبوعياً (مثل المشي السريع)، بالإضافة إلى تمارين تقوية العضلات في يومين (<bdi dir="ltr">2</bdi>) أسبوعياً.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Bouger : 150–300 minutes d’activité modérée par semaine (par exemple marche rapide), plus du renforcement musculaire 2 jours par semaine.'
+                  ) : (
+                    'Move: 150-300 minutes of moderate activity per week (for example brisk walking), plus muscle-strengthening on 2 days.'
+                  )}
+                </span>
+              </li>
+            </ul>
+
+            <p className="border-t border-[var(--mz-border)] pt-3 text-xs leading-relaxed text-[var(--mz-muted)]">
+              {lang === 'ar' ? (
+                <>
+                  الهدف الأول: خسارة <bdi dir="ltr" className="font-semibold">5-10%</bdi> من وزنك الابتدائي تُحسّن بالفعل ضغط الدم ومستوى السكر ودهون الكبد. لا يوجد هدف سعرات موحّد للجميع — حدّد هدفك مع الطبيب، ولا تنزل دون <bdi dir="ltr" className="font-semibold">1,200 kcal</bdi>/يوم (للنساء) أو <bdi dir="ltr" className="font-semibold">1,500 kcal</bdi>/يوم (للرجال) دون إشراف طبي.
+                </>
+              ) : lang === 'fr' ? (
+                'Premier objectif : perdre 5–10 % de votre poids de départ améliore déjà la tension artérielle, la glycémie et la stéatose hépatique. Il n’existe pas d’objectif calorique unique pour tous — fixez le vôtre avec un clinicien et ne descendez pas sous 1 200 kcal/jour (femmes) ou 1 500 kcal/jour (hommes) sans suivi médical.'
+              ) : (
+                'First goal: losing 5-10% of your starting weight already improves blood pressure, glucose and liver fat. There is no single calorie target for everyone — set yours with a clinician, and do not drop below 1,200 kcal/day (women) or 1,500 kcal/day (men) without medical supervision.'
+              )}
+            </p>
+          </section>
+        )}
+
+        {/* ADA 2026 Glucose Targets (gestational-diabetes only) */}
+        {selectedGuide.id === 'gestational-diabetes' && (
+          <section
+            data-testid="gdm-ada-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أهداف السكر في الدم (<bdi dir="ltr">ADA 2026</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos objectifs glycémiques (ADA 2026)'
+              ) : (
+                'Your glucose targets (ADA 2026)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Fasting', 'À jeun', 'صائماً (قبل الفطور)')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{'< 95 mg/dL'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '5,3 mmol/L' : '5.3 mmol/L'}</bdi>
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {lang === 'ar' ? (
+                    <>
+                      بعد الوجبات (<bdi dir="ltr">1h / 2h</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Après repas (1 h / 2 h)'
+                  ) : (
+                    'After meals (1h / 2h)'
+                  )}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">{'< 140 / < 120'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  <bdi dir="ltr">mg/dL</bdi>
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Carbohydrate', 'Glucides', 'الكربوهيدرات')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">≥ 175 g</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('minimum per day', 'minimum par jour', 'الحد الأدنى يومياً')}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      صائماً (قبل الفطور): أقل من <bdi dir="ltr" className="font-semibold">95 mg/dL</bdi> (<bdi dir="ltr">5.3 mmol/L</bdi>).
+                    </>
+                  ) : lang === 'fr' ? (
+                    'À jeun (avant le petit-déjeuner) : moins de 95 mg/dL (5,3 mmol/L).'
+                  ) : (
+                    'Fasting (before breakfast): under 95 mg/dL (5.3 mmol/L).'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      بعد الوجبات: أقل من <bdi dir="ltr" className="font-semibold">140 mg/dL</bdi> (<bdi dir="ltr">7.8 mmol/L</bdi>) بعد <bdi dir="ltr">1</bdi> ساعة أو أقل من <bdi dir="ltr" className="font-semibold">120 mg/dL</bdi> (<bdi dir="ltr">6.7 mmol/L</bdi>) بعد <bdi dir="ltr">2</bdi> ساعة — يختار فريق الرعاية التوقيت الذي تتابعينه.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Après les repas : moins de 140 mg/dL (7,8 mmol/L) à 1 heure OU moins de 120 mg/dL (6,7 mmol/L) à 2 heures — votre équipe soignante choisit le repère à suivre.'
+                  ) : (
+                    'After meals: under 140 mg/dL (7.8 mmol/L) at 1 hour OR under 120 mg/dL (6.7 mmol/L) at 2 hours — your care team picks which one you track.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الكربوهيدرات: ما لا يقل عن <bdi dir="ltr" className="font-semibold">175 g</bdi> يومياً أثناء الحمل — لا تقطعي الكربوهيدرات لملاحقة الأرقام. وزّعيها على <bdi dir="ltr">3</bdi> وجبات و<bdi dir="ltr">2-3</bdi> وجبات خفيفة، واقرني الكربوهيدرات بالبروتين، وامشي <bdi dir="ltr">10-15</bdi> دقيقة بعد الوجبات الرئيسية.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Glucides : au moins 175 g par jour pendant la grossesse — ne supprimez pas les glucides pour faire baisser les chiffres. Répartissez-les sur 3 repas et 2–3 collations, associez-les à des protéines et marchez 10–15 minutes après les repas principaux.'
+                  ) : (
+                    'Carbohydrate: at least 175 g per day in pregnancy — do not cut carbs to chase numbers. Spread them over 3 meals and 2-3 snacks, pair carbs with protein, and walk 10-15 minutes after main meals.'
+                  )}
+                </span>
+              </li>
+            </ul>
+
+            <p className="border-t border-[var(--mz-border)] pt-3 text-xs leading-relaxed text-[var(--mz-muted)]">
+              {tr(
+                'These are starting targets, not a prescription — your obstetrician or endocrinologist may set different ones for you.',
+                'Il s’agit d’objectifs de départ, et non d’une prescription — votre obstétricien ou endocrinologue peut vous fixer d’autres seuils.',
+                'هذه أهداف مبدئية وليست وصفة طبية — قد يحدد لكِ طبيب النساء والتوليد أو الغدد الصماء أهدافاً مختلفة.'
+              )}
+            </p>
+          </section>
+        )}
+
         {/* Filter & Search Bar inside Guide */}
         <section className="no-print mz-card p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
