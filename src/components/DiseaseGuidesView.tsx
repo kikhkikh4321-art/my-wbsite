@@ -1475,6 +1475,353 @@ export function DiseaseGuidesView({
           </section>
         )}
 
+        {/* ESPEN 2023 Protein Numbers (crohns-disease only, shown on both remission and flare tabs) */}
+        {selectedGuide.id === 'crohns-disease' && (
+          <section
+            data-testid="crohns-espen-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أرقام البروتين لديك (<bdi dir="ltr">ESPEN 2023</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos repères protéiques (ESPEN 2023)'
+              ) : (
+                'Your protein numbers (ESPEN 2023)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('In remission', 'En rémission', 'في فترة الهدوء')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '~1,0 g/kg' : '~1.0 g/kg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (~<bdi dir="ltr">70 g</bdi>/يوم لوزن <bdi dir="ltr">70 kg</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (~70 g/j pour 70 kg)'
+                  ) : (
+                    'per day (~70 g/day at 70 kg)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('During a flare', 'En poussée', 'أثناء النوبة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '1,2–1,5 g/kg' : '1.2–1.5 g/kg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (~<bdi dir="ltr">84-105 g</bdi>/يوم لوزن <bdi dir="ltr">70 kg</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (~84–105 g/j pour 70 kg)'
+                  ) : (
+                    'per day (~84–105 g/day at 70 kg)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Energy', 'Énergie', 'الطاقة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">30–35 kcal/kg</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('per day', 'par jour', 'يومياً')}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      في فترة الهدوء: نحو <bdi dir="ltr" className="font-semibold">1.0 g</bdi> بروتين لكل كغ يومياً (نحو <bdi dir="ltr" className="font-semibold">70 g</bdi>/يوم لوزن <bdi dir="ltr" className="font-semibold">70 kg</bdi>).
+                    </>
+                  ) : lang === 'fr' ? (
+                    'En rémission : environ 1,0 g de protéines par kg et par jour (environ 70 g/jour pour 70 kg).'
+                  ) : (
+                    'In remission: about 1.0 g protein per kg per day (about 70 g/day at 70 kg).'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      أثناء النوبة: <bdi dir="ltr" className="font-semibold">1.2-1.5 g</bdi> لكل كغ يومياً (نحو <bdi dir="ltr" className="font-semibold">84-105 g</bdi>/يوم لوزن <bdi dir="ltr" className="font-semibold">70 kg</bdi>) — لأن الالتهاب يسرّع تكسّر البروتين.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'En poussée : 1,2–1,5 g par kg et par jour (environ 84–105 g/jour pour 70 kg) — l’inflammation dégrade les protéines plus vite.'
+                  ) : (
+                    'During a flare: 1.2-1.5 g per kg per day (about 84-105 g/day at 70 kg) — inflammation breaks protein down faster.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الطاقة: نحو <bdi dir="ltr" className="font-semibold">30-35 kcal</bdi> لكل كغ يومياً. افحص الحديد وفيتامين <bdi dir="ltr">B12</bdi> وفيتامين <bdi dir="ltr">D</bdi> وحمض الفوليك مرة واحدة في السنة على الأقل، ولا تستمر على حمية صارمة قليلة البقايا بعد هدوء النوبة.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Énergie : environ 30–35 kcal par kg et par jour. Contrôlez le fer, la vitamine B12, la vitamine D et les folates au moins une fois par an, et ne maintenez pas un régime sans résidus strict une fois la poussée calmée.'
+                  ) : (
+                    'Energy: about 30-35 kcal per kg per day. Check iron, vitamin B12, vitamin D and folate at least once a year, and do not stay on a strict low-residue diet once the flare settles.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </section>
+        )}
+
+        {/* ESPEN 2023 Protein Numbers (ulcerative-colitis only) */}
+        {selectedGuide.id === 'ulcerative-colitis' && (
+          <section
+            data-testid="uc-espen-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أرقام البروتين لديك (<bdi dir="ltr">ESPEN 2023</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos repères protéiques (ESPEN 2023)'
+              ) : (
+                'Your protein numbers (ESPEN 2023)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('In remission', 'En rémission', 'في فترة الهدوء')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '~1,0 g/kg' : '~1.0 g/kg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (~<bdi dir="ltr">70 g</bdi>/يوم لوزن <bdi dir="ltr">70 kg</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (~70 g/j pour 70 kg)'
+                  ) : (
+                    'per day (~70 g/day at 70 kg)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('During a flare', 'En poussée', 'أثناء النوبة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '1,2–1,5 g/kg' : '1.2–1.5 g/kg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (~<bdi dir="ltr">84-105 g</bdi>/يوم لوزن <bdi dir="ltr">70 kg</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (~84–105 g/j pour 70 kg)'
+                  ) : (
+                    'per day (~84–105 g/day at 70 kg)'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Energy', 'Énergie', 'الطاقة')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">30–35 kcal/kg</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('per day', 'par jour', 'يومياً')}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      في فترة الهدوء: نحو <bdi dir="ltr" className="font-semibold">1.0 g</bdi> بروتين لكل كغ يومياً (نحو <bdi dir="ltr" className="font-semibold">70 g</bdi>/يوم لوزن <bdi dir="ltr" className="font-semibold">70 kg</bdi>)، ضمن نظام متوسطي متنوع — لا تحذف مجموعات غذائية كاملة دون سبب.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'En rémission : environ 1,0 g de protéines par kg et par jour (environ 70 g/jour pour 70 kg), avec une alimentation variée de type méditerranéen — ne supprimez pas des familles entières d’aliments sans raison.'
+                  ) : (
+                    'In remission: about 1.0 g protein per kg per day (about 70 g/day at 70 kg), with a varied Mediterranean-style diet — do not eliminate whole food groups without a reason.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      أثناء النوبة: <bdi dir="ltr" className="font-semibold">1.2-1.5 g</bdi> لكل كغ يومياً (نحو <bdi dir="ltr" className="font-semibold">84-105 g</bdi>/يوم لوزن <bdi dir="ltr" className="font-semibold">70 kg</bdi>)، مع تعويض السوائل والأملاح المفقودة.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'En poussée : 1,2–1,5 g par kg et par jour (environ 84–105 g/jour pour 70 kg), avec liquides et électrolytes pour compenser les pertes.'
+                  ) : (
+                    'During a flare: 1.2-1.5 g per kg per day (about 84-105 g/day at 70 kg), plus fluids and electrolytes to replace losses.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الطاقة: نحو <bdi dir="ltr" className="font-semibold">30-35 kcal</bdi> لكل كغ يومياً. افحص الحديد/الفيريتين وفيتامين <bdi dir="ltr">D</bdi> و<bdi dir="ltr">B12</bdi> وحمض الفوليك مرة واحدة في السنة على الأقل.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Énergie : environ 30–35 kcal par kg et par jour. Contrôlez le fer/ferritine, la vitamine D, la B12 et les folates au moins une fois par an.'
+                  ) : (
+                    'Energy: about 30-35 kcal per kg per day. Check iron/ferritin, vitamin D, B12 and folate at least once a year.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </section>
+        )}
+
+        {/* ACG 2023 Gluten Rule (celiac-disease only) */}
+        {selectedGuide.id === 'celiac-disease' && (
+          <section
+            data-testid="celiac-acg-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  قاعدة الغلوتين لديك (<bdi dir="ltr">ACG 2023</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Votre règle sans gluten (ACG 2023)'
+              ) : (
+                'Your gluten rule (ACG 2023)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Certified gluten-free', 'Certifié sans gluten', 'المعتمد الخالي من الغلوتين')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{'< 20 ppm'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('gluten limit in certified foods', 'limite de gluten des produits certifiés', 'الحد الأقصى للغلوتين في المنتجات المعتمدة')}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Daily trace threshold', 'Seuil journalier', 'الحد اليومي التقريبي')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{'< 10 mg/day'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('unlikely to cause intestinal damage', 'peu susceptible de léser l’intestin', 'يُستبعد أن يسبب ضرراً معوياً')}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {tr(
+                    'Strict, lifelong gluten-free: no wheat, barley, rye, semolina or frik — even small amounts damage the intestine, with or without symptoms.',
+                    'Sans gluten strict et à vie : aucun blé, orge, seigle, semoule ni frik — même de faibles quantités abîment l’intestin, avec ou sans symptômes.',
+                    'التزام صارم مدى الحياة بخلوّ الطعام من الغلوتين: لا قمح ولا شعير ولا شيلم ولا سميد ولا فريك — فحتى الكميات الضئيلة تؤذي الأمعاء، سواء ظهرت أعراض أم لم تظهر.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      المنتجات المعتمدة الخالية من الغلوتين تحتوي على أقل من <bdi dir="ltr" className="font-semibold">20 ppm</bdi> من الغلوتين؛ وأقل من <bdi dir="ltr" className="font-semibold">10 mg</bdi> من الغلوتين يومياً يُستبعد أن يسبب ضرراً، لذا فإن منع التلوث المتبادل أمر حاسم: خصّص محمصة ولوح تقطيع وملعقة وزيت قلي منفصلين، واقرأ كل ملصق غذائي.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Les produits certifiés sans gluten contiennent moins de 20 ppm de gluten ; moins de 10 mg de gluten par jour est peu susceptible de provoquer des lésions, d’où l’importance d’éviter la contamination croisée : grille-pain, planche, cuillère et huile de friture dédiés, et lecture systématique des étiquettes.'
+                  ) : (
+                    'Certified gluten-free products contain under 20 ppm gluten; under 10 mg gluten per day is unlikely to cause damage, so cross-contact matters: separate toaster, board, spoon and frying oil, and read every label.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الشوفان فقط إذا كان معتمداً خالياً من الغلوتين. افحص الحديد/الفيريتين وحمض الفوليك وفيتامين <bdi dir="ltr">B12</bdi> وفيتامين <bdi dir="ltr">D</bdi> والكالسيوم، واستشر أخصائي تغذية بعد التشخيص.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Avoine uniquement si elle est certifiée sans gluten. Contrôlez le fer/ferritine, les folates, la vitamine B12, la vitamine D et le calcium, et consultez un diététicien après le diagnostic.'
+                  ) : (
+                    'Oats only if certified gluten-free. Check iron/ferritin, folate, vitamin B12, vitamin D and calcium, and see a dietitian after diagnosis.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </section>
+        )}
+
         {/* Filter & Search Bar inside Guide */}
         <section className="no-print mz-card p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
