@@ -1822,6 +1822,321 @@ export function DiseaseGuidesView({
           </section>
         )}
 
+        {/* ACR 2020 Urate Target (gout-hyperuricemia only) */}
+        {selectedGuide.id === 'gout-hyperuricemia' && (
+          <section
+            data-testid="gout-acr-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  هدف حمض اليوريك لديك (<bdi dir="ltr">ACR 2020</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Votre objectif d’uricémie (ACR 2020)'
+              ) : (
+                'Your urate target (ACR 2020)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Standard serum urate', 'Uricémie cible standard', 'الهدف القياسي لحمض اليوريك')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{'< 6 mg/dL'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  <bdi dir="ltr">{'< 360 µmol/L'}</bdi>
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Severe gout target', 'Goutte sévère (cible)', 'في حالات النقرس الشديد')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">{'< 5 mg/dL'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  <bdi dir="ltr">{'< 300 µmol/L'}</bdi>
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      أثناء العلاج الخافض لحمض اليوريك، حافظ على مستوى حمض اليوريك في الدم أقل من <bdi dir="ltr" className="font-semibold">6 mg/dL</bdi> (<bdi dir="ltr">360 µmol/L</bdi>)؛ وفي حالات النقرس الشديد قد يستهدف طبيبك أقل من <bdi dir="ltr" className="font-semibold">5 mg/dL</bdi> (<bdi dir="ltr">300 µmol/L</bdi>) حتى تذوب البلورات.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Sous traitement hypouricémiant, maintenez l’uricémie sous 6 mg/dL (360 µmol/L) ; en cas de goutte sévère, votre médecin peut viser moins de 5 mg/dL (300 µmol/L) jusqu’à dissolution des cristaux.'
+                  ) : (
+                    'On urate-lowering treatment, keep serum urate below 6 mg/dL (360 µmol/L); in severe gout your doctor may aim below 5 mg/dL (300 µmol/L) until crystals dissolve.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {tr(
+                    'Limit alcohol (especially beer and spirits), organ meats, large portions of red meat and some seafood, and sugary drinks/fructose. Purine-rich vegetables and legumes do not need strict avoidance.',
+                    'Limitez l’alcool (surtout bière et spiritueux), les abats, les grosses portions de viande rouge et certains fruits de mer, ainsi que les boissons sucrées/fructose. Les légumes et légumineuses riches en purines ne nécessitent pas d’éviction stricte.',
+                    'قلّل الكحول (خاصة البيرة والمشروبات الروحية)، والأحشاء الداخلية، والكميات الكبيرة من اللحوم الحمراء وبعض المأكولات البحرية، والمشروبات السكرية/الفركتوز. أما الخضروات والبقوليات الغنية بالبيورينات فلا تحتاج إلى تجنّب صارم.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {tr(
+                    'Lose weight gradually if overweight and stay hydrated; avoid crash diets and dehydration, which can trigger flares. Diet alone lowers urate only modestly — do not stop prescribed urate-lowering medicine.',
+                    'Perdez du poids progressivement en cas de surpoids et restez bien hydraté ; évitez les régimes draconiens et la déshydratation qui peuvent déclencher des crises. Le régime seul baisse modestement l’uricémie — n’arrêtez pas votre traitement hypouricémiant prescrit.',
+                    'أنقص وزنك تدريجياً عند وجود زيادة وزن وحافظ على الترطيب؛ وتجنّب الحميات القاسية والجفاف لأنهما قد يحفزان النوبات. الغذاء وحده يخفض حمض اليوريك بشكل محدود — لا توقف الدواء الموصوف لخفض حمض اليوريك.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </section>
+        )}
+
+        {/* ACG 2022 Reflux Numbers (gastritis-gerd only) */}
+        {selectedGuide.id === 'gastritis-gerd' && (
+          <section
+            data-testid="gerd-acg-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أرقامك لضبط الارتجاع (<bdi dir="ltr">ACG 2022</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos repères contre le reflux (ACG 2022)'
+              ) : (
+                'Your reflux numbers (ACG 2022)'
+              )}
+            </h2>
+
+            <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+              <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                {tr('Meal-to-bedtime gap', 'Délai repas–coucher', 'الفاصل بين العشاء والنوم')}
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                {lang === 'ar' ? (
+                  <>
+                    <bdi dir="ltr">2–3</bdi> ساعات
+                  </>
+                ) : lang === 'fr' ? (
+                  <bdi dir="ltr">2–3 heures</bdi>
+                ) : (
+                  <bdi dir="ltr">2–3 hours</bdi>
+                )}
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                {tr(
+                  'finish last meal before lying down',
+                  'terminer le dernier repas avant de s’allonger',
+                  'إنهاء آخر وجبة قبل الاستلقاء للنوم'
+                )}
+              </p>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      أنهِ وجبتك الأخيرة قبل موعد النوم بـ <bdi dir="ltr" className="font-semibold">2-3</bdi> ساعات، وارفع رأس السرير إذا كانت الأعراض توقظك ليلاً.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Terminez votre dernier repas 2–3 heures avant le coucher et surélevez la tête du lit si les symptômes vous réveillent la nuit.'
+                  ) : (
+                    'Finish your last meal 2-3 hours before bedtime, and raise the head of the bed if symptoms wake you at night.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {tr(
+                    'Lose weight if overweight — this has the strongest evidence. Avoid tobacco and your personal trigger foods (often large fatty meals, coffee, chocolate, carbonated drinks, spicy or acidic foods).',
+                    'Perdez du poids en cas de surpoids — c’est la mesure la mieux étayée. Évitez le tabac et vos aliments déclencheurs personnels (souvent repas copieux et gras, café, chocolat, boissons gazeuses, plats épicés ou acides).',
+                    'أنقص وزنك عند وجود زيادة وزن — فهذه الخطوة مدعومة بأقوى الأدلة. وتجنّب التدخين والأطعمة التي تثير الأعراض لديك (وغالباً ما تشمل الوجبات الدسمة الكبيرة، القهوة، الشوكولاتة، المشروبات الغازية، الأطعمة الحارة أو الحامضة).'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      غالباً ما ينتج التهاب المعدة عن عدوى جرثومة <bdi dir="ltr">H. pylori</bdi>: وهو يتطلب فحصاً وعلاجاً موصوفاً لاستئصالها، لا الحمية وحدها. راجع الطبيب فوراً عند صعوبة البلع، أو قيء دموي، أو براز أسود، أو قيء مستمر، أو فقدان وزن غير مقصود.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'La gastrite est souvent liée à une infection à H. pylori : elle nécessite un dépistage et un traitement d’éradication prescrit, pas seulement un régime. Consultez rapidement en cas de difficulté à avaler, vomissements sanglants, selles noires, vomissements persistants ou perte de poids involontaire.'
+                  ) : (
+                    'Gastritis is often caused by H. pylori infection: it needs testing and prescribed eradication treatment, not diet alone. Seek care promptly for difficulty swallowing, vomiting blood, black stools, persistent vomiting or unintentional weight loss.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </section>
+        )}
+
+        {/* EASL 2024 Weight-Loss Targets (nafld-fatty-liver only) */}
+        {selectedGuide.id === 'nafld-fatty-liver' && (
+          <section
+            data-testid="nafld-easl-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أهداف إنقاص الوزن لديك (<bdi dir="ltr">EASL 2024</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos objectifs de perte de poids (EASL 2024)'
+              ) : (
+                'Your weight-loss targets (EASL 2024)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Reduce liver fat', 'Réduire la graisse du foie', 'تقليل دهون الكبد')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '≥ 5 %' : '≥ 5%'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      ~<bdi dir="ltr">4.5 kg</bdi> لوزن <bdi dir="ltr">90 kg</bdi>
+                    </>
+                  ) : lang === 'fr' ? (
+                    '~4,5 kg pour 90 kg'
+                  ) : (
+                    '~4.5 kg at 90 kg'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Improve inflammation', 'Améliorer l’inflammation', 'تحسين الالتهاب')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '7–10 %' : '7–10%'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      ~<bdi dir="ltr">6.5-9 kg</bdi> لوزن <bdi dir="ltr">90 kg</bdi>
+                    </>
+                  ) : lang === 'fr' ? (
+                    '~6,5–9 kg pour 90 kg'
+                  ) : (
+                    '~6.5–9 kg at 90 kg'
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Improve fibrosis', 'Améliorer la fibrose', 'تحسين التليف')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '≥ 10 %' : '≥ 10%'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      ~<bdi dir="ltr">9 kg</bdi>+ لوزن <bdi dir="ltr">90 kg</bdi>
+                    </>
+                  ) : lang === 'fr' ? (
+                    '~9 kg+ pour 90 kg'
+                  ) : (
+                    '~9 kg+ at 90 kg'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      عند وجود زيادة وزن: أنقص <bdi dir="ltr" className="font-semibold">5%</bdi> على الأقل من وزن الجسم لتقليل دهون الكبد، و<bdi dir="ltr" className="font-semibold">7-10%</bdi> لتحسين الالتهاب، و<bdi dir="ltr" className="font-semibold">10%</bdi> أو أكثر لتحسين التليف — بشكل تدريجي ومستدام (عند وزن <bdi dir="ltr">90 kg</bdi>: نحو <bdi dir="ltr">4.5 kg</bdi>، و<bdi dir="ltr">6.5-9 kg</bdi>، و<bdi dir="ltr">9 kg</bdi> أو أكثر).
+                    </>
+                  ) : lang === 'fr' ? (
+                    'En cas de surpoids : perdez au moins 5 % du poids corporel pour réduire la graisse hépatique, 7–10 % pour améliorer l’inflammation et 10 % ou plus pour améliorer la fibrose — progressivement et durablement (pour 90 kg : environ 4,5 kg, 6,5–9 kg et 9 kg ou plus).'
+                  ) : (
+                    'If overweight: lose at least 5% of body weight to reduce liver fat, 7-10% to improve inflammation, and 10% or more to improve fibrosis — gradually and sustained (at 90 kg: about 4.5 kg, 6.5-9 kg, and 9 kg or more).'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {tr(
+                    'Mediterranean-style diet: vegetables, legumes, whole grains, fish, olive oil and nuts; limit ultra-processed foods and avoid sugar-sweetened drinks.',
+                    'Alimentation de style méditerranéen : légumes, légumineuses, céréales complètes, poisson, huile d’olive et noix ; limitez les aliments ultra-transformés et évitez les boissons sucrées.',
+                    'نظام غذائي متوسطي: خضروات وبقوليات وحبوب كاملة وأسماك وزيت زيتون ومكسرات؛ قلّل الأطعمة فائقة التصنيع وتجنّب المشروبات المحلاة بالسكر.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      تحرّك ما لا يقل عن <bdi dir="ltr" className="font-semibold">150</bdi> دقيقة أسبوعياً بنشاط معتدل الشدة، بالإضافة إلى تمارين تقوية العضلات ليومين (<bdi dir="ltr">2</bdi>). وتجنّب الكحول، خاصة عند وجود تليف ملحوظ.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Bougez au moins 150 minutes par semaine à intensité modérée, plus du renforcement musculaire 2 jours. Évitez l’alcool, surtout en cas de fibrose significative.'
+                  ) : (
+                    'Move at least 150 minutes per week at moderate intensity, plus muscle-strengthening 2 days. Avoid alcohol, especially with significant fibrosis.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </section>
+        )}
+
         {/* Filter & Search Bar inside Guide */}
         <section className="no-print mz-card p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
