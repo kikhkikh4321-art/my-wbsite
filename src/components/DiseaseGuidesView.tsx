@@ -2137,6 +2137,242 @@ export function DiseaseGuidesView({
           </section>
         )}
 
+        {/* WHO 2024 Blood Numbers (iron-deficiency-anemia only) */}
+        {selectedGuide.id === 'iron-deficiency-anemia' && (
+          <section
+            data-testid="anemia-who-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أرقام تحاليل الدم لديك (<bdi dir="ltr">WHO 2024</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos repères sanguins (OMS 2024)'
+              ) : (
+                'Your blood numbers (WHO 2024)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Haemoglobin cutoffs', 'Seuils d’hémoglobine', 'عتبات الهيموغلوبين')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{'< 13 / < 12 g/dL'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('men / non-pregnant women', 'hommes / femmes (hors grossesse)', 'للرجال / للنساء (خارج الحمل)')}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Pregnancy cutoffs', 'Grossesse', 'أثناء الحمل')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '< 11 / < 10,5 g/dL' : '< 11 / < 10.5 g/dL'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('general / 2nd trimester', 'général / 2e trimestre', 'عموماً / الفصل الثاني')}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Ferritin stores', 'Ferritine', 'مخزون الفيريتين')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{'< 15 / < 30 µg/L'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('empty / early deficiency', 'épuisées / déficit précoce', 'نفاد المخزون / نقص مبكر')}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      يُعرَّف فقر الدم بانخفاض الهيموغلوبين إلى أقل من <bdi dir="ltr" className="font-semibold">13 g/dL</bdi> لدى الرجال، وأقل من <bdi dir="ltr" className="font-semibold">12 g/dL</bdi> لدى النساء غير الحوامل، وأقل من <bdi dir="ltr" className="font-semibold">11 g/dL</bdi> أثناء الحمل (وأقل من <bdi dir="ltr" className="font-semibold">10.5 g/dL</bdi> في الفصل الثاني).
+                    </>
+                  ) : lang === 'fr' ? (
+                    'L’anémie correspond à une hémoglobine inférieure à 13 g/dL chez l’homme, 12 g/dL chez la femme non enceinte et 11 g/dL pendant la grossesse (moins de 10,5 g/dL au deuxième trimestre).'
+                  ) : (
+                    'Anaemia is haemoglobin below 13 g/dL in men, below 12 g/dL in non-pregnant women, and below 11 g/dL in pregnancy (below 10.5 g/dL in the second trimester).'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      انخفاض الفيريتين دون <bdi dir="ltr" className="font-semibold">15 µg/L</bdi> يعني نفاد مخزون الحديد؛ ويُستخدم غالباً ما دون <bdi dir="ltr" className="font-semibold">30 µg/L</bdi> لاكتشاف النقص مبكراً. قد يرفع الالتهاب مستوى الفيريتين، لذا يفسّره طبيبك مع تحاليل أخرى.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Une ferritine inférieure à 15 µg/L indique des réserves en fer épuisées ; un seuil sous 30 µg/L est souvent utilisé pour repérer la carence plus tôt. L’inflammation pouvant élever la ferritine, votre médecin l’interprète avec d’autres examens.'
+                  ) : (
+                    'Ferritin below 15 µg/L means iron stores are empty; below 30 µg/L is commonly used to catch deficiency earlier. Inflammation can raise ferritin, so your clinician interprets it with other tests.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      اقرن الأطعمة الغنية بالحديد (اللحم، السردين، العدس، اللوبيا، الحمص) بفيتامين <bdi dir="ltr">C</bdi> (الليمون، الفلفل، الطماطم، الحمضيات)، وأبعد الشاي والقهوة والكالسيوم بمقدار <bdi dir="ltr" className="font-semibold">1-2</bdi> ساعة عن الوجبات الغنية بالحديد وأقراص الحديد. ابحث دائماً عن السبب وعالجه — مثل غزارة الطمث، أو فقدان الدم الهضمي، أو سوء الامتصاص — وليس مستوى الحديد فقط.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Associez les aliments riches en fer (viande, sardines, lentilles, Loubia, pois chiches) à la vitamine C (citron, poivrons, tomates, agrumes), et espacez thé, café et calcium de 1 à 2 heures par rapport aux repas riches en fer et aux comprimés de fer. Cherchez et traitez toujours la cause — règles abondantes, saignement digestif ou malabsorption — et pas seulement le taux de fer.'
+                  ) : (
+                    'Pair iron-rich foods (meat, sardines, lentils, Loubia, chickpeas) with vitamin C (lemon, peppers, tomatoes, citrus), and keep tea, coffee and calcium 1-2 hours away from iron-rich meals and iron tablets. Always find and treat the cause — heavy periods, gut blood loss or poor absorption — not just the iron level.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </section>
+        )}
+
+        {/* ESCEO 2019 Bone Numbers (osteoporosis only) */}
+        {selectedGuide.id === 'osteoporosis' && (
+          <section
+            data-testid="osteoporosis-esceo-numbers"
+            className="mz-card p-6 space-y-4"
+          >
+            <h2 className="font-display text-xl font-bold text-[var(--mz-ink-strong)]">
+              {lang === 'ar' ? (
+                <>
+                  أرقام صحة العظام لديك (<bdi dir="ltr">ESCEO 2019</bdi>)
+                </>
+              ) : lang === 'fr' ? (
+                'Vos repères osseux (ESCEO 2019)'
+              ) : (
+                'Your bone numbers (ESCEO 2019)'
+              )}
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Calcium', 'Calcium', 'الكالسيوم')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-good-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '800–1 200 mg' : '800–1,200 mg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('per day · ideally from food', 'par jour · idéalement par l’alimentation', 'يومياً · يفضّل من الطعام')}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {lang === 'ar' ? (
+                    <>
+                      فيتامين <bdi dir="ltr">D</bdi>
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Vitamine D'
+                  ) : (
+                    'Vitamin D'
+                  )}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-info-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '800 UI' : '800 IU'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {tr('per day if at risk or low', 'par jour si risque accru ou carence', 'يومياً عند الخطر أو النقص')}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--mz-border)] bg-[var(--mz-surface-subtle)] p-4">
+                <p className="text-xs font-semibold text-[var(--mz-muted)]">
+                  {tr('Protein', 'Protéines', 'البروتين')}
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--mz-mod-text)]">
+                  <bdi dir="ltr">{lang === 'fr' ? '≥ 1,0 g/kg' : '≥ 1.0 g/kg'}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--mz-subtle)]">
+                  {lang === 'ar' ? (
+                    <>
+                      يومياً (~<bdi dir="ltr">70 g</bdi>/يوم لوزن <bdi dir="ltr">70 kg</bdi>)
+                    </>
+                  ) : lang === 'fr' ? (
+                    'par jour (~70 g/j pour 70 kg)'
+                  ) : (
+                    'per day (~70 g/day at 70 kg)'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm leading-relaxed text-[var(--mz-ink)]">
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-good-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      الكالسيوم <bdi dir="ltr" className="font-semibold">800-1,200 mg</bdi> يومياً، ويُفضّل من الطعام: الحليب، اللبن، الياغورت الطبيعي، الجبن، السردين بعظامه، اللوز، السمسم/الطحينة والخضروات الورقية. لا تُكمّل إلا النقص فقط إذا لم يكفِ الطعام.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Calcium : 800 à 1 200 mg par jour, idéalement par l’alimentation (lait, Lben, yaourt nature, fromage, sardines avec arêtes, amandes, sésame/tahini et légumes-feuilles). Ne complétez par suppléments que le manque si l’alimentation ne suffit pas.'
+                  ) : (
+                    'Calcium 800-1,200 mg per day, ideally from food: milk, Lben, plain yogurt, cheese, sardines with bones, almonds, sesame/tahini and leafy greens. Supplement only the shortfall if food is not enough.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-info-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      فيتامين <bdi dir="ltr">D</bdi>: <bdi dir="ltr" className="font-semibold">800 IU</bdi> يومياً إذا كان لديك خطر مرتفع للكسور أو نقص في مستواه — اطلب من طبيبك فحص <bdi dir="ltr">25-hydroxyvitamin D</bdi>.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Vitamine D : 800 UI par jour en cas de risque accru de fracture ou de taux bas — demandez à votre médecin de contrôler la 25-hydroxyvitamine D.'
+                  ) : (
+                    'Vitamin D 800 IU per day if you are at increased fracture risk or have low levels — ask your clinician to check 25-hydroxyvitamin D.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mz-mod-text)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {lang === 'ar' ? (
+                    <>
+                      البروتين لا يقل عن <bdi dir="ltr" className="font-semibold">1.0 g</bdi> لكل كغ يومياً (نحو <bdi dir="ltr" className="font-semibold">70 g</bdi>/يوم لوزن <bdi dir="ltr" className="font-semibold">70 kg</bdi>)، بالإضافة إلى تمارين حمل الوزن والمقاومة والتوازن، والوقاية من السقوط، والامتناع عن التدخين وتقليل الكحول. يدعم الكالسيوم وفيتامين <bdi dir="ltr">D</bdi> العلاج، لكنهما لا يحلّان محل أدوية هشاشة العظام الموصوفة أو تقييم <bdi dir="ltr">DXA/FRAX</bdi>.
+                    </>
+                  ) : lang === 'fr' ? (
+                    'Protéines : au moins 1,0 g par kg et par jour (environ 70 g/jour pour 70 kg), plus exercices en charge, résistance et équilibre, prévention des chutes, arrêt du tabac et alcool limité. Calcium et vitamine D accompagnent le traitement ; ils ne remplacent pas les médicaments prescrits ni l’évaluation DXA/FRAX.'
+                  ) : (
+                    'Protein at least 1.0 g per kg per day (about 70 g/day at 70 kg), plus weight-bearing, resistance and balance exercise, fall prevention, no smoking and limited alcohol. Calcium and vitamin D support treatment; they do not replace prescribed osteoporosis medicine or DXA/FRAX assessment.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </section>
+        )}
+
         {/* Filter & Search Bar inside Guide */}
         <section className="no-print mz-card p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
