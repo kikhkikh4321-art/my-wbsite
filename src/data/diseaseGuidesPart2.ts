@@ -794,21 +794,23 @@ export const DISEASE_GUIDES_PART_2: DiseaseGuide[] = [
       fr: 'Consulter un gastro-entérologue avant d’entamer le régime pour confirmer le diagnostic, et consulter rapidement en cas de diarrhée persistante, perte de poids, anémie ou retard de croissance.',
       ar: 'استشر طبيب الجهاز الهضمي قبل بدء الحمية لتأكيد التشخيص، وراجع الطبيب فوراً عند استمرار الإسهال أو نقص الوزن أو فقر الدم الشديد أو بطء النمو لدى الأطفال.',
     },
+    sourcesIntroNote: {
+      en: 'Diagnosis and gluten-free management follow ACG 2023; diagnostic criteria follow ESPGHAN 2020. Individual food choices in this guide have not yet been individually reviewed against these guidelines.',
+      fr: 'Le diagnostic et la prise en charge sans gluten suivent les recommandations ACG 2023 ; les critères diagnostiques suivent les directives ESPGHAN 2020. Les choix alimentaires individuels de ce guide n’ont pas encore été examinés individuellement au regard de ces recommandations.',
+      ar: 'يتبع التشخيص والتدبير الخالي من الغلوتين توصيات \u2066ACG 2023\u2069؛ وتتبع معايير التشخيص إرشادات \u2066ESPGHAN 2020\u2069. لم تتم بعدُ مراجعة اختيارات الأطعمة الفردية في هذا الدليل بشكل منفصل مقارنةً بهذه الإرشادات.',
+    },
     sources: [
       {
-        organization: 'ESPGHAN',
-        topic: 'Guidelines for Diagnosing Coeliac Disease and Gluten-Free Management',
-        verified: false,
-      },
-      {
         organization: 'ACG (American College of Gastroenterology)',
-        topic: 'Clinical Guideline: Diagnosis and Management of Celiac Disease',
-        verified: false,
+        topic: 'ACG Guidelines Update: Diagnosis and Management of Celiac Disease (American Journal of Gastroenterology, 2023)',
+        url: 'https://doi.org/10.14309/ajg.0000000000002075',
+        verified: true,
       },
       {
-        organization: 'World Gastroenterology Organisation (WGO)',
-        topic: 'Celiac Disease Global Guidelines',
-        verified: false,
+        organization: 'ESPGHAN',
+        topic: 'Guidelines for Diagnosing Coeliac Disease 2020 (Journal of Pediatric Gastroenterology and Nutrition, 2020)',
+        url: 'https://doi.org/10.1097/MPG.0000000000002497',
+        verified: true,
       },
     ],
     evidenceStatus: 'draft_pending_clinical_review',
