@@ -3655,17 +3655,23 @@ export const DISEASE_GUIDES_PART_1: DiseaseGuide[] = [
       fr: 'Consultez en urgence en cas d’œdèmes importants, essoufflement, faiblesse musculaire ou palpitations, nausées persistantes ou baisse nette des urines.',
       ar: 'اطلب الرعاية الطارئة عند تورم شديد، ضيق تنفس، ضعف عضلي أو خفقان قلب (احتمال ارتفاع البوتاسيوم)، أو قلة التبول.',
     },
+    sourcesIntroNote: {
+      en: 'Overall CKD care and sodium/protein guidance follow KDIGO 2024; nutrition therapy details follow KDOQI 2020. Individual food choices in this guide have not yet been individually reviewed against these guidelines.',
+      fr: 'La prise en charge globale de la MRC et les repères en sodium/protéines suivent les recommandations KDIGO 2024 ; les détails de thérapie nutritionnelle suivent KDOQI 2020. Les choix alimentaires individuels de ce guide n’ont pas encore été examinés individuellement au regard de ces recommandations.',
+      ar: 'تتبع الرعاية الشاملة لمرض الكلى المزمن وإرشادات الصوديوم والبروتين توصيات \u2066KDIGO 2024\u2069؛ وتستند تفاصيل العلاج الغذائي إلى إرشادات \u2066KDOQI 2020\u2069. لم تتم بعدُ مراجعة اختيارات الأطعمة الفردية في هذا الدليل بشكل منفصل مقارنةً بهذه الإرشادات.',
+    },
     sources: [
       {
         organization: 'KDIGO (Kidney Disease: Improving Global Outcomes)',
-        topic: 'Clinical Practice Guideline for Evaluation and Management of CKD',
-        url: 'https://kdigo.org/guidelines/ckd-evaluation-and-management/',
-        verified: false,
+        topic: 'KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease (Kidney International, 2024)',
+        url: 'https://doi.org/10.1016/j.kint.2023.10.018',
+        verified: true,
       },
       {
         organization: 'KDOQI / National Kidney Foundation',
-        topic: 'Clinical Practice Guideline for Nutrition in CKD',
-        verified: false,
+        topic: 'KDOQI Clinical Practice Guideline for Nutrition in CKD: 2020 Update (American Journal of Kidney Diseases, 2020)',
+        url: 'https://doi.org/10.1053/j.ajkd.2020.05.006',
+        verified: true,
       },
     ],
     evidenceStatus: 'draft_pending_clinical_review',
